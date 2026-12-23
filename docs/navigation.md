@@ -38,6 +38,13 @@ added to the test configuration, reload it and remove only the copied module.
 
 ## How the jump works
 
+Rex supplies a `rex.tui.frame` to the Lua block. The block draws directly
+on that frame with `rex.text.truncate`. One fixed row needs neither the
+editable `rex.tui.field` nor a separate `rex.tui.text_view`. The test
+resizes the block from 16 cells to 8. The full label `Narrow 界target`
+fits at 16. At 8 the double-width character would straddle the edge,
+so the visible text ends at `Narrow` and the second line stays empty.
+
 In server preview.3 the block's key callback receives the key without
 the pressing client's ID. Calling `rex.client.queue` there fails because
 there is no client in scope. Rex also rejects queueing from a key handler.
@@ -60,9 +67,14 @@ destination before retrying. Focus may already have changed on the server.
 ## Verification record
 
 On x86-64 Linux, Rex Server 1.1.0-preview.3 (API 65) passed the isolated
-control tests below. The test clients acknowledge selection requests.
-They cannot verify how Rex for Mac displays the selection or routes
-subsequent physical keyboard input.
+control tests below. Each case starts with the wrong pane focused and
+a second client watching the destination. The test client acknowledges
+selection requests and attaches to the requested session. Both clients
+check the active tab and focused block. The test compares session, tab
+and block IDs before and after Enter, then sends a synthetic `x` through
+the client without specifying a pane. The target must receive exactly
+that character, followed by a separate test of ordinary Enter.
+Only a Mac run can verify app selection and physical keyboard input.
 
 | Scenario | Automated evidence | Mac acceptance |
 | --- | --- | --- |

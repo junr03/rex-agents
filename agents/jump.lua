@@ -56,7 +56,10 @@ rex.bind("enter", function(ctx)
 	if not ctx.block_id then
 		return false
 	end
-	local list = assert(rex.session.list_blocks({ session_id = ctx.session_id }))
+	local list = rex.session.list_blocks({ session_id = ctx.session_id })
+	if not list then
+		return false
+	end
 	for _, block in ipairs(list.blocks) do
 		if block.block_id == ctx.block_id and block.flavor == "com.junr03.agents" then
 			jump(ctx)
