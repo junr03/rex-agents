@@ -128,8 +128,9 @@ receives the invoking client's ID. The binding checks the source block's
 flavor before handling Enter.
 
 The owning server resolves the destination's current tab and focuses the
-exact pane. Within one session that also activates the tab. Across sessions
-the binding asks the invoking client to perform `session.select` with the
+exact pane. Server focus alone can leave the Mac showing the previous
+tab. For jumps across tabs or sessions, the binding asks the invoking
+client to perform `session.select` with the
 session and tab IDs. Across servers the binding calls the Rex CLI with the
 configured endpoint and explicit client mapping. It checks the destination
 connection before changing focus. Rex shares session focus, so other
@@ -154,7 +155,7 @@ Only a Mac run can verify app selection and physical keyboard input.
 | Scenario | Automated evidence | Mac acceptance |
 | --- | --- | --- |
 | Another pane in this tab | Focused block changes and Enter passes through in a regular pane | Enter moved focus and typing `x` sent it to the target |
-| Another tab | Target tab and block become active | Pending |
+| Another tab | The invoking client receives the target session and tab, and the server focuses the pane | Direct `session.select` switched tabs. Enter and `x` need a retest. |
 | Another Rex session | The invoking client receives the exact session and tab | Pending |
 | Another Rex server | The mapped client receives the selection and the server focuses the target | Pending |
 | Different execution host | The owning server focuses a block created through a second server on the same test machine | Pending on separate machines |

@@ -167,7 +167,7 @@ def run_case(stack, name, server=local, execution_host=None):
     if name == "tab":
         assert view["active_window_id"] != tab
     source.press(origin)
-    if origin != owner:
+    if origin != owner or name == "tab":
         request = receiver.receive("client_perform_requested")
         assert request["action"] == "session.select"
         assert request["args"] == {"session_id": owner, "window_id": tab}

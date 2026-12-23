@@ -27,7 +27,7 @@ local function call(method, args)
 	return rex.json.decode(result.stdout)
 end
 
-local function jump(ctx)
+local function jump(ctx, source_window_id)
 	local client = ctx.client_id
 	if target.server then
 		client =
@@ -40,7 +40,8 @@ local function jump(ctx)
 	local info = call("session.describe_block", destination)
 	assert(info.block.window_id, "Target pane is detached")
 	call("session.focus_block", destination)
-	if target.server or ctx.session_id ~= target.session_id then
+	-- Server focus can change while the Mac keeps showing the source tab.
+	if target.server or ctx.session_id ~= target.session_id or source_window_id ~= info.block.window_id then
 		call("client.perform", {
 			client_id = client,
 			action = "session.select",
@@ -62,7 +63,7 @@ rex.bind("enter", function(ctx)
 	end
 	for _, block in ipairs(list.blocks) do
 		if block.block_id == ctx.block_id and block.flavor == "com.junr03.agents" then
-			jump(ctx)
+			jump(ctx, block.window_id)
 			return true
 		end
 	end
