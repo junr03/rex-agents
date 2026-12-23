@@ -130,15 +130,20 @@ flavor before handling Enter.
 The owning server resolves the destination's current tab and focuses the
 exact pane. Server focus alone can leave the Mac showing the previous
 tab. For jumps across tabs or sessions, the binding asks the invoking
-client to perform `session.select` with the
-session and tab IDs. Across servers the binding calls the Rex CLI with the
-configured endpoint and explicit client mapping. It checks the destination
-connection before changing focus. Rex shares session focus, so other
+client to perform `session.select` with the session and tab IDs.
+Rex shares session focus, so other
 clients already viewing that session may see a change.
 
+For a cross-server jump, one `rex do` invocation checks the mapped client,
+looks up the target's current tab, focuses the pane and requests selection.
+The connection lasts for one jump. The test counts CLI launches to catch
+repeated connection setup, but it cannot measure how quickly a Mac shows
+the destination. For each remote trial, record the time from Enter until
+the target accepts input and whether the delay made you want to retry.
+If a jump times out, check the destination before pressing Enter again.
+
 The Mac may require Remote Control for the client action. The experiment
-never changes this setting. If the app refuses or times out, inspect the
-destination before retrying. Focus may already have changed on the server.
+never changes this setting.
 
 ## Verification record
 
@@ -155,9 +160,9 @@ Only a Mac run can verify app selection and physical keyboard input.
 | Scenario | Automated evidence | Mac acceptance |
 | --- | --- | --- |
 | Another pane in this tab | Focused block changes and Enter passes through in a regular pane | Enter moved focus and typing `x` sent it to the target |
-| Another tab | The invoking client receives the target session and tab, and the server focuses the pane | Direct `session.select` switched tabs. Enter and `x` need a retest. |
-| Another Rex session | The invoking client receives the exact session and tab | Pending |
-| Another Rex server | The mapped client receives the selection and the server focuses the target | Pending |
+| Another tab | The invoking client receives the target session and tab, and the server focuses the pane | Enter switched tabs and the target received `x`. |
+| Another Rex session | The invoking client receives the exact session and tab | Jump passed |
+| Another Rex server | The mapped client receives the selection and the server focuses the target | Jump passed with a noticeable delay. Retest latency with the single CLI invocation. |
 | Different execution host | The owning server focuses a block created through a second server on the same test machine | Pending on separate machines |
 | Two clients | The bystander receives no selection request. Unmapped and disconnected destinations fail before changing focus. | Pending |
 

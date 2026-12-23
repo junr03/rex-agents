@@ -166,6 +166,8 @@ def run_case(stack, name, server=local, execution_host=None):
     assert next(w for w in view["windows"] if w["window_id"] == tab)["focused_block_id"] == wrong
     if name == "tab":
         assert view["active_window_id"] != tab
+    launches = work / "launches"
+    launches.write_text("")
     source.press(origin)
     if origin != owner or name == "tab":
         request = receiver.receive("client_perform_requested")
@@ -173,6 +175,8 @@ def run_case(stack, name, server=local, execution_host=None):
         assert request["args"] == {"session_id": owner, "window_id": tab}
         receiver.send("client.reply", call_id=request["call_id"], result=None)
     assert source.receive("client.key")["handled"]
+    count = len(launches.read_text().splitlines())
+    assert count == int(server != local), f"{name} jump launched {count} CLI processes"
     if origin != owner:
         receiver.attach(owner)
     receiver.check_focus(owner, tab, target)

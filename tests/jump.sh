@@ -20,16 +20,26 @@ SHELL=$(command -v bash)
 socket="unix://$work/server.sock"
 function start_server() {
     local name=$1
-    rex server run --listen "unix://$work/$name.sock" --state-dir "$work/$name-state" \
+    "$REX_TEST_CLI" server run --listen "unix://$work/$name.sock" --state-dir "$work/$name-state" \
         --restore=false --config "$work/$name.lua" --log-level error >"$work/$name.log" 2>&1 &
     server_pid=$!
 }
 
 touch "$work/server.lua"
+# Count only CLI launches from the hosting server, not the test driver.
+mkdir "$work/bin"
+export REX_TEST_CLI
+REX_TEST_CLI=$(command -v rex)
+printf '#!%s\n' "$SHELL" > "$work/bin/rex"
+cat >> "$work/bin/rex" <<'EOF'
+echo jump >> "$HOME/launches"
+exec "$REX_TEST_CLI" "$@"
+EOF
+chmod +x "$work/bin/rex"
 mkdir "$work/agents"
 cp agents/*.lua "$work/agents/"
 echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
-start_server server
+PATH="$work/bin:$PATH" start_server server
 pid=$server_pid
 start_server remote
 second=$server_pid
