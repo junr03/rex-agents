@@ -17,6 +17,7 @@
         pkgs.stylua
         pkgs.shellcheck
         pkgs.nixfmt
+        (pkgs.python3.withPackages (ps: [ ps.websockets ]))
       ];
     in
     {
@@ -50,10 +51,11 @@
                 export HOME="$TMPDIR"
                 cd ${./.}
                 nixfmt --check flake.nix
-                stylua --check examples
-                luacheck examples --globals rex
-                shellcheck tests/registration.sh
+                stylua --check examples agents
+                luacheck examples agents --globals rex
+                shellcheck tests/*.sh
                 bash tests/registration.sh
+                bash tests/jump.sh
                 touch "$out"
               '';
         }

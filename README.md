@@ -4,10 +4,11 @@
 across servers. The goal is to press Enter on a row and start typing in
 the agent's existing pane, even when another server owns its session.
 
-**Status** — The project has a development environment and a registration
-test. There is no installable block yet. The first [navigation experiment](DESIGN.md#first-feasibility-test)
-will test focus on a Mac connected to two servers. See the
-[design](DESIGN.md) and [glossary](GLOSSARY.md) for the full scope.
+**Navigation prototype** — The [one-row experiment](docs/navigation.md)
+targets a configured terminal block. The Linux tests exercise the real
+Rex control API with disposable clients. Mac keyboard focus still needs
+verification. Automatic agent discovery and the full list are planned.
+See the [design](DESIGN.md) and [glossary](GLOSSARY.md).
 
 ## Development
 
@@ -20,30 +21,14 @@ nix develop
 ```
 
 The shell includes Rex Server 1.1.0-preview.3, Lua, Busted, StyLua,
-Luacheck, ShellCheck, jq and nixfmt. The checks cover formatting, linting
-and plugin registration. To run just the registration test with Bash,
-Rex and jq installed, use `bash tests/registration.sh`.
+Luacheck, ShellCheck, jq, nixfmt and Python with WebSockets. The checks
+cover formatting, linting, registration and routing. To run them separately
+inside the shell, use `bash tests/registration.sh` and `bash tests/jump.sh`.
 
-The test copies the [example configuration](examples/init.lua) into a
-temporary directory and creates an empty module there. It verifies that
-Rex finds the expected file without warnings. It leaves your configuration
-and running sessions untouched.
-
-## Planned installation
-
-The release will include a self-contained Lua module and an optional
-Nix package. For manual installation, the `agents/` directory will sit
-beside the hosting server's [Rex configuration](https://www.superlogical.com/rex/docs/customize/config).
-The proposed entry in the existing `init.lua` is
-
-```lua
-rex.plugin({ name = "com.junr03.agents", module = "agents" })
-```
-
-Rex Server 1.1.0-preview.3 resolves this entry to `agents/init.lua` when
-the directory is present. Check the plugin path and warnings with
-`rex config check`. This checks registration without starting the plugin.
-The [block API is experimental](https://www.superlogical.com/rex/changelog?platform=server).
+The navigation test starts two disposable Rex servers on private Unix
+sockets with temporary configuration and state. It exercises Enter and
+checks exactly which client receives the selection request. Python is
+only needed by the test client.
 
 ## Agent compatibility
 
