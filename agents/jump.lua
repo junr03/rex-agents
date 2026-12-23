@@ -1,44 +1,91 @@
 local target = require("agents.target")
 
--- One CLI connection runs the whole jump. Keep all configured values in
--- rex.args so none of them become executable Lua.
-local remote_jump = [[
-local dest = { session_id = rex.args.session_id, block_id = rex.args.block_id }
-local peer = assert(rex.call("client.inspect", { client_id = rex.args.client_id }))
-assert(peer.client.connection_state == "connected", "Destination client disconnected")
-local info = assert(rex.call("session.describe_block", dest))
-local window = assert(info.block.window_id, "Target pane is detached")
-assert(rex.call("session.focus_block", dest))
-assert(rex.call("client.perform", {
-    client_id = rex.args.client_id,
-    action = "session.select",
-    args = { session_id = dest.session_id, window_id = window },
-    timeout_ms = 2000,
-}))
-]]
+local remote = target.server and require("agents.connection")(target)
+local learned = {}
+
+-- Pin both ends of a successful explicit pairing. Labels alone are shared
+-- and client IDs can change when the app opens a new connection.
+local function identity(client)
+	local p, info = client.principal or {}, client.info or {}
+	if info.kind ~= "app" or not info.label or info.label == "" or not info.platform or info.platform == "" then
+		return
+	end
+	local key = { p.kind, info.platform, info.label }
+	if p.kind == "peer" and p.uid then
+		key[4] = p.uid
+	elseif p.kind == "tailscale" and p.user_id and p.user_id ~= "" and p.node and p.node ~= "" then
+		key[4], key[5] = p.user_id, p.node
+	else
+		return
+	end
+	return rex.json.encode(key)
+end
+
+local function index(clients)
+	local by_id, unique = {}, {}
+	for _, client in ipairs(clients) do
+		if client.connection_state == "connected" then
+			local id, key = client.client_id, identity(client)
+			by_id[id] = key or false
+			if key then
+				unique[key] = unique[key] == nil and id or false
+			end
+		end
+	end
+	return by_id, unique
+end
+
+local function mapped_client(id)
+	local local_list = assert(rex.call("client.list", { kinds = { "app" } }))
+	local sources, unique_source = index(local_list.clients or {})
+	local source = sources[id]
+	local original = target.clients and target.clients[id]
+	local pair = source and unique_source[source] == id and learned[source]
+	if not original then
+		assert(pair, "No destination connection configured for this client")
+		assert(sources[pair.id] == nil, "Original source client is still connected")
+	elseif pair and pair.id ~= id then
+		-- Never borrow another configured client's learned destination.
+		pair = nil
+	end
+
+	local destinations, unique_dest = index(remote({ list = true }).clients or {})
+	local dest = original
+	if not dest or destinations[dest] == nil then
+		dest = pair and unique_dest[pair.destination]
+		if dest then
+			for configured_source, configured_dest in pairs(target.clients) do
+				if configured_dest == dest and configured_source ~= pair.id then
+					error("Destination is paired with a different source client")
+				end
+			end
+		end
+	end
+	assert(dest, "Check the destination client ID in agents/target.lua and reload. No unique connected match.")
+	if original and dest == original and source and unique_source[source] == id then
+		local key = destinations[dest]
+		if key and unique_dest[key] == dest then
+			return dest, source, { id = id, destination = key }
+		end
+	end
+	return dest
+end
+
+local failures = {
+	target = "Could not find the target pane in a tab. Check the session and block IDs.",
+	focus = "Could not focus the destination pane.",
+	select = "Server focus changed, but the client did not confirm selection. Check the Mac before retrying.",
+}
 
 local function jump(ctx, source_window_id)
 	local destination = { session_id = target.session_id, block_id = target.block_id }
 	if target.server then
-		destination.client_id = assert(
-			target.clients and target.clients[ctx.client_id],
-			"No destination connection configured for this client"
-		)
-		local result = assert(rex.exec({
-			"rex",
-			"--autostart=false",
-			"--timeout=5s",
-			"-S",
-			target.server,
-			"do",
-			"-s",
-			target.session_id,
-			"-e",
-			remote_jump,
-			"--args",
-			rex.json.encode(destination),
-		}, { timeout = 6 }))
-		assert(result.ok, "Destination Rex server could not complete jump")
+		local id, source, pair = mapped_client(ctx.client_id)
+		local result = remote({ client_id = id })
+		assert(result.selected, failures[result.error] or "Remote jump failed")
+		if pair then
+			learned[source] = pair
+		end
 		return
 	end
 

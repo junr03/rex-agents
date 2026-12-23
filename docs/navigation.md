@@ -97,7 +97,29 @@ PATH. Connect the same Mac app to both servers. Run `rex client ls --json`
 on each. In `clients`, map that Mac's full client ID on the source to
 its full client ID on the destination. Use a separate pair for each Mac.
 If the connections are ambiguous, reconnect one Mac at a time to identify
-them. Recheck IDs after reconnects. For a local session omit both fields.
+them. For a local session omit both fields.
+
+### Reconnect the Mac
+
+Make one successful jump with both configured IDs connected. During that
+jump, the binding learns the unique identity on each side. It matches
+the app label and platform plus the Unix account on a local socket or
+the Tailscale user ID and node name on a remote connection. These fields
+help route a jump. They do not authenticate a device.
+
+1. Disconnect the Mac from the destination and reconnect it. Leave the
+   source server and its configuration running.
+2. Confirm the destination has a connected app with the same label. The
+   client ID may change. Leave `target.lua` untouched.
+3. Return to Agents, press Enter and type `x`. Repeat after reconnecting
+   the source, then both sides. Check which Mac received the jump.
+
+The binding uses the configured IDs first. It only replaces a missing ID
+when the learned identity has a unique connected match. If either identity
+was ambiguous during setup, or an account, device name or label changes,
+check the client lists and pair again. A configuration reload or server
+restart clears learned mappings. Use current IDs for the first jump after
+a reload. No client metadata is saved to disk by Agents.
 
 ### Clean up
 
@@ -131,16 +153,21 @@ The owning server resolves the destination's current tab and focuses the
 exact pane. Server focus alone can leave the Mac showing the previous
 tab. For jumps across tabs or sessions, the binding asks the invoking
 client to perform `session.select` with the session and tab IDs.
-Rex shares session focus, so other
-clients already viewing that session may see a change.
+Rex shares session focus, so other clients already viewing that session
+may see a change.
 
-For a cross-server jump, one `rex do` invocation checks the mapped client,
-looks up the target's current tab, focuses the pane and requests selection.
-The connection lasts for one jump. The test counts CLI launches to catch
-repeated connection setup, but it cannot measure how quickly a Mac shows
-the destination. For each remote trial, record the time from Enter until
-the target accepts input and whether the delay made you want to retry.
+The first cross-server jump starts a `rex do` process attached to the
+destination session. Subsequent jumps reuse its connection. Each jump
+checks the current app connections and looks up the pane's current tab.
+The process expires after five minutes by default, including when a
+configuration reload leaves an old process idle. The next jump starts
+another process as needed. Only the read-only client lookup can retry.
 If a jump times out, check the destination before pressing Enter again.
+
+Measure the first jump separately from repeat jumps. Record the time
+from Enter until the target accepts input and whether the delay made you
+want to retry. The automated test verifies reuse and expiry. It cannot
+measure how quickly a Mac shows the destination.
 
 The Mac may require Remote Control for the client action. The experiment
 never changes this setting.
@@ -162,7 +189,7 @@ Only a Mac run can verify app selection and physical keyboard input.
 | Another pane in this tab | Focused block changes and Enter passes through in a regular pane | Enter moved focus and typing `x` sent it to the target |
 | Another tab | The invoking client receives the target session and tab, and the server focuses the pane | Enter switched tabs and the target received `x`. |
 | Another Rex session | The invoking client receives the exact session and tab | Jump passed |
-| Another Rex server | The mapped client receives the selection and the server focuses the target | Jump passed with a noticeable delay. Retest latency with the single CLI invocation. |
+| Another Rex server | The mapped client receives the selection and the server focuses the target | Jump passed with a noticeable delay. Retest latency with a persistent connection. |
 | Different execution host | The owning server focuses a block created through a second server on the same test machine | Pending on separate machines |
 | Two clients | The bystander receives no selection request. Unmapped and disconnected destinations fail before changing focus. | Pending |
 

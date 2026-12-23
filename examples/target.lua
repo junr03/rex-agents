@@ -5,7 +5,8 @@ return {
 	block_id = "block:REPLACE_ME",
 
 	-- If another server owns the target session, set both fields below.
-	-- Identify each Mac's two connections explicitly, even if labels match.
+	-- Pair live IDs once. A successful jump learns unique matches for
+	-- reconnects until the next config reload. See docs/navigation.md.
 	-- server = "studio",
 	-- clients = { ["client:SOURCE_ID"] = "client:DESTINATION_ID" },
 }

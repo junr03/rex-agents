@@ -47,8 +47,8 @@ def inventory():
     return result
 
 
-def wait_for(read, expected):
-    for _ in range(60):
+def wait_for(read, expected, attempts=60):
+    for _ in range(attempts):
         value = read()
         if value == expected:
             return
@@ -59,11 +59,14 @@ def wait_for(read, expected):
 class Client:
     """Use the public control socket and explicitly acknowledge session.select."""
 
-    def __init__(self, stack, server):
+    def __init__(self, stack, server, label="test Mac"):
         self.ws = stack.enter_context(unix_connect(
             str(server), uri="ws://localhost/api/control", subprotocols=["rex.control.v1"]
         ))
-        self.ws.send(json.dumps(dict(type="hello", api_revision=65, api_min_revision=0)))
+        self.ws.send(json.dumps(dict(
+            type="hello", api_revision=65, api_min_revision=0,
+            client=dict(kind="app", label=label, name="Rex", platform="macos"),
+        )))
         self.id = json.loads(self.ws.recv(timeout=3))["client"]["id"]
 
     def send(self, method, **params):
@@ -93,6 +96,12 @@ class Client:
             mods="", consumed_mods="", unshifted_codepoint=ord(char), composing=False,
         ))
 
+    def accept_selection(self, session, tab):
+        request = self.receive("client_perform_requested")
+        assert request["action"] == "session.select"
+        assert request["args"] == {"session_id": session, "window_id": tab}
+        self.send("client.reply", call_id=request["call_id"], result=None)
+
     def check_focus(self, session, tab, block):
         self.send("session.view", session_id=session)
         view = self.receive("session.view")
@@ -103,7 +112,7 @@ class Client:
 def run_case(stack, name, server=local, execution_host=None):
     source = Client(stack, local)
     receiver = source if server == local else Client(stack, server)
-    observer = Client(stack, server)
+    observer = Client(stack, server, "other Mac")
     host = ["--host", execution_host] if execution_host else []
     dest = json.loads(cli(server, "new", "--json", *host, *terminal))
     owner = dest["session_id"]
@@ -119,11 +128,13 @@ def run_case(stack, name, server=local, execution_host=None):
 
     route = ""
     if server != local:
-        stale = Client(stack, local)
-        disconnected = Client(stack, server)
+        stale = Client(stack, local, "stale Mac")
+        disconnected = Client(stack, server, "stale Mac")
         disconnected.ws.close()
         route = f'''server = "unix://{server}",
             clients = {{ ["{source.id}"] = "{receiver.id}", ["{stale.id}"] = "{disconnected.id}" }},'''
+    if name == "server":
+        route += "connection_lifetime_seconds = 4,"
     (work / "agents/target.lua").write_text(f'''
         return {{ label = "Narrow 界target", session_id = "{owner}", block_id = "{target}", {route} }}
     ''')
@@ -152,11 +163,17 @@ def run_case(stack, name, server=local, execution_host=None):
     before = inventory()
     tabs, panes = before[server, owner]
     assert tab in tabs and target in panes
+    launches = work / "launches"
+    launches.write_text("")
     if server != local:
-        for unmapped in (Client(stack, local), stale):
-            unmapped.attach(origin)
-            unmapped.press(origin)
-            assert unmapped.receive("client.key", expect_error=True)
+        for caller, reason in (
+            (Client(stack, local, "unknown Mac"), "No destination connection configured"),
+            (stale, "Check the destination client ID in agents/target.lua"),
+        ):
+            caller.attach(origin)
+            caller.press(origin)
+            error = caller.receive("client.key", expect_error=True)
+            assert reason in error, error
 
     def capture():
         return cli(server, "capture", "-s", owner, "-b", target, "--trim")
@@ -166,14 +183,9 @@ def run_case(stack, name, server=local, execution_host=None):
     assert next(w for w in view["windows"] if w["window_id"] == tab)["focused_block_id"] == wrong
     if name == "tab":
         assert view["active_window_id"] != tab
-    launches = work / "launches"
-    launches.write_text("")
     source.press(origin)
     if origin != owner or name == "tab":
-        request = receiver.receive("client_perform_requested")
-        assert request["action"] == "session.select"
-        assert request["args"] == {"session_id": owner, "window_id": tab}
-        receiver.send("client.reply", call_id=request["call_id"], result=None)
+        receiver.accept_selection(owner, tab)
     assert source.receive("client.key")["handled"]
     count = len(launches.read_text().splitlines())
     assert count == int(server != local), f"{name} jump launched {count} CLI processes"
@@ -188,6 +200,55 @@ def run_case(stack, name, server=local, execution_host=None):
     receiver.press(owner)
     assert not receiver.receive("client.key")["handled"]
     wait_for(capture, "ready\nkey=x\nkey=")
+    if name == "server":
+        def repeat_jump(expected_launches=1):
+            cli(server, "focus", "-s", owner, wrong)
+            source.press(origin)
+            receiver.accept_selection(owner, tab)
+            assert source.receive("client.key")["handled"]
+            observer.check_focus(owner, tab, target)
+            assert len(launches.read_text().splitlines()) == expected_launches
+
+        def rejected(caller):
+            cli(server, "focus", "-s", owner, wrong)
+            caller.press(origin)
+            caller.receive("client.key", expect_error=True)
+            observer.check_focus(owner, tab, wrong)
+
+        repeat_jump()
+        receiver.ws.close()
+        rejected(source)  # Never substitute the sole bystander.
+        receiver = Client(stack, server)
+        duplicate = Client(stack, server)
+        rejected(source)
+        duplicate.ws.close()
+        repeat_jump()
+        source.ws.close()
+        source = Client(stack, local)
+        source.attach(origin)
+        duplicate = Client(stack, local)
+        duplicate.attach(origin)
+        rejected(duplicate)
+        duplicate.ws.close()
+        repeat_jump()
+        receiver.ws.close()
+        source.ws.close()
+        source = Client(stack, local)
+        source.attach(origin)
+        receiver = Client(stack, server)
+        repeat_jump()
+
+        def attached_workers():
+            return [c["client_id"] for c in api(server, "client.list")["clients"]
+                    if c.get("connection_state") == "connected" and owner in c.get("session_ids", [])
+                    and c.get("info", {}).get("kind") == "cli"]
+
+        # Expiry must release the session, even after a config reload.
+        assert len(attached_workers()) == 1
+        wait_for(attached_workers, [], attempts=160)
+        repeat_jump(2)
+        cli(local, "config", "reload")
+        wait_for(attached_workers, [], attempts=160)
     print(f"{name} passed")
 
 
