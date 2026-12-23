@@ -1,6 +1,7 @@
 """Run the one-row experiment with real Rex servers and disposable control clients."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -135,6 +136,14 @@ def run_case(stack, name, server=local, execution_host=None):
             clients = {{ ["{source.id}"] = "{receiver.id}", ["{stale.id}"] = "{disconnected.id}" }},'''
     if name == "server":
         route += "connection_lifetime_seconds = 4,"
+    if name == "paired":
+        app = f'{{ kind = "peer", uid = {os.getuid()}, platform = "macos", label = "test Mac" }}'
+        route = f'''server = "unix://{server}",
+            client_pairs = {{ {{ source = {app}, destination = {app} }} }},'''
+        source.ws.close()
+        receiver.ws.close()
+        source = Client(stack, local)
+        receiver = Client(stack, server)
     (work / "agents/target.lua").write_text(f'''
         return {{ label = "Narrow 界target", session_id = "{owner}", block_id = "{target}", {route} }}
     ''')
@@ -165,7 +174,18 @@ def run_case(stack, name, server=local, execution_host=None):
     assert tab in tabs and target in panes
     launches = work / "launches"
     launches.write_text("")
-    if server != local:
+    if name == "paired":
+        duplicate = Client(stack, local)
+        source.press(origin)
+        error = source.receive("client.key", expect_error=True)
+        assert "unique source" in error, error
+        duplicate.ws.close()
+        duplicate = Client(stack, server)
+        source.press(origin)
+        error = source.receive("client.key", expect_error=True)
+        assert "unique destination" in error, error
+        duplicate.ws.close()
+    elif server != local:
         for caller, reason in (
             (Client(stack, local, "unknown Mac"), "No destination connection configured"),
             (stale, "Check the destination client ID in agents/target.lua"),
@@ -257,6 +277,7 @@ for case, destination, execution_host in [
     ("tab", local, None),
     ("session", local, None),
     ("server", remote, None),
+    ("paired", remote, None),
     ("execution host", remote, "execution"),
 ]:
     with ExitStack() as clients:

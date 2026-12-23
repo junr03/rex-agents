@@ -4,9 +4,16 @@ return {
 	session_id = "session:REPLACE_ME",
 	block_id = "block:REPLACE_ME",
 
-	-- If another server owns the target session, set both fields below.
-	-- Pair live IDs once. A successful jump learns unique matches for
-	-- reconnects until the next config reload. See docs/navigation.md.
+	-- For remote jumps, set server and one pair per Mac. Copy the fields
+	-- from each server's client list. Keep these details in the local copy.
 	-- server = "studio",
-	-- clients = { ["client:SOURCE_ID"] = "client:DESTINATION_ID" },
+	-- client_pairs = {
+	--     {
+	--         source = { kind = "peer", uid = 501, platform = "macos", label = "My Mac" },
+	--         destination = {
+	--             kind = "tailscale", user_id = "REPLACE_ME", node = "REPLACE_ME",
+	--             platform = "macos", label = "My Mac",
+	--         },
+	--     },
+	-- },
 }

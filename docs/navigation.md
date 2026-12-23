@@ -93,19 +93,29 @@ check and reload above after changing the target.
 
 For another server, set `server` to a Rex host label or endpoint known
 to the hosting account. Ensure the hosting service can run `rex` on its
-PATH. Connect the same Mac app to both servers. Run `rex client ls --json`
-on each. In `clients`, map that Mac's full client ID on the source to
-its full client ID on the destination. Use a separate pair for each Mac.
-If the connections are ambiguous, reconnect one Mac at a time to identify
-them. For a local session omit both fields.
+PATH. Connect the same Mac app to both servers. Omit `server` and the
+pairing for local jumps.
+
+### Pair the Mac
+
+Use `client_pairs` in your local [target file](../examples/target.lua)
+so a new connection works even before the first jump or after a reload.
+Run this on each server, replacing `HOST` with its label or endpoint.
+
+```sh
+rex -S HOST client ls --json | jq '.clients[]
+  | select(.info.kind == "app" and .connection_state == "connected")
+  | {label: .info.label, platform: .info.platform}
+    + (.principal | {kind, uid, user_id, node} | with_entries(select(.value != null)))'
+```
+
+Copy the source and destination fields into one pair per Mac. Use the
+Unix account ID for a local socket or the Tailscale user ID and node name
+for a Tailscale connection. Keep those details out of version control.
+The binding requires exactly one connected match at each end. These
+fields help route a jump. They do not authenticate a device.
 
 ### Reconnect the Mac
-
-Make one successful jump with both configured IDs connected. During that
-jump, the binding learns the unique identity on each side. It matches
-the app label and platform plus the Unix account on a local socket or
-the Tailscale user ID and node name on a remote connection. These fields
-help route a jump. They do not authenticate a device.
 
 1. Disconnect the Mac from the destination and reconnect it. Leave the
    source server and its configuration running.
@@ -114,12 +124,14 @@ help route a jump. They do not authenticate a device.
 3. Return to Agents, press Enter and type `x`. Repeat after reconnecting
    the source, then both sides. Check which Mac received the jump.
 
-The binding uses the configured IDs first. It only replaces a missing ID
-when the learned identity has a unique connected match. If either identity
-was ambiguous during setup, or an account, device name or label changes,
-check the client lists and pair again. A configuration reload or server
-restart clears learned mappings. Use current IDs for the first jump after
-a reload. No client metadata is saved to disk by Agents.
+If a label, account or node name changes, update the local pair and
+reload. If two apps match, give them distinct labels before pairing.
+
+Older configurations can still use `clients = { ["client:SOURCE_ID"] =
+"client:DESTINATION_ID" }` instead of `client_pairs`. ID-based pairing
+learns unique matches only after a successful jump. Reloading clears
+that memory. If an ID changes before the first jump, refresh the IDs
+or switch to `client_pairs`.
 
 ### Clean up
 
