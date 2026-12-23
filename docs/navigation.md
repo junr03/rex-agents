@@ -8,33 +8,108 @@ through for other blocks. Avoid combining it with another Enter binding.
 
 ## Try it on a Mac
 
-1. Open two terminal panes on the destination Rex server. Run `cat` in the
-   intended target and focus the other pane. Use `rex session ls --short=false`
-   and `rex block ls -s SESSION --short=false` to get the full session and
-   block IDs. Run these commands on the server owning the session, even
-   when the terminal runs on a different execution host.
-2. Copy the [agents directory](../agents/) beside the hosting Rex server's
-   test configuration. Copy the [target example](../examples/target.lua)
-   to `agents/target.lua` in that copy. Set the label and both IDs.
-3. For another server, set `server` to a Rex host label or endpoint known
-   to the hosting account. Ensure the hosting service can run `rex` on its
-   PATH. Connect the same Mac app to both servers. Run `rex client ls --json`
-   on each. In `clients`, map that Mac's full client ID on the source to
-   its full client ID on the destination. Use a separate pair for each Mac.
-   If the connections are ambiguous, reconnect one Mac at a time to identify
-   them. Recheck IDs after reconnects. For a local session omit both fields.
-4. Add the [example registration and binding](../examples/init.lua) to the
-   test configuration. Run `rex config check` on the hosting server,
-   check the module path and diagnostics, then run `rex config reload`.
-   Repeat after changing the target. Confirm `com.junr03.agents` appears
-   as available in `rex block types`.
-5. Run `rex block new com.junr03.agents` in the desired session. Focus the
-   Agents block, verify the label and press Enter once. Type a single
-   character manually. It should appear only in the original target pane.
-   Check that no extra tab, pane or session appeared during the jump.
+### 1. Start a disposable server
 
-To remove the experiment, close the Agents blocks, remove the two lines
-added to the test configuration, reload it and remove only the copied module.
+Run `nix develop` from the repository root. Keep that shell open for the
+whole trial. The server uses its own configuration, state and Unix socket.
+
+```sh
+TEST_CONFIG_DIR=$(mktemp -d /tmp/rex-agents.XXXXXX)
+TEST_SERVER="unix://$TEST_CONFIG_DIR/rex.sock"
+cp -R agents "$TEST_CONFIG_DIR/"
+touch "$TEST_CONFIG_DIR/init.lua"
+rex server run --listen "$TEST_SERVER" --state-dir "$TEST_CONFIG_DIR/state" \
+  --config "$TEST_CONFIG_DIR/init.lua" --restore=false --log-level error &
+echo "$TEST_SERVER"
+```
+
+### 2. Connect the Mac app
+
+In Rex, press **⌘⇧P**, choose **Add Remote Host…** and paste the full
+`unix:///tmp/…/rex.sock` endpoint printed above. Name the host
+`agents-trial`. In the Mac trial, `rex hosts add` alone made the server
+reachable from the CLI but left the app disconnected.
+
+Check the connection from the original shell. Look for the Rex app in
+the client list. A row for another Rex server alone doesn't confirm that
+the app is connected.
+
+```sh
+rex -S "$TEST_SERVER" client ls
+```
+
+### 3. Create two terminals and an Agents pane
+
+Capture the target ID while the session has just one terminal. The split
+creates a second terminal so you can start with focus away from the target.
+
+```sh
+SESSION_ID=$(rex -S "$TEST_SERVER" new agents-trial)
+TARGET_ID=$(rex -S "$TEST_SERVER" block ls -s "$SESSION_ID" --short=false -q)
+rex -S "$TEST_SERVER" split -b "$TARGET_ID"
+sed -e "s/session:REPLACE_ME/$SESSION_ID/" -e "s/block:REPLACE_ME/$TARGET_ID/" \
+  examples/target.lua > "$TEST_CONFIG_DIR/agents/target.lua"
+cp examples/init.lua "$TEST_CONFIG_DIR/init.lua"
+rex config check "$TEST_CONFIG_DIR/init.lua"
+```
+
+Check that the module path points into the temporary directory and resolve
+any errors before reloading.
+
+```sh
+rex -S "$TEST_SERVER" config reload
+for attempt in 1 2 3 4 5; do
+  sleep 1
+  rex -S "$TEST_SERVER" block types | awk '$1 == "com.junr03.agents" && $3 == "available" {print; found=1} END {exit !found}' && break
+done
+```
+
+Reload starts plugins in the background. If no row appears, check the
+server diagnostics before continuing.
+
+When the plugin shows as `available`, run this command **once**. If the
+pane is missing, check the app connection and selected session before
+retrying. Each successful call creates another pane.
+
+```sh
+rex -S "$TEST_SERVER" block new -s "$SESSION_ID" com.junr03.agents
+```
+
+### 4. Test keyboard focus
+
+1. Press **⌘K** in Rex and choose the `agents-trial` session on the trial host.
+2. Run `cat` in the leftmost terminal.
+3. Click **Jump to demo** in the Agents pane and press **Enter** once.
+4. Without clicking anywhere, type `x`. It should appear only in the
+   leftmost terminal. Check that the jump created no pane, tab or session.
+
+### Other destinations
+
+Edit the copied `agents/target.lua` using the [target example](../examples/target.lua).
+Get full IDs with `rex -S HOST session ls --short=false` and
+`rex -S HOST block ls -s SESSION --short=false` on the server owning
+the session, even when the terminal runs elsewhere. Repeat the config
+check and reload above after changing the target.
+
+For another server, set `server` to a Rex host label or endpoint known
+to the hosting account. Ensure the hosting service can run `rex` on its
+PATH. Connect the same Mac app to both servers. Run `rex client ls --json`
+on each. In `clients`, map that Mac's full client ID on the source to
+its full client ID on the destination. Use a separate pair for each Mac.
+If the connections are ambiguous, reconnect one Mac at a time to identify
+them. Recheck IDs after reconnects. For a local session omit both fields.
+
+### Clean up
+
+Press **Ctrl+C** in the target to exit `cat`. Remove the trial host from
+the Mac app, then stop only the disposable server from the original shell.
+
+```sh
+rex -S "${TEST_SERVER:?Use the original trial shell}" server stop
+echo "$TEST_CONFIG_DIR"
+```
+
+After the server stops, remove only the printed trial directory.
 
 ## How the jump works
 
@@ -78,7 +153,7 @@ Only a Mac run can verify app selection and physical keyboard input.
 
 | Scenario | Automated evidence | Mac acceptance |
 | --- | --- | --- |
-| Another pane in this tab | Focused block changes and Enter passes through in a regular pane | Pending |
+| Another pane in this tab | Focused block changes and Enter passes through in a regular pane | Enter moved focus and typing `x` sent it to the target |
 | Another tab | Target tab and block become active | Pending |
 | Another Rex session | The invoking client receives the exact session and tab | Pending |
 | Another Rex server | The mapped client receives the selection and the server focuses the target | Pending |
@@ -89,4 +164,5 @@ For each Mac run, record the app build, both server versions, Remote
 Control setting, initial focus, destination of the next character and
 what the second client saw. Start each case with the wrong pane focused.
 Also narrow the Agents pane and check that the label stays on one line.
-The Mac build and Remote Control requirement remain unverified.
+The same-tab trial used Rex for Mac 1.0.2-preview.2. The Remote Control
+requirement for cross-session jumps remains unverified.

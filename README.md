@@ -6,8 +6,9 @@ the agent's existing pane, even when another server owns its session.
 
 **Navigation prototype** — The [one-row experiment](docs/navigation.md)
 targets a configured terminal block. The Linux tests exercise the real
-Rex control API with disposable clients. Mac keyboard focus still needs
-verification. Automatic agent discovery and the full list are planned.
+Rex control API with disposable clients. On Mac, Enter moved focus to another
+pane in the same tab and the next keystroke reached that pane.
+Automatic agent discovery and the full list are planned.
 See the [design](DESIGN.md) and [glossary](GLOSSARY.md).
 
 ## Development
