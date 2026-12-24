@@ -18,6 +18,21 @@ For the control API, call `block.method` with the Agents block’s
 | `jump` | Destination | `ok: true` and the destination `row` after focus and app selection succeed |
 | `refresh` | None | `scheduled: true`. Read the list again as each server responds. |
 
+### Native block actions
+
+Rex exposes the [default shortcuts](input.md) in the block’s `api.keys`.
+The actions take no arguments. Use the creator prefix `com.junr03.` in
+`rex.bind` or `client.action`.
+
+| Method | Effect |
+| --- | --- |
+| `select_next`, `select_previous`, `select_first`, `select_last` | Move within the filtered list |
+| `filter` | Open the interactive prompt. Other calls to this block can wait until the prompt closes. |
+| `toggle_help`, `dismiss` | Toggle help or dismiss help, filters and notices |
+| `jump_selected` | Jump from the connected app using the current selection and Enter’s retry rules |
+
+Use `jump` with explicit IDs for automation that must check the destination.
+
 ## Select and jump
 
 1. Call `list_agents`. Copy full string IDs from one row. Labels and positions
@@ -56,8 +71,8 @@ Rex can reject malformed requests before dispatch.
 | `unreachable`, `detached`, `closed` | Verify server access and pane placement. |
 | `focus`, `permission`, `select` | Check focus and permissions. Focus can change before selection fails. |
 
-Internally, the binding reads its result with `notice`. Return reads
-`last_jump` per client. Neither accepts a caller-supplied navigation result.
+Return reads `last_jump` per client. The block writes jump results directly
+and ignores caller-supplied client IDs.
 
 ## Pair remote apps
 
@@ -70,6 +85,5 @@ To override a server, return the inner `routes` table from the
 connected identities on both servers. Explicit pairs disable automatic
 fallback.
 
-The block method uses the endpoint that supplied the current snapshot.
-Enter and Return share the file by default. Their action overrides apply
-only to those actions.
+Enter and `jump` use the endpoint that supplied the current snapshot.
+Return shares the file by default. Its setup overrides apply only to Return.

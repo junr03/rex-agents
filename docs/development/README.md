@@ -10,7 +10,7 @@ nix flake check -L
 nix develop
 ```
 
-The shell includes Rex Server 1.1.0-preview.3, Lua, Busted, StyLua,
+The shell includes Rex Server 1.1.0-preview.4, Lua, Busted, StyLua,
 Luacheck, ShellCheck, jq, nixfmt and Python with WebSockets. See
 [validation](validation.md), [design](DESIGN.md) and the
 [glossary](GLOSSARY.md).

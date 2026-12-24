@@ -22,7 +22,7 @@ with ExitStack() as stack:
 rex.host({{label="skip",endpoint="unix://{work}/excluded.sock"}})
 rex.host({{label="owner",endpoint="unix://{remote}"}})
 rex.plugin({{ name = "com.junr03.agents", module = "agents" }})
-require("agents.bindings")
+require("agents.remote")
 require("agents.return").setup({{routes={{skip={{client_pairs={{}}}}}}}})
 """)
     cli(local, "config", "reload")

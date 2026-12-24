@@ -40,9 +40,13 @@ endpoint = work / "relay.sock"
 (work / "server.lua").write_text(f"""
 rex.host({{label="owner",endpoint="unix://{endpoint}"}})
 rex.plugin({{ name = "com.junr03.agents", module = "agents" }})
+require("agents.remote")
+""")
+(work / "agents/routes.lua").chmod(0o600)
+(work / "agents/routes.lua").write_text(f"""
 local app = {{kind="peer",uid={os.getuid()},platform="macos",label="test Mac"}}
 local pair = {{source=app,destination=app}}
-require("agents.bindings").setup({{routes={{owner={{client_pairs={{pair}}}}}}}})
+return {{owner={{client_pairs={{pair}}}}}}
 """)
 cli(local, "config", "reload")
 wait_for_agents(local)
@@ -89,9 +93,10 @@ with ExitStack() as stack:
         source.press(origin, key)
         source.receive("client.key")
 
+    launches = (work / "arguments").read_text().splitlines().count("-e")
     press("\r")
     wait_for(lambda: "Enter to retry" in screen(), True)
-    assert "-e" not in (work / "arguments").read_text().splitlines()
+    assert (work / "arguments").read_text().splitlines().count("-e") == launches
     receiver.check_focus(second, original["window_id"], wrong)
     assert method("get_selection")["row"]["block_id"] == original["block_id"]
     with Endpoint(str(endpoint), Relay):

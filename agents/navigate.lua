@@ -5,7 +5,7 @@ local connections = {}
 local function route(target, client_id)
 	local server = target.endpoint or target.server
 	local connection = target.connection or connections[server]
-	if not connection or connection.session_id ~= target.session_id then
+	if not connection or (connection.session_id and connection.session_id ~= target.session_id) then
 		connection = { remote = connect(target), session_id = target.session_id, learned = {} }
 		connections[server] = connection
 	end
@@ -14,8 +14,8 @@ local function route(target, client_id)
 	if not apps then
 		return nil, "Cannot list connected apps.", "identity"
 	end
-	local peers = remote({ list = true })
-	if peers.error then
+	local peers = remote({ list = true, session_id = target.session_id })
+	if peers.error or (target.server_id and peers.server_id ~= target.server_id) then
 		return nil, "Server unavailable.", "unreachable"
 	end
 	local ok, id, source, pair = pcall(mapped_client, target, client_id, apps, peers, connection.learned)
@@ -106,18 +106,6 @@ local function jump(ctx, source_window_id, target)
 end
 
 return function(ctx, source_window_id, target)
-	-- A block method can yield in rex.call only outside pcall.
-	if target.block_method then
-		if not target.server then
-			return jump(ctx, source_window_id, target)
-		end
-		-- Plugin jobs belong to the block. Release this one after a single jump.
-		local remote, close = connect(target)
-		target.connection = { remote = remote, session_id = target.session_id, learned = {} }
-		local result, message, reason = jump(ctx, source_window_id, target)
-		close()
-		return result, message, reason
-	end
 	local ok, result, message, reason = pcall(jump, ctx, source_window_id, target)
 	if not ok then
 		return nil, "Connection lost. Check the destination before retrying.", "unreachable"

@@ -101,8 +101,3 @@ for _, failed in ipairs({
 	assert(b.cache.rows[1].group == "Done" and not b.cache.message)
 	assert(not block.methods.get_selection(b).row.unreachable)
 end
-
-local selected = block.methods.get_selection(b).row
-block.methods.notice(b, { target = selected, reason = "closed", message = "Pane closed." })
-drain()
-assert(block.methods.get_selection(b).row == selected and block.methods.get_selection(b).can_jump)

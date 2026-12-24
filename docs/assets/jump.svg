@@ -27,7 +27,7 @@
 <text x="234" y="157" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">Enter</text>
 <line x1="356" y1="204" x2="588" y2="204" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
 <rect x="361" y="178" width="217" height="19" rx="0" fill="#101722" stroke="none"/>
-<text x="470" y="193" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">block.method · get_selection</text>
+<text x="470" y="193" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">client.inspect</text>
 <line x1="356" y1="240" x2="588" y2="240" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
 <rect x="424" y="214" width="91" height="19" rx="0" fill="#101722" stroke="none"/>
 <text x="470" y="229" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">client.list</text>

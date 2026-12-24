@@ -157,16 +157,16 @@ function state.index(cache)
 	end
 end
 
-function state.move(cache, key)
+function state.move(cache, direction)
 	local rows = cache.rows or {}
 	local index
-	if key == "down" or key == "j" then
+	if direction == "next" then
 		index = math.min(#rows, (state.index(cache) or 0) + 1)
-	elseif key == "up" or key == "k" then
+	elseif direction == "previous" then
 		index = math.max(1, (state.index(cache) or 2) - 1)
-	elseif key == "g" then
+	elseif direction == "first" then
 		index = 1
-	elseif key == "G" then
+	elseif direction == "last" then
 		index = #rows
 	end
 	if rows[index] then

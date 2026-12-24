@@ -35,8 +35,8 @@ panes, reconnects and inline recovery instructions.
 
 ## Automated checks
 
-On Apple Silicon macOS, `nix flake check -L` passed with Rex Server
-1.1.0-preview.3 and disposable Unix sockets. The control clients
+On Apple Silicon macOS, `nix flake check --offline -L --no-update-lock-file` passed with Rex Server
+1.1.0-preview.4 and disposable Unix sockets. The control clients
 acknowledge app requests in software. This run did not test a physical
 keyboard or run the Linux checks.
 
@@ -44,11 +44,25 @@ keyboard or run the Linux checks.
 | --- | --- |
 | Distribution | Checked registration, loaded the packaged Lua files and example on a clean server, read a reporting row, jumped and returned in tiled and floating layouts, upgraded with custom settings and removed the plugin while retaining an unrelated host. |
 | State and rendering | Tested explicit records, grouping, ordering, selection and filters, plus narrow and wide frames measured in Rex cells with Unicode text. |
+| Native keys | Checked all default keys in the block API, rebound and unbound a shortcut, typed shortcuts in the prompt, applied and cancelled filters, and checked that Enter has no global binding. |
 | Integrated list | Exercised multiple servers, a distinct execution host, client pairing, Return, block methods, close and undo, outage messages and reconnects with stale destinations. |
 | One-row routing harness | Exercised all six routes, minimized layers, disconnected clients, refusal, detached panes and close races using the shared navigation code. |
 
 For a source-only install check, run `nix develop -c bash tests/jump.sh install`.
 The flake runs the same check against the Nix output.
+
+## Jump latency
+
+Run `nix develop -c bash tests/jump.sh latency` to compare local and
+cross-server jumps over disposable Unix sockets. Each trial starts with
+a different pane focused. The timer covers sending Enter through replying
+to the app’s selection request. The test checks exact focus separately.
+It alternates between two sessions on the second server and requires one
+preconnected navigation worker across all ten remote jumps.
+
+Timing is diagnostic. To assess perceived latency, repeat the [Mac trial](navigation.md)
+with the integrated block on separate machines. The socket test excludes
+network round trips, app rendering and the next keystroke.
 
 ## Pointer probe
 

@@ -1,6 +1,10 @@
 # Install Agents
 
-Use the Mac app and [Rex Server 1.1.0-preview.3](development/validation.md).
+Agents targets preview releases of Rex Server. Use the Mac app and
+**Rex Server 1.1.0-preview.4 or later** on the host running the block.
+Check the running server with `rex server status` or `rex -S HOST server status`.
+The CLI version alone doesn’t tell you which server is running.
+
 Rex supplies Lua. Remote access needs the Rex CLI on the server’s PATH or
 [an absolute path](remote.md#troubleshooting).
 
@@ -34,12 +38,12 @@ sh "$dist/install.sh"
 ## Register the block
 
 Back up the config file printed by the installer. Append these lines,
-creating the file if needed. Check for an
-existing Enter binding first. Agents passes Enter through in other panes.
+creating the file if needed. Enter belongs to the Agents block. Only the
+Return shortcut applies across panes.
 
 ```lua
 rex.plugin({ name = "com.junr03.agents", module = "agents" })
-require("agents.bindings")
+require("agents.remote")
 require("agents.return").setup({ shortcut = "cmd+shift+a" })
 ```
 
@@ -65,8 +69,10 @@ press Enter, then use your [Return shortcut](return.md).
 Close Agents panes and privately back up `agents/` and your Rex config.
 
 - **Upgrade** — Move the old module aside, rerun the installer and restore
-  `settings.lua` and `routes.lua`. Compare with the example, avoid duplicate
-  bindings and repeat [Open a pane](#open-a-pane).
+  `settings.lua` and `routes.lua`. Replace `require("agents.bindings")` with
+  `require("agents.remote")`. If you used `agents.bindings.setup`, move its
+  `routes` table into [agents/routes.lua](methods.md#pair-remote-apps).
+  Repeat [Open a pane](#open-a-pane).
 - **Remove** — Delete only the Agents registration, bindings and setup calls.
   Keep shared hosts. Check and reload, then move the module aside once
   `rex block types` no longer lists it.

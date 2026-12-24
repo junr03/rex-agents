@@ -44,90 +44,123 @@ local function select_row(b, args)
 end
 
 local function invoking_app(caller)
-	local list = rex.call("client.list", { kinds = { "app" } })
-	for _, client in ipairs(list and list.clients or {}) do
-		if
-			caller
-			and caller.client_id
-			and client.client_id == caller.client_id
-			and client.connection_state == "connected"
-			and client.info
-			and client.info.kind == "app"
-		then
-			return client.client_id
+	if not caller or not caller.client_id then
+		return
+	end
+	local result = rex.call("client.inspect", { client_id = caller.client_id })
+	local app = result and result.client
+	if app and app.connection_state == "connected" and app.info and app.info.kind == "app" then
+		return caller.client_id
+	end
+end
+
+-- A native key supplies the caller but not the source tab. Skip session.select
+-- only when the destination session also contains this block in the same tab.
+local function source_window(b, session_id)
+	local list = rex.call("session.list_blocks", { session_id = session_id })
+	for _, block in ipairs(list and list.blocks or {}) do
+		if block.block_id == b.id then
+			return block.window_id
 		end
 	end
 end
 
-local function jump(b, args, caller)
+local function remote_jump(row, id)
+	local response = rex.call("client.action", {
+		action = "agents_remote_jump",
+		args = {
+			client_id = id,
+			server = row.server,
+			server_id = row.server_id,
+			session_id = row.session_id,
+			block_id = row.block_id,
+		},
+	})
+	local result = response and response.result
+	if not result then
+		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
+	end
+	return result.ok, result.message, result.reason
+end
+
+local function jump(b, row, caller, interactive)
 	local cache = b.cache
-	local row, err = find(cache, args)
-	if not row then
-		return err
-	end
-	if row ~= cache.selected then
-		return failure("stale", "Selection changed. Select the destination again.")
-	end
 	local id = invoking_app(caller)
 	if not id then
 		return failure("identity", "Call jump from the connected Rex app.")
 	end
-	if row.unreachable then
-		return failure("unreachable", "Server unavailable.")
+	local ctx = { client_id = id }
+	local window
+	if interactive and not row.server then
+		window = source_window(b, row.session_id)
+		ctx.session_id = window and row.session_id
 	end
-	local target = { block_method = true, session_id = row.session_id, block_id = row.block_id, server = row.server }
-	if row.server then
-		local route = require("agents.routes")[row.server]
-		target.client_pairs = route and route.client_pairs
-		target.endpoint = live.endpoint(row.server)
-		if not target.endpoint then
-			return failure("unreachable", "Server unavailable.")
-		end
+	if not same(cache.selected, row, true) or (interactive and not notice.allowed(cache)) then
+		return failure("stale", "Selection changed. Select the destination again.")
 	end
-	local ok, message, reason = navigate({ client_id = id }, nil, target)
+	local ok, message, reason
+	if cache.selected.unreachable then
+		message, reason = "Server offline. Wait for reconnection or press r to refresh.", "unreachable"
+	elseif row.server then
+		ok, message, reason = remote_jump(row, id)
+	else
+		ok, message, reason = navigate(ctx, window, row)
+	end
+	if interactive or ok then
+		last_jump[id] = { block_id = b.id, at = rex.time.now() }
+	end
 	notice.set(cache, row, message, reason)
 	b:redraw()
 	if not ok then
 		return failure(reason, message)
 	end
-	last_jump[id] = { block_id = b.id, at = rex.time.now() }
 	return { ok = true, row = row }
 end
 
 return {
-	-- The config and block run in separate Lua environments. Only a
-	-- successful jump above can write this plugin-wide preference.
+	-- Return runs in a separate configuration environment.
 	last_jump = {
 		args = { type = "object", properties = { client_id = { type = "string" } } },
 		run = function(_, args)
 			return { last = last_jump[args.client_id] }
 		end,
 	},
-	jump = { args = destination, run = jump },
+	jump = {
+		args = destination,
+		run = function(b, args, caller)
+			local row, err = find(b.cache, args)
+			if not row then
+				return err
+			end
+			if row ~= b.cache.selected then
+				return failure("stale", "Selection changed. Select the destination again.")
+			end
+			return jump(b, row, caller, false)
+		end,
+	},
+	jump_selected = {
+		title = "Jump to selected agent",
+		keys = "enter",
+		run = function(b, _, caller)
+			if not b.cache.selected or not notice.allowed(b.cache) then
+				return failure("stale", "Select an available agent first.")
+			end
+			return jump(b, b.cache.selected, caller, true)
+		end,
+	},
 	select = { args = destination, run = select_row },
-	refresh = function()
-		live.refresh()
-		return { scheduled = true }
-	end,
+	refresh = {
+		title = "Refresh agents",
+		keys = "r",
+		run = function()
+			live.refresh()
+			return { scheduled = true }
+		end,
+	},
 	list_agents = function(b)
 		return { rows = rex.json.array(b.cache.rows or {}), unreachable = b.cache.unreachable or {} }
 	end,
 	get_selection = function(b)
 		return { row = b.cache.selected, can_jump = b.cache.selected ~= nil and notice.allowed(b.cache) }
-	end,
-	notice = function(b)
-		-- Enter holds the configuration lock until this method returns.
-		rex.after(0.01, function()
-			local response = rex.call("client.action", {
-				action = "agents_navigation_result",
-				args = { block_id = b.id },
-			})
-			local result = response and response.result
-			if result and result.target then
-				notice.set(b.cache, result.target, result.message, result.reason)
-				b:redraw()
-			end
-		end)
-		return {}
 	end,
 }

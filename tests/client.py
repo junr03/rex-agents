@@ -67,11 +67,12 @@ class Client:
     """Use the public control socket and explicitly acknowledge session.select."""
 
     def __init__(self, stack, server, label="test Mac"):
+        self.key_reply = None
         self.ws = stack.enter_context(unix_connect(
             str(server), uri="ws://localhost/api/control", subprotocols=["rex.control.v1"]
         ))
         self.ws.send(json.dumps(dict(
-            type="hello", api_revision=65, api_min_revision=0,
+            type="hello", api_revision=69, api_min_revision=0,
             client=dict(kind="app", label=label, name="Rex", platform="macos"),
         )))
         self.id = json.loads(self.ws.recv(timeout=3))["client"]["id"]
@@ -81,12 +82,19 @@ class Client:
 
     def receive(self, method, *, expect_error=False):
         while True:
-            message = json.loads(self.ws.recv(timeout=6))
+            # Native block keys may be acknowledged before session.select.
+            if method == "client.key" and self.key_reply:
+                message, self.key_reply = self.key_reply, None
+            else:
+                message = json.loads(self.ws.recv(timeout=6))
             if message["type"] == "event":
                 event = message["payload"]
                 if event["type"] == "client_perform_requested":
                     assert method == event["type"], "Unexpected client selection"
                     return event["payload"]
+            elif method == "client_perform_requested" and message["id"] == "client.key":
+                assert self.key_reply is None
+                self.key_reply = message
             elif message["id"] == method:
                 if expect_error:
                     return message["error"]["message"]
@@ -155,11 +163,7 @@ def run_case(stack, name, server=local, execution_host=None):
     ''')
     shutil.copyfile("examples/prototype-init.lua", work / "server.lua")
     cli(local, "config", "reload")
-    wait_for(lambda: any(
-        f["flavor"] == flavor
-        for c in json.loads(cli(local, "block", "types", "--json"))["creators"]
-        for f in c["flavors"]
-    ), True)
+    wait_for_agents(local)
 
     if name != "pane":
         wrong = cli(server, "split", "-s", owner, "--shell=none", "--", "cat")

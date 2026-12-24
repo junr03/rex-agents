@@ -114,7 +114,6 @@ local function check()
 	row.server = "west"
 	cache.rows = { row }
 	assert(draw(80, 4)[1] == "Unreachable: west  1")
-	cache.filtering = true
 	cache.filter = "abcdef"
 	assert(draw(7, 4)[4] == "/abcdef")
 	assert(draw(6, 4)[4] == "/…cdef")

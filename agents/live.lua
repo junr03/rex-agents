@@ -95,8 +95,7 @@ local function subscribe(host, token)
 		return subscription == token
 	end
 	local function start()
-		discovery.remote(host, active, function(result, index)
-			host.active_endpoint = result and host.endpoints[index]
+		discovery.remote(host, active, function(result)
 			local recovered = result and unreachable[label] and label
 			if result then
 				snapshots[label], unreachable[label] = result, nil
@@ -110,14 +109,6 @@ local function subscribe(host, token)
 		end)
 	end
 	start()
-end
-
-function live.endpoint(label)
-	for _, host in ipairs(servers) do
-		if host.label == label then
-			return host.active_endpoint
-		end
-	end
 end
 
 -- Refresh relative times without rescanning servers.
@@ -138,8 +129,6 @@ function live.refresh()
 	local token = {}
 	subscription = token
 	tick(token)
-	-- Never wait for a config action under a block timer. An Enter binding
-	-- may already hold the config lock and be requesting get_selection.
 	rex.after(0.01, function()
 		if subscription ~= token then
 			return
