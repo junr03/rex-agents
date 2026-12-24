@@ -117,7 +117,7 @@ function inspector(){
 }
 function stack(){
   return `<div class="top"><b>Agents</b><small>· ${rows.length} panes</small><em class="push">Rex</em></div>`+
-    list((title,a,h,s,t,n)=>`<span class="title">${title}<em><b>${a}</b> @ ${h}  ·  ${s} / ${t}</em></span><small data-count="+${n}">${n?'+'+n+' child'+(n===1?'':'ren'):''}</small>`)
+    list((title,a,h,s,t,n)=>`<span class="title">${title}<em>${a} @ ${h}  ·  ${s} / ${t}</em></span><small data-count="+${n}">${n?'+'+n+' child'+(n===1?'':'ren'):''}</small>`)
 }
 function draw(){
   const [name,note,render] = layouts[variant]
