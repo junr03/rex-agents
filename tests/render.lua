@@ -34,33 +34,34 @@ local function check()
 	assert(wide[1] == "Agents · 1 pane")
 	assert(wide[3] == "● Working  1")
 	assert(wide[4]:match("^Café / Code / Review +$"))
-	assert(wide[5] == "")
+	assert(wide[5]:match("^Codex @ 界mac +$"))
 	assert(wide[8]:match("Enter Jump$"))
 	assert(draw(16, 1)[1]:match("^….* / Review *$"))
 	row.label = nil
 	assert(draw(80, 3)[2]:match("^Café / Code +$"))
 	row.label = "界review"
-	local last = { group = "Working", session = "store", tab = "api", label = "tests", children = 2 }
+	local last = { group = "Working", agent = "Claude", host = "studio", session = "store", tab = "api", label = "tests", children = 2 }
 	cache.rows = { row, last }
 	cache.selected = last
-	local spaced = draw(80, 4)
-	assert(spaced[2] == "· Café / Code / 界review")
-	assert(spaced[4] == "")
-	assert(spaced[3]:match("^store / api / tests +$"))
-	assert(draw(11, 3)[2] == "· …界review")
-	assert(draw(5, 3)[2] == "…view")
-	local compact = draw(80, 3)
-	assert(compact[2] == spaced[2] and compact[3] == spaced[3])
+	local compact = draw(80, 7)
+	assert(compact[2] == "● Working  2")
+	assert(compact[3] == "· Café / Code / 界review")
+	assert(compact[4] == "  Codex @ 界mac")
+	assert(compact[5]:match("^store / api / tests +$"))
+	assert(compact[6]:match("^Claude @ studio +$"))
+	assert(draw(11, 5)[2] == "· …界review")
+	assert(draw(5, 5)[2] == "…view")
 	last.group = "Idle"
-	local grouped = draw(16, 6)
-	assert(grouped[3] == "" and grouped[4] == "○ Idle  1")
-	assert(draw(16, 4)[3] == "○ Idle  1")
+	local grouped = draw(16, 8)
+	assert(grouped[4] == "" and grouped[5] == "○ Idle  1")
+	assert(draw(16, 7)[4] == "○ Idle  1")
 	last.group = "Working"
 	cache.rows = { row, row, row, last }
 	local scrolled = draw(32, 3)
 	assert(scrolled[1] == "● Working  4")
-	assert(scrolled[2] == spaced[2])
-	assert(scrolled[3]:match("^store / api / tests +$"))
+	assert(scrolled[2]:match("^store / api / tests +$"))
+	assert(scrolled[3]:match("^Claude @ studio +$"))
+	assert(draw(32, 2)[2] == scrolled[3])
 	for height = 1, 10 do
 		for width = 1, 60 do
 			local screen = table.concat(draw(width, height), "\n")

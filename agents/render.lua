@@ -4,6 +4,7 @@ local heading = rex.tui.style({ bold = true })
 local muted = rex.tui.style({ dim = true })
 local accent = rex.tui.style({ bold = true, fg = "green" })
 local selection = rex.tui.style({ reverse = true })
+local selected_detail = rex.tui.style({ reverse = true, dim = true })
 local warning = rex.tui.style({ bold = true, fg = "red" })
 
 local groups = {
@@ -23,6 +24,18 @@ local function join(left, separator, right)
 		return left .. right
 	end
 	return left .. separator .. right
+end
+
+local function identity(row, cells)
+	local agent, host = clean(row.agent or row.application), clean(row.host)
+	local separator = cells < 10 and "@" or " @ "
+	local room = cells - #separator
+	if room >= 2 and agent ~= "" and host ~= "" then
+		local budget = math.max(math.floor(room / 2), room - width(host))
+		agent = truncate(agent, budget)
+		host = truncate(host, room - width(agent))
+	end
+	return join(agent, separator, host)
 end
 
 local function pad(text, cells)
@@ -94,6 +107,13 @@ local function layout(cache, cells)
 			selected = selected,
 			group = group,
 			dot = dot,
+		})
+		local indent = dot and "  " or ""
+		table.insert(lines, {
+			text = indent .. identity(row, cells - #indent),
+			style = selected and selected_detail or muted,
+			selected = selected,
+			detail = true,
 		})
 	end
 	local unavailable = {}
@@ -195,13 +215,14 @@ function render.draw(b, frame)
 	-- Leave space between groups only if every row still fits.
 	local available = height - start + 1
 	local spaced = #lines + gaps <= available
-	local top = math.max(1, first - available + 1)
-	if top > 1 and available >= 2 and lines[top].group then
-		-- Repeat the heading when scrolling into a group.
-		if lines[top + 1].group then
+	local top = math.max(1, first + math.min(2, available) - available)
+	-- Repeat the status when scrolling into the middle of a group.
+	if top > 1 and available >= 3 and not lines[top].count then
+		-- Skip a partial stack or free a line for the heading.
+		top = top + (lines[top].detail and 1 or 2)
+		if lines[top].group then
+			top = top - 1
 			lines[top] = lines[top + 1].group
-		else
-			top = top + 1
 		end
 	end
 	local y = start

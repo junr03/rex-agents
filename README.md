@@ -6,13 +6,17 @@ with j or k and press Enter to focus the existing terminal pane.
 ```text
 ◆ Awaiting input  1
 portal / api / review
+Claude @ laptop
 
 ● Working  2
 · store / tests / checkout
+  Codex @ local
 · store / tests / search
+  Codex @ atlas
 ```
 
-Each row shows the Rex session, tab and pane names. Rename a pane to
+The first line shows the Rex session, tab and pane names. The dim second
+line shows the agent and the machine running it. Rename a pane to
 distinguish agents in the same tab. Narrow views shorten the path from
 the left to keep the pane name visible. A dim dot marks each unselected
 row. A blank line separates status groups when space permits.
@@ -226,7 +230,7 @@ rex block call -s SESSION -b BLOCK program_status
   states. Rex may retain Done or Error after the process exits while its
   pane remains open. Closing the pane removes the row.
 - A missing conversation name is normal. The optional task `title` is
-  searchable even though the row only shows Rex names.
+  searchable even though the first line only shows Rex names.
 
 [Rex agent skills](https://www.superlogical.com/rex/docs/automate/agent-skill)
 teach an agent to operate Rex. [Session restore](https://www.superlogical.com/rex/docs/features/session-restore)
