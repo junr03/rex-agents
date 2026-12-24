@@ -1,37 +1,14 @@
 local notice = require("agents.notice")
 local discovery = require("agents.discovery")
-
-local function index(cache)
-	for i, row in ipairs(cache.rows or {}) do
-		if row == cache.selected then
-			return i
-		end
-	end
-end
+local state = require("agents.state")
 
 local function refresh(b)
 	local rows, err = discovery.snapshot()
 	local cache = b.cache
-	local selected = cache.selected
 	if not cache.notice_target then
 		cache.message = err
 	end
-	cache.rows = rows or {}
-	cache.selected = nil
-	if selected then
-		for _, row in ipairs(cache.rows) do
-			if
-				row.server == selected.server
-				and row.session_id == selected.session_id
-				and row.block_id == selected.block_id
-			then
-				cache.selected = row
-			end
-		end
-	elseif not cache.rows_initialized then
-		cache.selected = cache.rows[1]
-	end
-	cache.rows_initialized = #cache.rows > 0 or cache.rows_initialized
+	state.update(cache, rows or {})
 	b:redraw()
 end
 
@@ -50,11 +27,7 @@ rex.block_type({
 			notice.clear(cache)
 		elseif cache.rows then
 			local previous = cache.selected
-			if key == "down" or key == "j" then
-				cache.selected = cache.rows[math.min(#cache.rows, (index(cache) or 0) + 1)]
-			elseif key == "up" or key == "k" then
-				cache.selected = cache.rows[math.max(1, (index(cache) or 2) - 1)]
-			end
+			state.move(cache, key)
 			if previous ~= cache.selected then
 				notice.clear(cache)
 			end
@@ -70,16 +43,29 @@ rex.block_type({
 		elseif #cache.rows == 0 then
 			line(1, "No reporting agents")
 		else
-			local height = frame.height - (cache.message and 1 or 0)
-			local first = math.max(1, (index(cache) or 1) - height + 1)
-			for i = first, math.min(#cache.rows, first + height - 1) do
-				local row = cache.rows[i]
+			local lines, group, selected = {}, nil, 1
+			for _, row in ipairs(cache.rows) do
+				if row.group ~= group then
+					group = row.group
+					table.insert(lines, group)
+				end
+				if row == cache.selected then
+					selected = #lines + 1
+				end
 				local marker = row == cache.selected and "> " or "  "
 				local path = row.session .. " > " .. row.tab
 				if row.agent_session_name then
 					path = path .. " > " .. row.agent_session_name
 				end
-				line(i - first + 1, marker .. "[" .. row.agent .. "/" .. row.host .. "] " .. path)
+				if row.children > 0 then
+					path = path .. string.format(" (%d %s)", row.children, row.children == 1 and "child" or "children")
+				end
+				table.insert(lines, marker .. "[" .. row.agent .. "/" .. row.host .. "] " .. path)
+			end
+			local height = frame.height - (cache.message and 1 or 0)
+			local first = math.max(1, selected - height + 1)
+			for i = first, math.min(#lines, first + height - 1) do
+				line(i - first + 1, lines[i])
 			end
 		end
 		if cache.message then

@@ -56,6 +56,7 @@
                 shellcheck tests/*.sh
                 bash tests/registration.sh
                 lua tests/discovery.lua
+                lua tests/state.lua
                 bash tests/jump.sh discovery
                 bash tests/jump.sh return
                 bash tests/jump.sh

@@ -32,6 +32,7 @@ function notice.set(cache, row, message, reason)
 		cache.message = message .. (retry[reason] and " Enter to retry." or " Esc to dismiss.")
 		if reason == "closed" then
 			cache.selected = nil
+			cache.selection_lost = true
 		end
 	end
 end

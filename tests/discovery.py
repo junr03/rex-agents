@@ -50,12 +50,14 @@ def run(stack):
     assert len(parent["records"]) == 2
     assert parent["records"][1]["effective_app"] == "codex"
     line = "[Codex/local] 界work > " + parent["tab"]
-    wait_for(capture, "> " + line + "\n  " + line)
+    assert [row["state"] for row in rows] == ["blocked", "idle"]
+    assert parent["children"] == 1 and parent["child_states"] == {"blocked": 1}
+    wait_for(capture, "Awaiting input\n> " + line + " (1 child)\nIdle\n  " + line)
     for width, suffix in [(17, ""), (18, " 界")]:
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
             json.dumps(dict(columns=width, rows=2)))
         pill = "[Codex/local]" + suffix
-        wait_for(capture, "> " + pill + "\n  " + pill)
+        wait_for(capture, "Awaiting input\n> " + pill)
     source.press(origin, "j")
     source.receive("client.key")
     target = method("get_selection")["row"]
@@ -97,6 +99,20 @@ def run(stack):
     source.send("client.action", session_id=owner, action="return_to_agents")
     source.accept_selection(origin, tab)
     source.receive("client.action")
+
+    # Neither the first nor a later refresh may arm Enter for a replacement.
+    source.attach(origin)
+    wait_for(refresh, 1)
+    assert refresh() == 1
+    assert "Pane closed" in capture()
+    assert not method("get_selection").get("row")
+    source.press(origin)
+    assert source.receive("client.key")["handled"]
+    source.check_focus(origin, tab, agents)
+    source.press(origin, "j")
+    source.receive("client.key")
+    assert method("get_selection")["row"]["block_id"] == parent["block_id"]
+    wait_for(lambda: "Pane closed" in capture(), False)
 
 
 with ExitStack() as clients:
