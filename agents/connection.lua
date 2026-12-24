@@ -1,11 +1,13 @@
 -- A long-lived rex do script owns the authenticated connection. Only data
 -- goes over its private pipes. The script never evaluates a request as Lua.
 local script = [[
+-- The authenticated principal is fixed for this connection. Refresh the
+-- app list on every jump, including the first one after an app reconnect.
+local me = rex.call("server.whoami", {})
 local function request(input)
     if input.list then
         local reply = rex.call("client.list", { kinds = {"app"} })
         if not reply then return { error = "connection" } end
-        local me = rex.call("server.whoami", {})
         return { clients = reply.clients or {}, worker = me and me.principal }
     end
 

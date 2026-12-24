@@ -56,6 +56,12 @@ selection. Rex may reject malformed requests at the API boundary.
 
 ## Pair remote apps
 
+Enter and the `jump` method use [automatic matching](../README.md#jump-across-machines)
+by default. A missing or ambiguous match fails before focus changes.
+If your transport lacks a shared device identity, you can override
+matching for an individual server. An explicit mapping takes precedence
+and never falls back to automatic selection on failure.
+
 In the installed copy of `agents/routes.lua`, return the inner `routes`
 table from the [Return example](return.md#return-across-servers). Use the
 registered server label and the two identities for the same app. Reload

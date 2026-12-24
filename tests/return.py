@@ -38,7 +38,8 @@ with ExitStack() as stack:
     source.send("client.action", session_id=away_view, action="return_to_agents",
                 server="away", servers=[dict(name="away", id="remote")])
     result = source.receive("client.action")
-    assert result["client_actions"] == [dict(action="session.select", args=dict(session_id=origin, window_id=created["window_id"]))]
+    assert result["client_actions"] == [
+        dict(action="session.select", args=dict(session_id=origin, window_id=created["window_id"]))]
     source.check_focus(origin, created["window_id"], created["block_id"])
     source.send("client.action", session_id=origin, action="return_to_agents")
     source.receive("client.action")
