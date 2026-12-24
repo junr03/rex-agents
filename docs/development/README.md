@@ -1,5 +1,7 @@
 # Development
 
+[Explore the current architecture](architecture.md) to trace discovery and navigation.
+
 From the checkout, use Nix with flakes enabled on Apple Silicon macOS,
 x86-64 Linux or ARM64 Linux.
 

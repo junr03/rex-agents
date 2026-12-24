@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="architecture-title architecture-desc">
+<title id="architecture-title">How status updates reach the Agents pane</title>
+<desc id="architecture-desc">Local reads and remote scanner snapshots feed a shared list that each Agents block filters and draws independently.</desc>
+<defs>
+<marker id="architecture-call" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#a4b2c6"/></marker>
+<marker id="architecture-focus" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#82e6b1"/></marker>
+<marker id="architecture-queue" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82e6b1"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#101722" stroke="none"/>
+<text x="32" y="46" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="600" fill="#e7edf7">How status updates reach the Agents pane</text>
+<text x="32" y="92" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="600" fill="#a4b2c6">LOCAL REX SERVER</text>
+<text x="504" y="92" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="600" fill="#a4b2c6">PER MONITORED HOST</text>
+<line x1="248" y1="200" x2="248" y2="356" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#architecture-call)"/>
+<line x1="720" y1="200" x2="720" y2="236" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#architecture-call)"/>
+<line x1="720" y1="316" x2="720" y2="356" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#architecture-call)"/>
+<line x1="480" y1="436" x2="480" y2="484" stroke="#82e6b1" stroke-width="1.6" marker-end="url(#architecture-focus)"/>
+<rect x="32" y="120" width="432" height="80" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="248" y="153" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#e7edf7">Local discovery</text>
+<text x="248" y="178" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#a4b2c6">com.superlogical.terminal.program_status</text>
+<rect x="504" y="120" width="432" height="80" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="720" y="153" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#e7edf7">Local scanner for a remote server</text>
+<text x="720" y="178" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#a4b2c6">rex -S HOST do · session.attach_all</text>
+<rect x="504" y="236" width="432" height="80" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="720" y="269" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#e7edf7">Snapshot action on the local server</text>
+<text x="720" y="294" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#a4b2c6">agents_snapshot · latest revision</text>
+<rect x="32" y="356" width="904" height="80" rx="8" fill="#82e6b1" stroke="none"/>
+<text x="484" y="389" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#101722">Shared snapshots</text>
+<text x="484" y="414" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#101722">live.lua · combine local and remote rows</text>
+<rect x="32" y="484" width="904" height="80" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="484" y="517" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#e7edf7">Each Agents pane</text>
+<text x="484" y="542" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#a4b2c6">state.update · filter and select    /    redraw · rex.tui</text>
+<rect x="256" y="264" width="108" height="24" rx="0" fill="#101722" stroke="none"/>
+<text x="260" y="282" text-anchor="start" font-family="Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#a4b2c6">LOCAL ROWS</text>
+</svg>

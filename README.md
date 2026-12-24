@@ -25,6 +25,8 @@ Use your [Return shortcut](docs/return.md) to get back to the list.
 
 ## How it works
 
+[Discovery, rendering and connection pooling](docs/development/architecture.md) · [Jump and Return sequence](docs/development/architecture.md#jump-to-a-remote-pane-and-return)
+
 Agents draws the list with Rex’s Lua UI tools and uses native Rex commands
 behind the scenes. It reads [agent status from Rex](docs/development/adr/0001-use-rex-as-the-source-of-agent-state.md)
 and runs `rex do` to watch remote servers.
