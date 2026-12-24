@@ -81,6 +81,14 @@ assert(cache.selected.block_id == "a")
 state.move(cache, "g")
 assert(cache.selected.block_id == "b")
 
+local outage = rows({ block("urgent", "blocked"), block("healthy", "idle"), block("stale", "working") })
+outage[1].server, outage[1].unreachable = "owner", true
+outage[3].server, outage[3].unreachable = "owner", true
+local offline = {}
+state.update(offline, outage)
+assert(offline.rows[1].block_id == "healthy")
+assert(offline.rows[2].group == "Unreachable" and offline.rows[3].group == "Unreachable")
+
 local first, second = block("a", "working"), block("b", "idle")
 second.cwd = "/work/架構"
 second.records[1].title = "Fix [regression]"

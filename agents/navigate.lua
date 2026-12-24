@@ -56,6 +56,9 @@ local function verify(call, destination, expected_window)
 end
 
 local function jump(ctx, source_window_id, target)
+	if target.unreachable then
+		return nil, "Server offline. Wait for reconnection or press r to refresh.", "unreachable"
+	end
 	local call, id, remember = rex.call, ctx.client_id
 	if not id or id == "" then
 		return nil, "Open Agents in the Rex app and try again.", "identity"
