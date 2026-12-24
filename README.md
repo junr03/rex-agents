@@ -14,9 +14,9 @@ from a terminal in the Rex session where you want the list.
 rex block new com.junr03.agents
 ```
 
-Start a [supported agent](docs/compatibility.md) in another pane.
-Agents lists panes that report Program Status to Rex. By default it
-watches the local server and all directly registered servers.
+Start an agent that reports [Program Status (OSC 7501)](docs/compatibility.md)
+in another pane. By default, Agents watches the local server and all
+directly registered servers.
 
 Use **j/k** to move, **/** to filter, and **Enter** to jump.
 Use your [Return shortcut](docs/return.md) to get back to the list.

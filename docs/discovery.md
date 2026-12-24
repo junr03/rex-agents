@@ -1,17 +1,8 @@
 # Configure discovery
 
-By default, Agents recognizes these exact application IDs. The links
-point to the upstream reporters.
-
-| Agent | Application ID |
-| --- | --- |
-| [Codex](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/terminal_program_status.rs) | `codex` |
-| [OpenCode](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/context/program-status.ts) | `opencode` |
-| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/modes/interactive/program-status-reporter.ts) | [`pi` by default](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/config.ts) |
-| [Crush](https://github.com/charmbracelet/crush/blob/main/internal/ui/model/program_status.go) | `crush` |
-
-For another reporter, including Claude Code, check its actual ID below
-before adding it. Protocol support alone does not establish the ID.
+Agents matches the application ID in each [OSC 7501 status record](compatibility.md)
+against the [default IDs and display names](../agents/discovery.lua).
+[Check the ID Rex reports](#check-a-missing-agent) before adding a new agent.
 
 The installed `agents/settings.lua` returns `{}` by default. Edit that
 copy and run `rex config reload`. Preserve your settings when upgrading.

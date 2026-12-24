@@ -1,5 +1,5 @@
 local discovery = {}
-local defaults = { codex = "Codex", pi = "Pi", crush = "Crush", opencode = "OpenCode" }
+local defaults = { ["claude-code"] = "Claude Code", codex = "Codex", pi = "Pi", crush = "Crush", opencode = "OpenCode" }
 local applications = defaults
 local included, excluded = nil, {}
 
