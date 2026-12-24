@@ -1,6 +1,6 @@
 local routes = {}
 local navigate = require("agents.navigate")
-local has_return, back = pcall(require, "agents.return")
+local back = require("agents.return")
 
 local function call(ctx, method, args)
 	return rex.call("block.method", {
@@ -21,9 +21,7 @@ rex.bind("enter", function(ctx)
 		if block.block_id == ctx.block_id and block.flavor == "com.junr03.agents" then
 			local selection = call(ctx, "get_selection")
 			if selection and selection.row and selection.can_jump then
-				if has_return then
-					back.remember(ctx, block.window_id)
-				end
+				back.remember(ctx)
 				local row = selection.row
 				local route = routes[row.server]
 				row.client_pairs = route and route.client_pairs

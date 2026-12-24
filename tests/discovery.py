@@ -4,7 +4,7 @@ import json
 from contextlib import ExitStack
 from shutil import copyfile
 
-from client import Client, cli, flavor, local, wait_for, work
+from client import Client, api, cli, flavor, local, wait_for, work
 
 
 def run(stack):
@@ -76,7 +76,10 @@ def run(stack):
     assert capture().startswith("> ")
     source.press(origin)
     assert source.receive("client.key")["handled"]  # Dismiss first, no implicit retry.
-    source.send("client.key", session_id=origin, key=dict(key="escape", action="press",text="\x1b",mods="", consumed_mods="", unshifted_codepoint=27, composing=False))
+    source.send("client.key", session_id=origin, key=dict(
+        key="escape", action="press", text="\x1b", mods="", consumed_mods="",
+        unshifted_codepoint=27, composing=False,
+    ))
     source.receive("client.key")
     wait_for(lambda: "Remote Control" in capture(), False)
     cli(local, "block", "close", "-s", owner, target["block_id"])
@@ -87,6 +90,13 @@ def run(stack):
     assert len(method("list_agents")["rows"]) == 1
     source.press(origin)
     assert source.receive("client.key")["handled"]
+
+    # Enter remembered this pane even if another instance appeared later.
+    cli(local, "block", "new", "-s", owner, flavor)
+    tab = api(local, "session.describe_block", session_id=origin, block_id=agents)["block"]["window_id"]
+    source.send("client.action", session_id=owner, action="return_to_agents")
+    source.accept_selection(origin, tab)
+    source.receive("client.action")
 
 
 with ExitStack() as clients:

@@ -57,6 +57,7 @@
                 bash tests/registration.sh
                 lua tests/discovery.lua
                 bash tests/jump.sh discovery
+                bash tests/jump.sh return
                 bash tests/jump.sh
                 touch "$out"
               '';
