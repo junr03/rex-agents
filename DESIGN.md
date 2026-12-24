@@ -11,8 +11,8 @@ the exact pane. The next keystroke goes there. No picker opens and no
 second copy of the agent starts.
 
 For example, a Mac displays the Agents block on Foo. A session on Bar
-contains a tab with two agents, one running on Baz. Selecting the Baz row
-must show `@ Baz` and take the Mac to that pane in Bar's tab.
+contains a tab with two agents, one running on Baz. Selecting the pane running
+on Baz must take the Mac to that pane in Bar's tab.
 The location of the command center has no bearing on the destination.
 
 ## Agreed scope
@@ -45,19 +45,14 @@ The location of the command center has no bearing on the destination.
 
 Use only explicit structured metadata from Rex. Never parse terminal
 output, interpret status messages or derive a conversation name from
-a directory, process or task. Use the two-line Stack layout.
+a directory, process or task.
 
-```text
-› Review auth changes                     +2 children
-  Claude @ laptop · portal / api
-```
-
-Lead with the agent session name when available. Otherwise show the
-reported task title with a `Task ·` prefix. If both are absent, promote
-the Rex session and tab to the first line and omit them from the second.
-Dim the entire second line, including the agent name. Reverse both lines
-of the selection. Use the terminal palette for status headings and pair
-each color with a symbol and text.
+Show each pane on one line as `session / tab / pane` using Rex labels.
+Omit empty components. Shorten long paths from the left so the pane
+name stays visible. Reverse the selected line across the full width.
+Separate adjacent panes within each group with a blank line when the
+whole list fits with spacing. Use the terminal palette for status
+headings and pair each color with a symbol and text.
 
 Show the nonempty groups in order of Awaiting input, Error, Done, Working
 and Idle. Within each group, put recent updates first using the timestamp

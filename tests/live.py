@@ -37,6 +37,8 @@ def run(stack):
     report("state=done:app=codex", ["done"])
     cli(local, "window", "rename", "-s", owner, "changed")
     wait_for(lambda: rows()[0]["tab"], "changed")
+    cli(local, "block", "rename", "-s", owner, pane, "review")
+    wait_for(lambda: "work / changed / review" in cli(local, "capture", "-s", origin, "-b", agents), True)
     source = Client(stack, local)
     source.attach(owner)
     source.send("block.close", session_id=owner, block_id=pane, undoable_for_secs=20)

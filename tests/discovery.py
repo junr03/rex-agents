@@ -50,24 +50,20 @@ def run(stack):
     parent = next(row for row in rows if row["block_id"] != other)
     assert len(parent["records"]) == 2
     assert parent["records"][1]["effective_app"] == "codex"
-    line = "界work / " + parent["tab"]
+    line = "界work / " + parent["tab"] + " / shell"
     assert [row["state"] for row in rows] == ["blocked", "idle"]
     assert parent["children"] == 1 and parent["child_states"] == {"blocked": 1}
     wait_for(lambda: "○ Idle" in capture(), True)
     screen = [line.rstrip() for line in capture().splitlines()]
-    assert screen[1] == "◆ Awaiting input  1"
-    assert screen[2].split() == ["›", "Task", "·", "Build", "+1", "child"]
-    assert screen[3:7] == [
-        "  Codex @ local · " + line, "○ Idle  1", "  " + line, "  Codex @ local",
-    ], screen
+    assert screen[0] == "Agents · 2 panes"
+    assert screen[2:6] == ["◆ Awaiting input  1", line, "○ Idle  1", line], screen
     vt = cli(local, "capture", "-s", origin, "-b", agents, "--format=vt", "--trim")
     assert "\x1b[38;5;3m◆ Awaiting input" in vt
-    assert "\x1b[2m\x1b[7m  Codex @ local" in vt
-    assert "\x1b[2m  Codex @ local" in vt
+    assert "\x1b[7m" + line in vt
     for width in (17, 18):
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
             json.dumps(dict(columns=width, rows=3)))
-        wait_for(lambda: "› Task · Build" in capture() and "Codex @ local" in capture(), True)
+        wait_for(lambda: "…" in capture() and " / shell" in capture(), True)
 
     def key(name, text="", mods=""):
         source.send("client.key", session_id=origin, key=dict(
@@ -114,7 +110,7 @@ def run(stack):
                 error=dict(code="refused", message="Remote Control disabled"))
     assert source.receive("client.key")["handled"]
     wait_for(lambda: "Remote Control" in capture() and "Enter" not in capture(), True)
-    assert capture().startswith("› ")
+    assert capture().startswith(line)
     source.press(origin)
     assert source.receive("client.key")["handled"]  # Dismiss first, no implicit retry.
     source.send("client.key", session_id=origin, key=dict(
