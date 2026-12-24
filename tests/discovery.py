@@ -1,0 +1,72 @@
+"""Use real terminal reports to select between panes with the same label."""
+
+import json
+from contextlib import ExitStack
+from shutil import copyfile
+
+from client import Client, cli, flavor, local, wait_for, work
+
+
+def run(stack):
+    copyfile("examples/init.lua", work / "server.lua")
+    cli(local, "config", "reload")
+    origin = cli(local, "new", "--shell=none", "--", "cat")
+    agents = cli(local, "block", "new", "-s", origin, flavor)
+    cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":4}')
+
+    def capture():
+        return cli(local, "capture", "-s", origin, "-b", agents, "--trim")
+
+    wait_for(capture, "No reporting agents")
+    source = Client(stack, local)
+    source.attach(origin)
+    source.press(origin)
+    assert source.receive("client.key")["handled"]
+
+    def report(*records):
+        sequence = "".join(r"\033]7501;" + record + r"\007" for record in records)
+        return ["--shell=none", "--", "bash", "-c", f"printf '{sequence}'; exec cat"]
+
+    owner = cli(local, "new", "界work", *report(
+        "state=working:app=codex:title=VGFzaw==", "state=blocked:id=worker"))
+    other = cli(local, "split", "-s", owner, *report("state=idle:app=codex"))
+    cli(local, "split", "-s", origin, *report("state=working:app=cargo"))
+    cli(local, "split", "-s", origin, *report("state=working"))
+    cli(local, "focus", "-s", origin, agents)
+
+    def method(name):
+        return json.loads(cli(local, "block", "call", "-s", origin, "-b", agents, name))
+
+    def refresh():
+        source.press(origin, "r")
+        source.receive("client.key")
+        return len(method("list_agents")["rows"])
+
+    wait_for(refresh, 2)
+    rows = method("list_agents")["rows"]
+    assert {row["label"] for row in rows} == {"shell"}
+    assert {row["host"] for row in rows} == {"local"}
+    parent = next(row for row in rows if row["block_id"] != other)
+    assert len(parent["records"]) == 2
+    assert parent["records"][1]["effective_app"] == "codex"
+    line = "[Codex/local] 界work > " + parent["tab"]
+    wait_for(capture, "> " + line + "\n  " + line)
+    for width, suffix in [(17, ""), (18, " 界")]:
+        cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
+            json.dumps(dict(columns=width, rows=2)))
+        pill = "[Codex/local]" + suffix
+        wait_for(capture, "> " + pill + "\n  " + pill)
+    source.press(origin, "j")
+    source.receive("client.key")
+    target = method("get_selection")["row"]
+    assert target["block_id"] == rows[1]["block_id"]
+    cli(local, "focus", "-s", owner, rows[0]["block_id"])
+    source.press(origin)
+    source.accept_selection(owner, target["window_id"])
+    assert source.receive("client.key")["handled"]
+    source.attach(owner)
+    source.check_focus(owner, target["window_id"], target["block_id"])
+
+
+with ExitStack() as clients:
+    run(clients)

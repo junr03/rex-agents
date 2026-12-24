@@ -12,6 +12,7 @@
       forEachSystem = nixpkgs.lib.genAttrs (builtins.attrNames rex.packages);
       checkTools = pkgs: [
         rex.packages.${pkgs.stdenv.hostPlatform.system}.default
+        pkgs.lua
         pkgs.jq
         pkgs.luaPackages.luacheck
         pkgs.stylua
@@ -29,7 +30,6 @@
         {
           default = pkgs.mkShell {
             packages = checkTools pkgs ++ [
-              pkgs.lua
               pkgs.luaPackages.busted
             ];
           };
@@ -55,6 +55,8 @@
                 luacheck examples agents --globals rex
                 shellcheck tests/*.sh
                 bash tests/registration.sh
+                lua tests/discovery.lua
+                bash tests/jump.sh discovery
                 bash tests/jump.sh
                 touch "$out"
               '';

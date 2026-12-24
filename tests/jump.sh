@@ -38,6 +38,8 @@ EOF
 chmod +x "$work/bin/rex"
 mkdir "$work/agents"
 cp agents/*.lua "$work/agents/"
+driver=${1:-client}
+if [[ "$driver" == client ]]; then cp examples/prototype.lua "$work/agents/init.lua"; fi
 echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
 PATH="$work/bin:$PATH" start_server server
 pid=$server_pid
@@ -49,4 +51,4 @@ for name in server remote; do
         sleep .05
     done
 done
-python3 "${1:-tests/client.py}" "$work"
+python3 -B "tests/$driver.py" "$work"

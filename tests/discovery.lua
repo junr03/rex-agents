@@ -1,0 +1,30 @@
+local discovery = require("agents.discovery")
+local rows = discovery.rows({
+	{
+		session_id = "work",
+		label = "Work",
+		windows = { { window_id = "a", label = "Main" } },
+		blocks = {
+			{
+				block_id = "shell",
+				window_id = "a",
+				host_id = "machine",
+				host = "remote",
+				cwd = "/tmp",
+				records = {
+					{ state = "working", app = "build" },
+					{ id = "worker", state = "blocked", effective_app = "codex", title = "Task" },
+					{ id = "worker/tool", state = "done", effective_app = "codex" },
+				},
+			},
+			{ block_id = "silent", records = {} },
+			{ block_id = "other", records = { { state = "idle", app = "cargo" } } },
+			{ block_id = "unknown", records = { { state = "working", title = "Codex" } } },
+		},
+	},
+}, { remote = "studio" })
+assert(#rows == 1)
+local row = rows[1]
+assert(row.session == "Work" and row.tab == "Main" and row.host == "studio")
+assert(row.block_id == "shell" and row.application == "codex" and row.agent == "Codex")
+assert(#row.records == 2 and row.title == "Task" and row.cwd == "/tmp" and not row.agent_session_name)
