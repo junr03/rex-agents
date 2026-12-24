@@ -23,7 +23,10 @@ def run(stack):
 
     wait_for(lambda: cli(local, "capture", "-s", origin, "-b", agents, "--trim"), "No reporting agents")
     owner = cli(local, "new", "work", "--shell=none", "--", "cat")
+    project = work / "project"
+    project.mkdir()
     pane = cli(local, "split", "-s", owner, "--shell=none", "--", "bash", "-c",
+               r'cd "$HOME/project"; '
                r"while read -r line; do printf '\033]7501;%s\007' $line; done")
 
     def report(record, expected):
@@ -32,6 +35,8 @@ def run(stack):
         wait_for(lambda: [row["state"] for row in rows()], expected)
 
     report("state=working:app=codex", ["working"])
+    assert rows()[0].get("cwd") == str(project.resolve()), rows()
+    wait_for(lambda: "Codex @ local · project · now" in cli(local, "capture", "-s", origin, "-b", agents), True)
     report("state=blocked:id=child", ["blocked"])
     report("state=clear:id=child", ["working"])
     report("state=done:app=codex", ["done"])

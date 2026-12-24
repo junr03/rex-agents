@@ -131,8 +131,12 @@ function discovery.snapshot(server)
 				end
 				block.records = report.records
 				if block.records and #block.records > 0 then
-					local directory = rex.call("com.superlogical.terminal.pwd", target)
-					block.cwd = directory and directory.pwd
+					local process = rex.call("com.superlogical.terminal.process", target)
+					block.cwd = process and process.foreground and process.foreground.cwd
+					if not block.cwd then
+						local directory = rex.call("com.superlogical.terminal.pwd", target)
+						block.cwd = directory and directory.pwd
+					end
 				end
 			end
 		end

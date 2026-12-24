@@ -56,9 +56,11 @@ def run(stack):
     wait_for(lambda: "○ Idle" in capture(), True)
     screen = [line.rstrip() for line in capture().splitlines()]
     assert screen[0] == "Agents · 2 panes"
+    assert screen[3].split() == [*line.split(), "+1", "child"]
+    assert screen[4].startswith("Codex @ local · ") and screen[4].endswith("now")
     assert screen[2:9] == [
-        "◆ Awaiting input  1", line, "Codex @ local", "",
-        "○ Idle  1", "· " + line, "  Codex @ local",
+        "◆ Awaiting input  1", screen[3], screen[4], "",
+        "○ Idle  1", "· " + line, "  " + screen[4],
     ], screen
     vt = cli(local, "capture", "-s", origin, "-b", agents, "--format=vt", "--trim")
     assert "\x1b[38;5;3m◆ Awaiting input" in vt
@@ -69,7 +71,7 @@ def run(stack):
     for width in (17, 18):
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
             json.dumps(dict(columns=width, rows=3)))
-        wait_for(lambda: "…" in capture() and " / shell" in capture(), True)
+        wait_for(lambda: "…" in capture() and "shell" in capture(), True)
 
     def key(name, text="", mods=""):
         source.send("client.key", session_id=origin, key=dict(

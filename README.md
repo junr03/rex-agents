@@ -5,18 +5,23 @@ with j or k and press Enter to focus the existing terminal pane.
 
 ```text
 ◆ Awaiting input  1
-portal / api / review
-Claude @ laptop
+portal / api / review                 +2 children
+Claude @ laptop · portal · 3m ago
 
 ● Working  2
 · store / tests / checkout
-  Codex @ local
+  Codex @ local · store · now
 · store / tests / search
-  Codex @ atlas
+  Codex @ atlas · store-search · 1h ago
 ```
 
-The first line shows the Rex session, tab and pane names. The dim second
-line shows the agent and the machine running it. Rename a pane to
+The first line shows the Rex session, tab and pane names with a child
+count on the right when present. The dim second line shows the agent,
+execution host, directory name and time since the latest status update
+from the pane or its children. Agents uses only metadata from Rex.
+Narrow views drop the directory first, then the age.
+
+Rename a pane to
 distinguish agents in the same tab. Narrow views shorten the path from
 the left to keep the pane name visible. A dim dot marks each unselected
 row. A blank line separates status groups when space permits.

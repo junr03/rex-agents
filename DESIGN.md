@@ -48,7 +48,12 @@ output, interpret status messages or derive a conversation name from
 a directory, process or task.
 
 Show `session / tab / pane` using Rex labels on the first line.
-Align a dim `Agent @ Machine` line beneath the path.
+Right-align the child count when positive and shorten it to `+N` in
+narrow views. Align a dim `Agent @ Machine · directory · age` line
+beneath the path. Use the foreground process directory from Rex or the
+terminal's reported directory if unavailable. Use the newest status
+timestamp including child reports. Refresh ages every 30 seconds.
+Use only Rex metadata and omit fields that Rex cannot supply.
 Omit empty components. Shorten long paths from the left so the pane
 name stays visible. Reverse both selected lines across the full width.
 Leave no blank lines between panes in a group. Prefix unselected paths with a dim

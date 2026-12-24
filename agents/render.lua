@@ -1,4 +1,5 @@
 local render = {}
+local state = require("agents.state")
 local width, truncate = rex.text.width, rex.text.truncate
 local heading = rex.tui.style({ bold = true })
 local muted = rex.tui.style({ dim = true })
@@ -51,6 +52,34 @@ local function pane_path(row, cells)
 	return path
 end
 
+local function title(row, cells)
+	local count = row.children or 0
+	if count > 0 then
+		local suffix = "+" .. count
+		if cells >= 48 then
+			suffix = suffix .. (count == 1 and " child" or " children")
+		end
+		local room = cells - width(suffix)
+		if room >= 9 then
+			return pad(pane_path(row, room - 1), room) .. suffix
+		end
+	end
+	return pane_path(row, cells)
+end
+
+local function detail(row, cells, now)
+	local who = identity(row, cells)
+	local age = state.age(row.updated_at, now)
+	if width(join(who, " · ", age)) > cells then
+		age = ""
+	end
+	local dir = clean(row.cwd):match("([^/]+)/?$") or ""
+	if width(join(join(who, " · ", dir), " · ", age)) > cells then
+		dir = ""
+	end
+	return join(join(who, " · ", dir), " · ", age)
+end
+
 -- Keep the editing end visible without changing the query used for matching.
 local function filter_line(query, cells)
 	if width(query) + 1 <= cells then
@@ -74,6 +103,7 @@ local function layout(cache, cells)
 		return { { text = "Loading agents…" } }, 1, 0
 	end
 	local seen = {}
+	local now = os.time()
 	for _, row in ipairs(cache.rows) do
 		local name = row.group
 		if row.unreachable then
@@ -102,7 +132,7 @@ local function layout(cache, cells)
 		end
 		local dot = not selected and cells >= 6
 		table.insert(lines, {
-			text = pane_path(row, dot and cells - 2 or cells),
+			text = title(row, dot and cells - 2 or cells),
 			style = selected and selection,
 			selected = selected,
 			group = group,
@@ -110,7 +140,7 @@ local function layout(cache, cells)
 		})
 		local indent = dot and "  " or ""
 		table.insert(lines, {
-			text = indent .. identity(row, cells - #indent),
+			text = indent .. detail(row, cells - #indent, now),
 			style = selected and selected_detail or muted,
 			selected = selected,
 			detail = true,

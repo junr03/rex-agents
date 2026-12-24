@@ -103,10 +103,24 @@ function live.endpoint(label)
 	end
 end
 
+-- Refresh relative times without rescanning servers.
+local function tick(token)
+	rex.after(30, function()
+		if subscription ~= token then
+			return
+		end
+		for _, b in pairs(blocks) do
+			b:redraw()
+		end
+		tick(token)
+	end)
+end
+
 function live.refresh()
 	invalidate()
 	local token = {}
 	subscription = token
+	tick(token)
 	-- Never wait for a config action under a block timer. An Enter binding
 	-- may already hold the config lock and be requesting get_selection.
 	rex.after(0.01, function()
