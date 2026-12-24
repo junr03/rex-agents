@@ -47,7 +47,7 @@ Use only explicit structured metadata from Rex. Never parse terminal
 output, interpret status messages or derive a conversation name from
 a directory, process or task.
 
-Show `session / tab / pane` using Rex labels on the first line.
+By default, show `session / tab / pane` using Rex labels on the first line.
 Right-align the child count when positive and shorten it to `+N` in
 narrow views. Align a dim `Agent @ Machine · directory · age` line
 beneath the path. Use the foreground process directory from Rex or the
@@ -137,8 +137,9 @@ users enable it themselves.
 Keep a curated registry of verified coding-agent application IDs.
 Users can include and exclude agents and hosts, and bind the return
 action to a key of their choice. Default to the curated agents and all
-directly accessible registered hosts plus the local server. Keep group
-order, appearance and child precedence fixed in V1.
+directly accessible registered hosts plus the local server. Users can arrange Rex metadata
+on either line in [layout settings](README.md#customize-thread-layouts).
+Keep group order and child precedence independent of the layout.
 Persist only appropriate UI preferences and navigation state through Rex.
 
 Build each server's view from a snapshot and changes reported by Rex.

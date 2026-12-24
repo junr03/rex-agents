@@ -30,6 +30,22 @@ local function check()
 		})
 		return lines
 	end
+	local configure = require("agents.layout")
+	local custom = configure({
+		first = { "pane", "dir", { field = "host", separator = " @ " }, right = { "children" } },
+		second = { "server", "tab", { field = "task", prefix = "[", suffix = "]" }, separator = " / " },
+	})
+	assert(custom.first(row, 40, 0) == "Review @ 界mac")
+	assert(custom.second(row, 40, 0) == "local / Code / [Build]")
+	assert(configure({ first = { "age", "children", "agent" } }).first(row, 40, 0) == "Codex")
+	assert(configure({ second = false }).second == nil)
+	for _, invalid in ipairs({
+		{ first = {} }, { first = { "unknown" } }, { second = { [2] = "host" } },
+		{ second = { "agent", right = { "bad" } } }, { dots = 1 }, { typo = {} },
+		{ first = { { field = "agent", bogus = "yes" } } },
+	}) do
+		assert(not pcall(configure, invalid))
+	end
 	local wide = draw(80, 8)
 	assert(wide[1] == "Agents · 1 pane")
 	assert(wide[3] == "● Working  1")
@@ -46,6 +62,11 @@ local function check()
 	assert(draw(80, 3)[2]:match("^Café / Code +$"))
 	row.label = "界review"
 	local last = { group = "Working", agent = "Claude", host = "studio", session = "store", tab = "api", label = "tests", children = 2 }
+	assert(custom.first(last, 50, 0):match("^tests @ studio +%+2 children$"))
+	assert(custom.second(last, 40, 0) == "local / api")
+	for cells = 1, 50 do
+		assert(rex.text.width(custom.first(last, cells, 0)) <= cells)
+	end
 	cache.rows = { row, last }
 	cache.selected = last
 	local compact = draw(80, 7)
