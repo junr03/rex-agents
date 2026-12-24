@@ -3,7 +3,7 @@
 import json
 from contextlib import ExitStack
 
-from client import Client, cli, flavor, local, remote, wait_for, work
+from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents, work
 
 (work / "agents/settings.lua").chmod(0o600)  # The Nix store copy is read-only.
 (work / "agents/settings.lua").write_text("""
@@ -22,6 +22,7 @@ require("agents.bindings")
 require("agents.return").setup({{routes={{skip={{client_pairs={{}}}}}}}})
 """)
     cli(local, "config", "reload")
+    wait_for_agents(local)
     sessions = []
     for server in (local, remote):
         sessions.append(cli(server, "new", "--shell=none", "--", "bash", "-c",

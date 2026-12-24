@@ -4,7 +4,7 @@ import json
 import os
 import socket
 import time
-from client import Client, cli, flavor, local, remote, wait_for, work
+from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents, work
 
 slow = socket.socket(socket.AF_UNIX)
 slow.bind(str(work / "slow.sock"))
@@ -21,6 +21,7 @@ local pair = {{source=app,destination=app}}
 require("agents.bindings").setup({{routes={{owner={{client_pairs={{pair}}}}}}}})
 """)
 cli(local, "config", "reload")
+wait_for_agents(local)
 first = cli(local, "new", "same", *report)
 second = cli(remote, "new", "same", *report)
 away = cli(remote, "split", "-s", second, "--host", "execution", *report)

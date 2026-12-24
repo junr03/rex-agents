@@ -4,12 +4,13 @@ import json
 from contextlib import ExitStack
 from shutil import copyfile
 
-from client import Client, cli, flavor, local, wait_for, work
+from client import Client, cli, flavor, local, wait_for, wait_for_agents, work
 
 
 def run(stack):
     copyfile("examples/init.lua", work / "server.lua")
     cli(local, "config", "reload")
+    wait_for_agents(local)
     origin = cli(local, "new", "--shell=none", "--", "cat")
     agents = cli(local, "block", "new", "-s", origin, flavor)
     cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":4}')

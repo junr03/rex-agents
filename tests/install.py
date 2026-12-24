@@ -6,12 +6,11 @@ from contextlib import ExitStack
 from pathlib import Path
 from shutil import copyfile
 
-from client import Client, api, cli, flavor, local, wait_for, work
+from client import Client, api, cli, flavor, local, wait_for, wait_for_agents, work
 
 
 def open_agents():
-    wait_for(lambda: any(line.startswith(flavor) and "available" in line.split()
-                         for line in cli(local, "block", "types").splitlines()), True)
+    wait_for_agents(local)
     return cli(local, "block", "new", "-s", session, flavor)
 
 
