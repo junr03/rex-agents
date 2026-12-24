@@ -8,18 +8,19 @@ local function request(input)
         return { clients = reply.clients or {} }
     end
 
-    local dest = { session_id = rex.args.session_id, block_id = rex.args.block_id }
-    local info = rex.call("session.describe_block", dest)
-    if not (info and info.block.window_id) then return { error = "target" } end
-    if not rex.call("session.focus_block", dest) then return { error = "focus" } end
-    local selected = rex.call("client.perform", {
-        client_id = input.client_id,
-        action = "session.select",
-        args = { session_id = dest.session_id, window_id = info.block.window_id },
-        timeout_ms = 2000,
-    })
-    if not selected then return { error = "select" } end
-    return { selected = true }
+    local method, args = input.method, input.args
+    if method == "client.perform" then
+        assert(args.action == "session.select" and args.args.session_id == rex.args.session_id)
+    else
+        assert(method == "session.describe_block" or method == "session.list_blocks"
+            or method == "session.focus_block")
+        assert(args.session_id == rex.args.session_id)
+    end
+    local reply, err = rex.call(method, args)
+    if method == "session.describe_block" and reply then
+        reply = { block = { window_id = reply.block.window_id } }
+    end
+    return { reply = reply, error = err }
 end
 
 for line in io.lines() do
@@ -42,7 +43,7 @@ local function start(target)
 		"-e",
 		script,
 		"--args",
-		rex.json.encode({ session_id = target.session_id, block_id = target.block_id }),
+		rex.json.encode({ session_id = target.session_id }),
 	}, {
 		stdin = true,
 		detach = true,

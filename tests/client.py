@@ -173,6 +173,25 @@ def run_case(stack, name, server=local, execution_host=None):
         layer = api(server, "session.float_block", session_id=owner, block_id=target,
                     bounds=[0.1, 0.1, 0.6, 0.6])["layer_id"]
         api(server, "session.set_layer_state", session_id=owner, layer_id=layer, state="minimized")
+    if name == "refused":
+        source.press(origin)
+        request = receiver.receive("client_perform_requested")
+        receiver.send("client.reply", call_id=request["call_id"],
+                      error=dict(code="refused", message="Remote Control disabled"))
+        error = source.receive("client.key", expect_error=True)
+        assert "Remote Control" in error and "refused" in error, error
+        print(f"{name} passed")
+        return
+    if name == "race":
+        source.press(origin)
+        request = receiver.receive("client_perform_requested")
+        cli(server, "block", "close", "-s", owner, target)
+        receiver.send("client.reply", call_id=request["call_id"], result=None)
+        error = source.receive("client.key", expect_error=True)
+        assert "Pane closed" in error, error
+        observer.check_focus(owner, tab, wrong)
+        print(f"{name} passed")
+        return
     if name == "closed":
         cli(server, "block", "close", "-s", owner, target)
         before = inventory()
@@ -304,6 +323,10 @@ def run_case(stack, name, server=local, execution_host=None):
 
 if __name__ == "__main__":
     for case, destination, execution_host in [
+        ("refused", local, None),
+        ("refused", remote, None),
+        ("race", local, None),
+        ("race", remote, None),
         ("closed", local, None),
         ("minimized", local, None),
         ("detached", local, None),

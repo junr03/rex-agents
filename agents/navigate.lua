@@ -1,52 +1,104 @@
--- Re-read the owner's list after a failed lookup or focus. A transient
--- failure is not evidence that a pane closed.
-local function unavailable(destination)
-	local snapshot = rex.call("session.list_blocks", { session_id = destination.session_id })
-	if snapshot then
-		for _, block in ipairs(snapshot.blocks or {}) do
-			if block.block_id == destination.block_id then
-				if not block.window_id then
-					return nil, "Detached. First place this pane in a tab.", "detached"
-				end
-				return nil, "Could not focus the pane. Refresh the agent list.", "focus"
-			end
-		end
-		return nil, "Pane closed. Select another agent.", "closed"
+local connect = require("agents.connection")
+local mapped_client = require("agents.pairing")
+local connections = {}
+
+local function route(target, client_id)
+	local server = target.server
+	local connection = connections[server]
+	if not connection or connection.session_id ~= target.session_id then
+		connection = { remote = connect(target), session_id = target.session_id, learned = {} }
+		connections[server] = connection
 	end
-	return nil, "Session unavailable. Check the server connection.", "unreachable"
+	local remote = connection.remote
+	local ok, id, source, pair = pcall(mapped_client, target, client_id, remote, connection.learned)
+	if not ok then
+		if tostring(id):find("Lost the jump connection", 1, true) then
+			return nil, "Server unavailable. Check the connection.", "unreachable"
+		end
+		local reason = tostring(id):match(":%d+: (.*)") or "Cannot identify the invoking Mac."
+		return nil, reason .. ". Check your Rex app pairing.", "identity"
+	end
+	local function call(method, args)
+		local result = remote({ method = method, args = args })
+		return result.reply, result.error
+	end
+	return call, id, function()
+		if pair then
+			connection.learned[source] = pair
+		end
+	end
 end
 
--- The invoking client comes from the binding, never from a selected row.
-return function(ctx, source_window_id, target)
-	if not ctx.client_id then
+-- Re-read the owner's list after a failed lookup or focus and after waiting
+-- for client selection. A transient failure is not evidence of a close.
+local function verify(call, destination, expected_window)
+	local snapshot = call("session.list_blocks", { session_id = destination.session_id })
+	if not snapshot or not snapshot.blocks then
+		return nil, "Session unavailable. Check the server connection.", "unreachable"
+	end
+	for _, block in ipairs(snapshot.blocks) do
+		if block.block_id == destination.block_id then
+			if not block.window_id then
+				return nil, "Detached. First place this pane in a tab.", "detached"
+			end
+			if block.window_id ~= expected_window then
+				return nil, "Could not focus the pane. Refresh the agent list.", "focus"
+			end
+			return true
+		end
+	end
+	return nil, "Pane closed. Select another agent.", "closed"
+end
+
+local function jump(ctx, source_window_id, target)
+	local call, id, remember = rex.call, ctx.client_id
+	if not id or id == "" then
 		return nil, "Open Agents in the Rex app and try again.", "identity"
 	end
 	if target.server then
-		return nil, "Check the connection to the destination server.", "unreachable"
+		call, id, remember = route(target, id)
+		if not call then
+			return nil, id, remember
+		end
 	end
 	local destination = { session_id = target.session_id, block_id = target.block_id }
-	local info = rex.call("session.describe_block", destination)
-	if not info then
-		return unavailable(destination)
-	end
-	if not info.block.window_id then
-		return nil, "Detached. First place this pane in a tab.", "detached"
+	local info = call("session.describe_block", destination)
+	if not info or not info.block.window_id then
+		return verify(call, destination)
 	end
 	-- Rex restores minimized layers as part of focusing this exact block.
-	if not rex.call("session.focus_block", destination) then
-		return unavailable(destination)
+	if not call("session.focus_block", destination) then
+		return verify(call, destination)
 	end
-	-- Server focus can change while the Mac keeps showing the source tab.
-	if ctx.session_id ~= target.session_id or source_window_id ~= info.block.window_id then
-		local selected = rex.call("client.perform", {
-			client_id = ctx.client_id,
+	local window = info.block.window_id
+	if target.server or ctx.session_id ~= target.session_id or source_window_id ~= window then
+		local selected, err = call("client.perform", {
+			client_id = id,
 			action = "session.select",
-			args = { session_id = target.session_id, window_id = info.block.window_id },
+			args = { session_id = target.session_id, window_id = window },
 			timeout_ms = 2000,
 		})
+		local ok, message, reason = verify(call, destination, window)
+		if not ok then
+			return nil, message, reason
+		end
 		if not selected then
+			if tostring(err):lower():find("remote control", 1, true) then
+				return nil, "Mac refused selection. Check Remote Control in Rex.", "permission"
+			end
 			return nil, "Selection unconfirmed. Check the Mac and its Remote Control setting.", "select"
 		end
 	end
+	if remember then
+		remember()
+	end
 	return true
+end
+
+return function(...)
+	local ok, result, message, reason = pcall(jump, ...)
+	if not ok then
+		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
+	end
+	return result, message, reason
 end
