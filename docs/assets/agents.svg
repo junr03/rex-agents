@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="374" viewBox="0 0 740 374" role="img" aria-labelledby="title">
+  <title id="title">Agents for Rex with one pane awaiting input and two working</title>
+  <rect width="740" height="374" rx="16" fill="#101722"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="19" fill="#e7edf7">
+    <text x="26" y="40" fill="#82e6b1" font-weight="bold">Agents<tspan fill="#a4b2c6" font-weight="normal"> · 3 panes</tspan></text>
+    <path d="M26 59H714" stroke="#455163"/>
+    <text x="26" y="91" fill="#ffd076" font-weight="bold">◆ Awaiting input<tspan dx="22" fill="#a4b2c6" font-weight="normal">1</tspan></text>
+    <rect x="26" y="103" width="688" height="56" fill="#e7edf7"/>
+    <text x="26" y="124" fill="#101722">portal / api / review</text>
+    <text x="714" y="124" text-anchor="end" fill="#101722">+2 children</text>
+    <text x="26" y="150" fill="#465368">Codex @ laptop · portal · 3m ago</text>
+    <text x="26" y="199" fill="#83baff" font-weight="bold">● Working<tspan dx="22" fill="#a4b2c6" font-weight="normal">2</tspan></text>
+    <text x="26" y="226">· store / tests / checkout</text>
+    <text x="49" y="252" fill="#a4b2c6">Pi @ local · store · now</text>
+    <text x="26" y="279">· store / tests / search</text>
+    <text x="49" y="305" fill="#a4b2c6">Codex @ atlas · store-search · 1h ago</text>
+    <g fill="#82e6b1" font-weight="bold">
+      <text x="26" y="349">j/k<tspan fill="#a4b2c6" font-weight="normal"> Move</tspan></text>
+      <text x="152" y="349">/<tspan fill="#a4b2c6" font-weight="normal"> Filter</tspan></text>
+      <text x="278" y="349">r<tspan fill="#a4b2c6" font-weight="normal"> Refresh</tspan></text>
+      <text x="416" y="349">?<tspan fill="#a4b2c6" font-weight="normal"> Help</tspan></text>
+      <text x="714" y="349" text-anchor="end">Enter<tspan fill="#a4b2c6" font-weight="normal"> Jump</tspan></text>
+    </g>
+  </g>
+</svg>

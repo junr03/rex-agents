@@ -50,5 +50,5 @@ keyboard or run the Linux checks.
 For a source-only install check, run `nix develop -c bash tests/jump.sh install`.
 The flake runs the same check against the Nix output. Run
 `nix develop -c bash tests/jump.sh pointer` separately for the
-[pointer probe](input.md#pointer-support). Wheel and click delivery
+[pointer probe](../input.md#pointer-support). Wheel and click delivery
 remain unresolved on preview.3 and preview.4.

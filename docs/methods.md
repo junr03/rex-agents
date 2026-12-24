@@ -57,7 +57,7 @@ selection. Rex may reject malformed requests at the API boundary.
 
 ## Pair remote apps
 
-Enter and the `jump` method use [automatic matching](../README.md#jump-across-machines)
+Enter and the `jump` method use [automatic matching](remote.md)
 by default. A missing or ambiguous match fails before focus changes.
 If your transport lacks a shared device identity, you can override
 matching for an individual server. An explicit mapping takes precedence

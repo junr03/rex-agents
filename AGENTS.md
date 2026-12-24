@@ -1,16 +1,19 @@
 ## Agent skills
 
+Keep the README brief and visual. Put user guides in `docs/` and contributor
+guidance, design notes and decisions in [development](docs/development/).
+
 ### Issue tracker
 
 Use GitHub Issues in junr03/rex-agents.
-See `docs/agents/issue-tracker.md`.
+See `docs/development/agents/issue-tracker.md`.
 
 ### Triage labels
 
 Use the five default Matt Pocock triage labels.
-See `docs/agents/triage-labels.md`.
+See `docs/development/agents/triage-labels.md`.
 
 ### Domain docs
 
 This repository has a single bounded context.
-See `docs/agents/domain.md`.
+See `docs/development/agents/domain.md`.
