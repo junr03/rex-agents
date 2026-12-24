@@ -1,6 +1,7 @@
 -- Drive the public Rex event and block callbacks in a deterministic order.
 local handlers, timers, block = {}, {}, nil
 local status = "working"
+local deadlines = {}
 local tick, redraws = nil, 0
 rex = {
 	tui = { style = function() end },
@@ -9,7 +10,10 @@ rex = {
 		handlers[name] = handler
 	end,
 	after = function(delay, fn)
-		if delay == 30 then
+		if delay == 2 then
+			table.insert(deadlines, fn)
+			return
+		elseif delay == 30 then
 			tick = fn
 			return
 		end
@@ -80,8 +84,21 @@ for _, failed in ipairs({
 	table.remove(timers, 1)()
 	local snapshot = block.methods.list_agents(b)
 	assert(snapshot.unreachable["local"] and block.methods.get_selection(b).row.unreachable, failed)
+	assert(snapshot.rows[1].group == "Done" and not b.cache.message)
+	assert(#deadlines == 1)
+	local deadline = table.remove(deadlines)
+	if failed == "session.list" then
+		-- A retry cannot extend the grace period.
+		table.remove(timers, 1)()
+		table.remove(timers, 1)()
+		assert(#deadlines == 0)
+		deadline()
+		assert(b.cache.rows[1].group == "Unreachable" and b.cache.message)
+	end
 	rex.call = call
 	drain()
+	deadline()
+	assert(b.cache.rows[1].group == "Done" and not b.cache.message)
 	assert(not block.methods.get_selection(b).row.unreachable)
 end
 

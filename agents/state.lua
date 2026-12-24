@@ -45,7 +45,7 @@ function state.age(timestamp, now)
 	return math.floor(elapsed / 86400) .. "d ago"
 end
 
-local function summarize(row)
+local function summarize(row, grace)
 	local latest = ""
 	row.updated_at = nil
 	local root, child
@@ -69,7 +69,8 @@ local function summarize(row)
 		end
 	end
 	row.state = child == "blocked" and child or root or child
-	row.group = row.unreachable and "Unreachable" or groups[rank[row.state]]
+	local offline = row.unreachable and not (grace and grace[row.server or "local"])
+	row.group = offline and "Unreachable" or groups[rank[row.state]]
 	return latest
 end
 
@@ -77,15 +78,16 @@ function state.update(cache, rows)
 	local times = {}
 	cache.all_rows = {}
 	for _, row in ipairs(rows) do
-		times[row] = summarize(row)
+		times[row] = summarize(row, cache.grace)
 		if row.group then
 			table.insert(cache.all_rows, row)
 		end
 	end
 	table.sort(cache.all_rows, function(a, b)
-		if (not a.unreachable) ~= not b.unreachable then
-			return not a.unreachable
-		elseif a.unreachable and a.server ~= b.server then
+		local a_offline, b_offline = a.group == "Unreachable", b.group == "Unreachable"
+		if a_offline ~= b_offline then
+			return b_offline
+		elseif a_offline and a.server ~= b.server then
 			return (a.server or "") < (b.server or "")
 		elseif a.state ~= b.state then
 			return rank[a.state] < rank[b.state]

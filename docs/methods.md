@@ -35,7 +35,8 @@ Read the updated destination before retrying.
 Rows include the execution host (`host`), session and tab labels, explicit
 status `records`, aggregate `state`, `group`, `children` count and
 `child_states` counts. A disconnected server's retained rows have
-`unreachable: true`. Labels and positions can repeat or change.
+`unreachable: true` immediately. For the first two seconds they keep their
+previous group. Check `unreachable` to determine availability. Labels and positions can repeat or change.
 
 Call `select` first. Send `jump` with the same destination directly from
 the connected app's control connection. Rex supplies the caller ID.

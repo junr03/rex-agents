@@ -77,9 +77,11 @@ to filters, help, key hints and errors. Distinguish initial loading, no
 reporting agents, unavailable servers and no filter matches.
 
 Keep the selection on the same block as rows move. If that block vanishes,
-require a new selection before Enter can jump. When a machine disconnects,
-keep its last known rows visibly separate as unreachable and reconnect
-automatically.
+require a new selection before Enter can jump. When a server disconnects,
+block jumps immediately and reconnect automatically. Keep its last known
+rows in place for two seconds. If it remains offline, show the Unreachable
+heading even if the server has no rows. Retries do not extend the delay.
+Clear the warning as soon as the server recovers.
 
 | Input | Effect |
 | --- | --- |
