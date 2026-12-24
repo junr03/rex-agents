@@ -1,12 +1,10 @@
 # Configure discovery
 
-Agents matches the application ID in each [OSC 7501 status record](compatibility.md)
-against the [default IDs and display names](../agents/discovery.lua).
-[Check the ID Rex reports](#check-a-missing-agent) before adding a new agent.
+By default, Agents monitors `local` and all directly registered Rex servers
+for [recognized IDs](../agents/discovery.lua) in [OSC 7501 reports](compatibility.md).
 
-The installed `agents/settings.lua` returns `{}` by default. Edit that
-copy and run `rex config reload`. Preserve your settings when upgrading.
-For example, to list only Codex and a custom reporter on two servers:
+Edit the installed `agents/settings.lua` (initially `return {}`) and run
+`rex config reload`. This example limits both agents and servers.
 
 ```lua
 return {
@@ -15,24 +13,18 @@ return {
 }
 ```
 
-- Each `include` replaces that category's defaults. An empty include
-  selects none. Each `exclude` removes exact, case-sensitive names
-  after inclusion. For example, `agents = { exclude = { "pi" } }` keeps
-  the other defaults. Custom agents use the same status and jump rules.
-- By default, Agents monitors the local Rex server and every directly
-  registered server. Use `local` for the block's server and Rex host
-  labels for other session owners. Exclude every alias of a server to
-  skip it. For example, `hosts = { exclude = { "studio", "backup" } }`
-  skips both registrations. Rex itself can still probe registered hosts.
-- The machine after `@` is the execution host. A pane running on an
-  excluded machine can still appear when a monitored server owns its
-  session and reports its status.
+- `include` replaces that category’s defaults. An empty table selects none.
+  Custom IDs follow the same status and jump rules.
+- `exclude` removes exact, case-sensitive matches afterward.
+  For example, `agents = { exclude = { "pi" } }` keeps all other defaults.
+- `hosts` filters session owners by registered label. Exclude every alias,
+  e.g. `hosts = { exclude = { "studio", "backup" } }`. Rex may still probe them.
+  An excluded machine can appear after `@` when it runs a pane owned elsewhere.
 
 ## Check a missing agent
 
-Run these commands from a second pane on the Rex server that owns the
-session. Replace `SESSION` and `BLOCK` with the IDs from the first two
-commands. Check while the agent is working.
+While the agent works, open another pane on the session owner.
+Substitute the IDs returned by the first two commands.
 
 ```sh
 rex session ls --short=false
@@ -40,16 +32,13 @@ rex block ls -s SESSION --short=false
 rex block call -s SESSION -b BLOCK program_status
 ```
 
-- An empty `records` array means Rex currently has no status for that pane.
-  Check the CLI version and settings. Try launching it directly inside Rex.
-- Check `effective_app` against the recognized agents. Rex supplies this
-  field from the record's own `app` or an ancestor's application identity.
-- Check `state` to see what the agent actually reported. Some clients skip
-  states. Rex may retain Done or Error after the process exits while its
-  pane remains open. Closing the pane removes the row.
-- A missing conversation name is normal. The optional task `title` is
-  searchable even though the default first line only shows Rex names.
+| Field | What to check |
+| --- | --- |
+| `records` | Empty means no report. Check CLI version and settings, then launch directly in Rex. |
+| `effective_app` | Match this ID against your configured agents. It comes from `app` or an ancestor. |
+| `state` | Reporters may skip states. Done or Error can persist after exit until the pane closes. |
+| `title` | Optional searchable task title. Default rows show Rex labels. A conversation name can be absent. |
 
-[Rex agent skills](https://www.superlogical.com/rex/docs/automate/agent-skill)
-teach an agent to operate Rex. [Session restore](https://www.superlogical.com/rex/docs/features/session-restore)
-lets Rex restart programs. Neither feature guarantees status reports.
+Neither [agent skills](https://www.superlogical.com/rex/docs/automate/agent-skill)
+nor [session restore](https://www.superlogical.com/rex/docs/features/session-restore)
+guarantees status reports.

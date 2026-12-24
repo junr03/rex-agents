@@ -1,30 +1,27 @@
 # Jump across machines
 
-1. Connect your Mac app to its local Rex server and to the registered
-   server that owns the remote session. [Install Agents](install.md) on the Mac.
-2. In Agents, press / and filter by the machine name. Select a row
-   and press Enter. The destination is the session owner, even when
-   the agent runs on a third machine.
+1. [Install Agents](install.md) on your Mac. Connect the same app to its
+   local Rex server and the registered server that owns the session.
+2. Press `/`, type the machine name, select with the arrows and press Enter.
+   Rex opens the owning session even if the agent runs on a third machine.
 3. Use [Return](return.md#return-across-servers) to go back.
 
-For a Mac connected locally over a Unix socket and remotely over
-Tailscale, keep the default `return {}` in `agents/routes.lua`. Agents checks the remote
-connection's Tailscale account and node against connected apps, then
-matches the app name, platform and label. It repeats this lookup after
-reconnects. Two local Unix sockets can also identify the same app by
-user and process ID. A label alone never selects a destination.
+## Automatic matching
 
-If a host is unreachable but `rex -S HOST server status` works in a
-terminal, the GUI-launched server may have a different PATH. Set
-`rex_executable` in the installed `agents/settings.lua`, for example
-`return { rex_executable = "/opt/homebrew/bin/rex" }`. Use the actual
-absolute path on that machine and reload the configuration. Discovery,
-jumps and Return share this setting. Agents retains stale rows while
-reconnecting. Press r to refresh.
+Keep `return {}` in `agents/routes.lua` for a local Unix socket and remote
+Tailscale connection. Agents matches the account and node, then the app
+name, platform and label. Two local sockets can use user and process IDs.
+Agents checks again after reconnects. A label alone is insufficient.
 
-If a jump fails, check that the same app is connected on both sides.
-Disconnect duplicate connections and try again. For other transports
-see [optional pairing](methods.md#pair-remote-apps). Place detached panes in
-a tab first. If the app refuses selection, check its permissions.
-**The Remote Control requirement is unverified.** Agents leaves that
-setting unchanged.
+## Troubleshooting
+
+- **Unreachable host** — Try `rex -S HOST server status`. If it works, the GUI
+  server may have a different PATH. Add `rex_executable = "/opt/homebrew/bin/rex"`
+  to the installed `agents/settings.lua` table using your actual absolute
+  path. Run `rex config reload`. Discovery, jumps and Return share this path.
+  Stale rows remain during reconnects. Press `r` to refresh.
+- **App mismatch** — Check both connections, disconnect duplicates or
+  [pair the app explicitly](methods.md#pair-remote-apps).
+- **Detached pane** — Place it in a tab.
+- **Selection refused** — Check app permissions. Agents leaves Remote Control
+  unchanged. Whether Rex requires it remains unverified.

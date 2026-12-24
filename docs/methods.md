@@ -1,15 +1,14 @@
 # Agents block methods
 
-Inspect a running block and read its current list with the Rex CLI.
+Set `session` and `agents` to the Rex session and Agents block IDs.
 
 ```sh
 rex block inspect -s "$session" "$agents" --json
 rex block call -s "$session" -b "$agents" list_agents
 ```
 
-The control API accepts `block.method` with the Agents block's `session_id`
-and `block_id`, the method name in `method`, and an `args` object. Use
-`{}` for methods without arguments.
+For the control API, call `block.method` with the Agents block’s
+`session_id`, `block_id`, `method` and `args` (use `{}` for no arguments).
 
 | Method | Arguments | Result |
 | --- | --- | --- |
@@ -19,53 +18,58 @@ and `block_id`, the method name in `method`, and an `args` object. Use
 | `jump` | Destination | `ok: true` and the destination `row` after focus and app selection succeed |
 | `refresh` | None | `scheduled: true`. Read the list again as each server responds. |
 
-Copy the full string IDs from a single row into the destination. Include
-`server` for a remote session and omit it for a local one. For example,
-a remote destination might look like this.
+## Select and jump
 
-```json
-{"server":"studio","session_id":"session:…","block_id":"block:…"}
-```
+1. Call `list_agents`. Copy full string IDs from one row. Labels and positions
+   can change. Omit `server` locally. Include `server_id` if present to require
+   the same server instance.
+2. Call `select` with that destination. A remote request uses this shape.
 
-If the row includes `server_id`, you can include it to require the same
-Rex server instance. Selection follows a healthy alias for the same
-instance. A method request naming the previous alias returns `stale`.
-Read the updated destination before retrying.
+   ```json
+   {"server":"studio","session_id":"session:…","block_id":"block:…"}
+   ```
 
-Rows include the execution host (`host`), session and tab labels, explicit
-status `records`, aggregate `state`, `group`, `children` count and
-`child_states` counts. A disconnected server's retained rows have
-`unreachable: true` immediately. For the first two seconds they keep their
-previous group. Check `unreachable` to determine availability. Labels and positions can repeat or change.
+3. Call `jump` with the same destination from the connected app’s control
+   connection. Rex supplies the caller ID. A CLI can select but cannot jump,
+   even with a client ID argument.
 
-Call `select` first. Send `jump` with the same destination directly from
-the connected app's control connection. Rex supplies the caller ID.
-A CLI can select a row but cannot direct an app to jump, even with a
-client ID argument. A refresh preserves selection by identity. If the
-row disappears or another selection replaces it, list and select again.
-Jumping never sends input to the terminal. A successful jump updates
-[Return](return.md) for the invoking app. The binding uses `notice` to
-fetch its own result and Return reads `last_jump` for the client. Neither
-method accepts a caller-supplied navigation result.
+A jump sends no terminal input. Success updates [Return](return.md).
+Refresh preserves selection by identity, including across healthy aliases.
+If the selection changes, disappears or switches aliases, list and select
+again before jumping.
 
-Failures from `select` and `jump` return `ok: false`, a human-readable
-`message` and a `reason`. Missing IDs give `invalid`. Unlisted or changed
-destinations give `stale`. Check the requesting app and its pairing for
-`identity`. Navigation can report `unreachable`, `detached`, `closed`,
-`focus`, `permission` or `select`. Focus can change before the app rejects
-selection. Rex may reject malformed requests at the API boundary.
+## Rows and errors
+
+Rows report execution `host`, session and tab labels, status `records`,
+aggregate `state`, `group`, `children` and `child_states` counts.
+Use `unreachable` for availability. It becomes true immediately on retained
+rows, two seconds before their group changes.
+
+Failed `select` and `jump` calls return `ok: false`, `message` and `reason`.
+Rex can reject malformed requests before dispatch.
+
+| Reason | Check |
+| --- | --- |
+| `invalid` | Supply both IDs. |
+| `stale` | List and select again. Old aliases also fail. |
+| `identity` | Verify the requesting app and pairing. |
+| `unreachable`, `detached`, `closed` | Verify server access and pane placement. |
+| `focus`, `permission`, `select` | Check focus and permissions. Focus can change before selection fails. |
+
+Internally, the binding reads its result with `notice`. Return reads
+`last_jump` per client. Neither accepts a caller-supplied navigation result.
 
 ## Pair remote apps
 
-Enter and the `jump` method use [automatic matching](remote.md)
-by default. A missing or ambiguous match fails before focus changes.
-If your transport lacks a shared device identity, you can override
-matching for an individual server. An explicit mapping takes precedence
-and never falls back to automatic selection on failure.
+Enter and `jump` use [automatic matching](remote.md#automatic-matching).
+Missing or ambiguous matches stop before focus changes.
 
-In the installed copy of `agents/routes.lua`, return the inner `routes`
-table from the [Return example](return.md#return-across-servers). Use the
-registered server label and the two identities for the same app. Reload
-Rex. The block method uses the registered endpoint that supplied the
-current snapshot and requires unique connected matches on both servers. Enter and Return use the same
-file by default. Their configuration overrides apply only to those actions.
+To override a server, return the inner `routes` table from the
+[Return example](return.md#optional-explicit-routes) in the installed
+`agents/routes.lua` and reload Rex. Use the registered label and unique
+connected identities on both servers. Explicit pairs disable automatic
+fallback.
+
+The block method uses the endpoint that supplied the current snapshot.
+Enter and Return share the file by default. Their action overrides apply
+only to those actions.
