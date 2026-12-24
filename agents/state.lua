@@ -27,6 +27,24 @@ local function instant(value)
 	return string.format("%012d", ((days * 24 + h) * 60 + min - offset) * 60 + sec) .. fraction:gsub("0+$", "")
 end
 
+local epoch = tonumber(instant("1970-01-01T00:00:00Z"))
+
+function state.age(timestamp, now)
+	local seconds = tonumber(instant(timestamp):sub(1, 12))
+	if not seconds then
+		return ""
+	end
+	local elapsed = now - (seconds - epoch)
+	if elapsed < 60 then
+		return "now"
+	elseif elapsed < 3600 then
+		return math.floor(elapsed / 60) .. "m ago"
+	elseif elapsed < 86400 then
+		return math.floor(elapsed / 3600) .. "h ago"
+	end
+	return math.floor(elapsed / 86400) .. "d ago"
+end
+
 local function summarize(row)
 	local latest = ""
 	row.updated_at = nil

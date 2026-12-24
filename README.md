@@ -1,22 +1,30 @@
 # Agents for Rex
 
 **Agents** lists coding agents reporting status to Rex. Choose a row
-with j or k and press Enter to focus the existing terminal pane. The
-machine after `@` runs the agent. A different server may own its tab.
+with j or k and press Enter to focus the existing terminal pane.
 
 ```text
 ◆ Awaiting input  1
-› Task · Review auth changes                    +2 children
-  Claude @ laptop · portal / api
-● Working  1
-  store / tests
-  Codex @ atlas
+portal / api / review                 +2 children
+Claude @ laptop · portal · 3m ago
+
+● Working  2
+· store / tests / checkout
+  Codex @ local · store · now
+· store / tests / search
+  Codex @ atlas · store-search · 1h ago
 ```
 
-Each pane takes two lines. Agents shows the conversation name when available,
-then falls back to a labeled task title or the Rex session and tab. The dim
-line identifies the agent and execution host. Status symbols and labels
-keep the groups readable with any terminal palette.
+The first line shows the Rex session, tab and pane names with a child
+count on the right when present. The dim second line shows the agent,
+execution host, directory name and time since the latest status update
+from the pane or its children. Agents uses only metadata from Rex.
+Narrow views drop the directory first, then the age.
+
+Rename a pane to
+distinguish agents in the same tab. Narrow views shorten the path from
+the left to keep the pane name visible. A dim dot marks each unselected
+row. A blank line separates status groups when space permits.
 
 See [keyboard controls and filtering](docs/input.md), [Return](docs/return.md)
 and [block methods](docs/methods.md). Use the keyboard on Rex Server
@@ -226,8 +234,8 @@ rex block call -s SESSION -b BLOCK program_status
 - Check `state` to see what the agent actually reported. Some clients skip
   states. Rex may retain Done or Error after the process exits while its
   pane remains open. Closing the pane removes the row.
-- A missing conversation name is normal. The optional `title` can name a
-  task. Agents marks these titles with `Task ·`.
+- A missing conversation name is normal. The optional task `title` is
+  searchable even though the first line only shows Rex names.
 
 [Rex agent skills](https://www.superlogical.com/rex/docs/automate/agent-skill)
 teach an agent to operate Rex. [Session restore](https://www.superlogical.com/rex/docs/features/session-restore)

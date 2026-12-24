@@ -11,8 +11,8 @@ the exact pane. The next keystroke goes there. No picker opens and no
 second copy of the agent starts.
 
 For example, a Mac displays the Agents block on Foo. A session on Bar
-contains a tab with two agents, one running on Baz. Selecting the Baz row
-must show `@ Baz` and take the Mac to that pane in Bar's tab.
+contains a tab with two agents, one running on Baz. Selecting the pane running
+on Baz must take the Mac to that pane in Bar's tab.
 The location of the command center has no bearing on the destination.
 
 ## Agreed scope
@@ -45,19 +45,22 @@ The location of the command center has no bearing on the destination.
 
 Use only explicit structured metadata from Rex. Never parse terminal
 output, interpret status messages or derive a conversation name from
-a directory, process or task. Use the two-line Stack layout.
+a directory, process or task.
 
-```text
-› Review auth changes                     +2 children
-  Claude @ laptop · portal / api
-```
-
-Lead with the agent session name when available. Otherwise show the
-reported task title with a `Task ·` prefix. If both are absent, promote
-the Rex session and tab to the first line and omit them from the second.
-Dim the entire second line, including the agent name. Reverse both lines
-of the selection. Use the terminal palette for status headings and pair
-each color with a symbol and text.
+Show `session / tab / pane` using Rex labels on the first line.
+Right-align the child count when positive and shorten it to `+N` in
+narrow views. Align a dim `Agent @ Machine · directory · age` line
+beneath the path. Use the foreground process directory from Rex or the
+terminal's reported directory if unavailable. Use the newest status
+timestamp including child reports. Refresh ages every 30 seconds.
+Use only Rex metadata and omit fields that Rex cannot supply.
+Omit empty components. Shorten long paths from the left so the pane
+name stays visible. Reverse both selected lines across the full width.
+Leave no blank lines between panes in a group. Prefix unselected paths with a dim
+dot and a space when the view is at least six columns wide.
+Leave a blank line between status groups when the whole list fits.
+Use the terminal palette for status headings and pair each color with
+a symbol and text.
 
 Show the nonempty groups in order of Awaiting input, Error, Done, Working
 and Idle. Within each group, put recent updates first using the timestamp

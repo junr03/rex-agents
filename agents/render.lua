@@ -1,4 +1,5 @@
 local render = {}
+local state = require("agents.state")
 local width, truncate = rex.text.width, rex.text.truncate
 local heading = rex.tui.style({ bold = true })
 local muted = rex.tui.style({ dim = true })
@@ -26,7 +27,6 @@ local function join(left, separator, right)
 	return left .. separator .. right
 end
 
--- Keep both identities visible before spending any cells on the path.
 local function identity(row, cells)
 	local agent, host = clean(row.agent or row.application), clean(row.host)
 	local separator = cells < 10 and "@" or " @ "
@@ -43,45 +43,41 @@ local function pad(text, cells)
 	return text .. string.rep(" ", math.max(0, cells - width(text)))
 end
 
-local function stack(row, cells, selected)
+local function pane_path(row, cells)
 	local path = join(clean(row.session), " / ", clean(row.tab))
-	local title = clean(row.agent_session_name)
-	if title == "" and clean(row.title) ~= "" then
-		title = "Task · " .. clean(row.title)
+	path = join(path, " / ", clean(row.label))
+	if width(path) > cells and cells > 1 then
+		return "…" .. rex.text.truncate_left(path, cells - 1)
 	end
-	if title == "" then
-		title, path = path, ""
-	end
-	if title == "" then
-		title = clean(row.label or row.agent)
-	end
-	local marker = selected and "› " or "  "
-	if row.unreachable then
-		marker = selected and "›!" or " !"
-	end
-	if cells < 6 then
-		marker = ""
-	end
-	local room = cells - width(marker)
-	local suffix
+	return path
+end
+
+local function title(row, cells)
 	local count = row.children or 0
 	if count > 0 then
-		suffix = "+" .. count
-		if room >= 48 then
+		local suffix = "+" .. count
+		if cells >= 48 then
 			suffix = suffix .. (count == 1 and " child" or " children")
 		end
-		if room >= width(suffix) + 8 then
-			local limit = room - width(suffix)
-			title = pad(truncate(title, limit - 1), limit)
-		else
-			suffix = nil
+		local room = cells - width(suffix)
+		if room >= 9 then
+			return pad(pane_path(row, room - 1), room) .. suffix
 		end
 	end
-	local detail = identity(row, room)
-	if path ~= "" and width(detail) + 3 < room then
-		detail = join(detail, " · ", path)
+	return pane_path(row, cells)
+end
+
+local function detail(row, cells, now)
+	local who = identity(row, cells)
+	local age = state.age(row.updated_at, now)
+	if width(join(who, " · ", age)) > cells then
+		age = ""
 	end
-	return marker .. title, string.rep(" ", width(marker)) .. detail, suffix
+	local dir = clean(row.cwd):match("([^/]+)/?$") or ""
+	if width(join(join(who, " · ", dir), " · ", age)) > cells then
+		dir = ""
+	end
+	return join(join(who, " · ", dir), " · ", age)
 end
 
 -- Keep the editing end visible without changing the query used for matching.
@@ -102,11 +98,12 @@ local function filter_line(query, cells)
 end
 
 local function layout(cache, cells)
-	local lines, group, first = {}, nil, 1
+	local lines, group, first, gaps = {}, nil, 1, 0
 	if not cache.rows then
-		return { { text = "Loading agents…" } }, 1
+		return { { text = "Loading agents…" } }, 1, 0
 	end
 	local seen = {}
+	local now = os.time()
 	for _, row in ipairs(cache.rows) do
 		local name = row.group
 		if row.unreachable then
@@ -115,9 +112,13 @@ local function layout(cache, cells)
 			name = "Unreachable: " .. server
 		end
 		if not group or group.name ~= name then
+			if group then
+				gaps = gaps + 1
+			end
 			local status = groups[name]
 			group = {
 				name = name,
+				gap = group ~= nil,
 				count = 0,
 				text = status and status[1] .. " " .. name or name,
 				style = status and status[2] or warning,
@@ -129,15 +130,21 @@ local function layout(cache, cells)
 		if selected then
 			first = #lines + 1
 		end
-		local title, detail, suffix = stack(row, cells, selected)
-		table.insert(
-			lines,
-			{ text = title, style = selected and selection, selected = selected, group = group, suffix = suffix }
-		)
-		table.insert(
-			lines,
-			{ text = detail, style = selected and selected_detail or muted, selected = selected, detail = true }
-		)
+		local dot = not selected and cells >= 6
+		table.insert(lines, {
+			text = title(row, dot and cells - 2 or cells),
+			style = selected and selection,
+			selected = selected,
+			group = group,
+			dot = dot,
+		})
+		local indent = dot and "  " or ""
+		table.insert(lines, {
+			text = indent .. detail(row, cells - #indent, now),
+			style = selected and selected_detail or muted,
+			selected = selected,
+			detail = true,
+		})
 	end
 	local unavailable = {}
 	for server, offline in pairs(cache.unreachable or {}) do
@@ -157,7 +164,7 @@ local function layout(cache, cells)
 	elseif #lines == 0 then
 		table.insert(lines, { text = "No reporting agents" })
 	end
-	return lines, first
+	return lines, first, gaps
 end
 
 local function footer(print_line, height, cells)
@@ -216,7 +223,7 @@ function render.draw(b, frame)
 	if height < 1 or cells < 1 then
 		return
 	end
-	local lines, first = layout(cache, cells)
+	local lines, first, gaps = layout(cache, cells)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
 		if height >= 5 and cells >= 12 and not cache.filtering and not cache.message then
@@ -227,7 +234,7 @@ function render.draw(b, frame)
 			local count = #cache.rows
 			local info = " · " .. count .. (count == 1 and " pane" or " panes")
 			print_line(1, "Agents", accent)
-			print_line(1, pad(info, cells - 9) .. "Rex", muted, 7)
+			print_line(1, info, muted, 7)
 			start = 2
 			if height >= #lines + 3 then
 				print_line(2, string.rep("─", cells), muted)
@@ -235,8 +242,9 @@ function render.draw(b, frame)
 			end
 		end
 	end
-	-- Keep the selected title even when a notice leaves just one line.
+	-- Leave space between groups only if every row still fits.
 	local available = height - start + 1
+	local spaced = #lines + gaps <= available
 	local top = math.max(1, first + math.min(2, available) - available)
 	-- Repeat the status when scrolling into the middle of a group.
 	if top > 1 and available >= 3 and not lines[top].count then
@@ -247,20 +255,23 @@ function render.draw(b, frame)
 			lines[top] = lines[top + 1].group
 		end
 	end
-	for y = start, height do
-		local line = lines[top + y - start]
-		if line then
-			local text = line.text
-			local suffix = line.suffix
-			if line.count then
-				suffix = "  " .. line.count
-			elseif line.selected and not suffix then
-				text = pad(truncate(text, cells), cells)
-			end
-			print_line(y, text, line.style)
-			if suffix then
-				print_line(y, suffix, line.selected and selected_detail or muted, width(text) + 1)
-			end
+	local y = start
+	for i = top, #lines do
+		local line = lines[i]
+		if spaced and line.gap then
+			y = y + 1
+		end
+		local text = line.selected and pad(line.text, cells) or line.text
+		if line.dot then
+			print_line(y, "· ", muted)
+		end
+		print_line(y, text, line.style, line.dot and 3 or 1)
+		if line.count then
+			print_line(y, "  " .. line.count, muted, width(text) + 1)
+		end
+		y = y + 1
+		if y > height then
+			break
 		end
 	end
 end

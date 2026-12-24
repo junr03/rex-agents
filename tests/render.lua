@@ -6,6 +6,8 @@ local function check()
 		host = "界mac",
 		session = "Café",
 		tab = "Code",
+		label = "Review",
+		title = "Build",
 		agent_session_name = "Fix",
 	}
 	local cache = { rows = { row }, selected = row }
@@ -29,43 +31,47 @@ local function check()
 		return lines
 	end
 	local wide = draw(80, 8)
-	assert(wide[1]:match("^Agents · 1 pane +Rex$"))
+	assert(wide[1] == "Agents · 1 pane")
 	assert(wide[3] == "● Working  1")
-	assert(wide[4]:match("^› Fix +$"))
-	assert(wide[5]:match("^  Codex @ 界mac · Café / Code +$"))
+	assert(wide[4]:match("^Café / Code / Review +$"))
+	assert(wide[5]:match("^Codex @ 界mac +$"))
+	row.cwd = "/tmp/repo"
+	row.updated_at = os.date("!%Y-%m-%dT%H:%M:%SZ", os.time() - 185)
+	assert(draw(80, 8)[5]:find("Codex @ 界mac · repo · 3m ago", 1, true))
+	assert(draw(24, 3)[3]:find("Codex @ 界mac · 3m ago", 1, true))
+	row.cwd, row.updated_at = nil, nil
 	assert(wide[8]:match("Enter Jump$"))
-	local narrow = draw(16, 3)
-	assert(narrow[2]:match("^› Fix +$"))
-	assert(narrow[3]:match("^  Codex @ 界mac"))
-	local cropped = draw(16, 2)
-	assert(cropped[1] == narrow[2] and cropped[2] == narrow[3])
-	assert(draw(16, 1)[1] == narrow[2])
-	for width = 1, 60 do
-		draw(width, 4)
-	end
-	row.agent_session_name = nil
-	row.title = "Build"
-	assert(draw(80, 3)[2]:match("^› Task · Build +$"))
-	row.title = nil
-	row.records = { { icon = "★" } }
-	assert(draw(80, 3)[2]:match("^› Café / Code +$"))
-	row.records = nil
-	row.agent = string.rep("界", 80)
-	row.host = string.rep("é", 80)
-	assert(draw(16, 3)[3]:find("界") and draw(16, 3)[3]:find("é"))
-	local last = { group = "Working", agent = "Claude", host = "studio", session = "store", tab = "api", children = 2 }
-	cache.rows = { row, row, last }
+	assert(draw(16, 1)[1]:match("^….* / Review *$"))
+	row.label = nil
+	assert(draw(80, 3)[2]:match("^Café / Code +$"))
+	row.label = "界review"
+	local last = { group = "Working", agent = "Claude", host = "studio", session = "store", tab = "api", label = "tests", children = 2 }
+	cache.rows = { row, last }
 	cache.selected = last
+	local compact = draw(80, 7)
+	assert(compact[2] == "● Working  2")
+	assert(compact[3] == "· Café / Code / 界review")
+	assert(compact[4] == "  Codex @ 界mac")
+	assert(compact[5]:match("^store / api / tests +%+2 children$"))
+	assert(compact[6]:match("^Claude @ studio +$"))
+	assert(draw(11, 5)[2] == "· …界review")
+	assert(draw(5, 5)[2] == "…view")
+	last.group = "Idle"
+	local grouped = draw(16, 8)
+	assert(grouped[4] == "" and grouped[5] == "○ Idle  1")
+	assert(draw(16, 7)[4] == "○ Idle  1")
+	last.group = "Working"
+	cache.rows = { row, row, row, last }
 	local scrolled = draw(32, 3)
-	assert(scrolled[1] == "● Working  3")
-	assert(scrolled[2]:match("^› store / api +%+2$"))
-	assert(scrolled[3]:match("^  Claude @ studio +$"))
+	assert(scrolled[1] == "● Working  4")
+	assert(scrolled[2]:match("^store / api / tests +%+2$"))
+	assert(scrolled[3]:match("^Claude @ studio +$"))
+	assert(draw(32, 2)[2] == scrolled[3])
 	for height = 1, 10 do
-		for width = 12, 60 do
+		for width = 1, 60 do
 			local screen = table.concat(draw(width, height), "\n")
-			assert(screen:find("› store", 1, true), screen)
-			if height > 1 then
-				assert(screen:find("Claude", 1, true) or width < 18, screen)
+			if width >= 6 then
+				assert(screen:find("tests", 1, true), screen)
 			end
 		end
 	end

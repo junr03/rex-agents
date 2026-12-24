@@ -1,6 +1,12 @@
 local discovery = require("agents.discovery")
 local state = require("agents.state")
 
+assert(state.age(nil, 0) == "")
+assert(state.age("1970-01-01T01:00:00+01:00", 59) == "now")
+assert(state.age("1969-12-31T19:00:00-05:00", 60) == "1m ago")
+assert(state.age("1970-01-01T00:00:00Z", 7200) == "2h ago")
+assert(state.age("1970-01-01T00:00:00Z", 86400) == "1d ago")
+
 local function rows(blocks)
 	return discovery.rows({ { session_id = "work", blocks = blocks } }, {})
 end

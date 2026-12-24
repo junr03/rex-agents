@@ -40,7 +40,7 @@ with ExitStack() as stack:
                 bounds=[0.1, 0.1, 0.6, 0.6])
         app.check_focus(session, tab, block)
         cli(local, "block", "call", "-s", session, "-b", block, "resize", '{"columns":45,"rows":5}')
-        wait_for(lambda: "Codex" in cli(local, "capture", "-s", session, "-b", block), True)
+        wait_for(lambda: " / shell" in cli(local, "capture", "-s", session, "-b", block), True)
         app.press(session)
         app.receive("client.key")
         app.check_focus(session, tab, target)
