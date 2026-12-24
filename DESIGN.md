@@ -194,6 +194,10 @@ accepts a session and optional tab. A [community request](https://discord.com/ch
 proposes cross-server agent discovery and client selection by server or
 block. Superlogical has not confirmed delivery in that discussion.
 
+See [API feedback for Superlogical](docs/superlogical-api-feedback.md)
+for the Lua block reproduction, the CLI workaround and the behavior
+we need from native remote subscriptions and navigation.
+
 ## Distribution and development
 
 Publish the project as `junr03/rex-agents` under the MIT license. Keep
