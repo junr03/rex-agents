@@ -2,7 +2,21 @@
 
 **Agents** lists coding agents reporting status to Rex. Choose a row
 with j or k and press Enter to focus the existing terminal pane. The
-machine in brackets runs the agent. A different server may own its tab.
+machine after `@` runs the agent. A different server may own its tab.
+
+```text
+◆ Awaiting input  1
+› Task · Review auth changes                    +2 children
+  Claude @ laptop · portal / api
+● Working  1
+  store / tests
+  Codex @ atlas
+```
+
+Each pane takes two lines. Agents shows the conversation name when available,
+then falls back to a labeled task title or the Rex session and tab. The dim
+line identifies the agent and execution host. Status symbols and labels
+keep the groups readable with any terminal palette.
 
 See [keyboard controls and filtering](docs/input.md), [Return](docs/return.md)
 and [block methods](docs/methods.md). Use the keyboard on Rex Server
@@ -182,7 +196,7 @@ return {
   labels for other session owners. Exclude every alias of a server to
   skip it. For example, `hosts = { exclude = { "studio", "backup" } }`
   skips both registrations. Rex itself can still probe registered hosts.
-- The machine pill names the execution host. A pane running on an
+- The machine after `@` is the execution host. A pane running on an
   excluded machine can still appear when a monitored server owns its
   session and reports its status.
 
@@ -206,7 +220,7 @@ rex block call -s SESSION -b BLOCK program_status
   states. Rex may retain Done or Error after the process exits while its
   pane remains open. Closing the pane removes the row.
 - A missing conversation name is normal. The optional `title` can name a
-  task. The block leaves out names it cannot verify.
+  task. Agents marks these titles with `Task ·`.
 
 [Rex agent skills](https://www.superlogical.com/rex/docs/automate/agent-skill)
 teach an agent to operate Rex. [Session restore](https://www.superlogical.com/rex/docs/features/session-restore)

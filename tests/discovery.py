@@ -4,15 +4,16 @@ import json
 from contextlib import ExitStack
 from shutil import copyfile
 
-from client import Client, api, cli, flavor, local, wait_for, work
+from client import Client, api, cli, flavor, local, wait_for, wait_for_agents, work
 
 
 def run(stack):
     copyfile("examples/init.lua", work / "server.lua")
     cli(local, "config", "reload")
+    wait_for_agents(local)
     origin = cli(local, "new", "--shell=none", "--", "cat")
     agents = cli(local, "block", "new", "-s", origin, flavor)
-    cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":4}')
+    cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":8}')
 
     def capture():
         return cli(local, "capture", "-s", origin, "-b", agents, "--trim")
@@ -28,7 +29,7 @@ def run(stack):
         return ["--shell=none", "--", "bash", "-c", f"printf '{sequence}'; exec cat"]
 
     owner = cli(local, "new", "界work", *report(
-        "state=working:app=codex:title=VGFzaw==", "state=blocked:id=worker"))
+        "state=working:app=codex:title=QnVpbGQ=", "state=blocked:id=worker"))
     other = cli(local, "split", "-s", owner, *report("state=idle:app=codex"))
     cli(local, "split", "-s", origin, *report("state=working:app=cargo"))
     cli(local, "split", "-s", origin, *report("state=working"))
@@ -49,14 +50,24 @@ def run(stack):
     parent = next(row for row in rows if row["block_id"] != other)
     assert len(parent["records"]) == 2
     assert parent["records"][1]["effective_app"] == "codex"
-    line = "[Codex/local] 界work > " + parent["tab"]
+    line = "界work / " + parent["tab"]
     assert [row["state"] for row in rows] == ["blocked", "idle"]
     assert parent["children"] == 1 and parent["child_states"] == {"blocked": 1}
-    wait_for(capture, "Awaiting input\n> " + line + " (1 child)\nIdle\n  " + line)
+    wait_for(lambda: "○ Idle" in capture(), True)
+    screen = [line.rstrip() for line in capture().splitlines()]
+    assert screen[1] == "◆ Awaiting input  1"
+    assert screen[2].split() == ["›", "Task", "·", "Build", "+1", "child"]
+    assert screen[3:7] == [
+        "  Codex @ local · " + line, "○ Idle  1", "  " + line, "  Codex @ local",
+    ], screen
+    vt = cli(local, "capture", "-s", origin, "-b", agents, "--format=vt", "--trim")
+    assert "\x1b[38;5;3m◆ Awaiting input" in vt
+    assert "\x1b[2m\x1b[7m  Codex @ local" in vt
+    assert "\x1b[2m  Codex @ local" in vt
     for width in (17, 18):
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
             json.dumps(dict(columns=width, rows=3)))
-        wait_for(lambda: capture().startswith("Awaiting input\n> [Codex/local]\n界work > "), True)
+        wait_for(lambda: "› Task · Build" in capture() and "Codex @ local" in capture(), True)
 
     def key(name, text="", mods=""):
         source.send("client.key", session_id=origin, key=dict(
@@ -81,9 +92,9 @@ def run(stack):
     key("arrow_down")
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("slash", "/")
-    for letter in "task":
+    for letter in "build":
         key("key_" + letter, letter)
-    wait_for(lambda: "/task" in capture(), True)
+    wait_for(lambda: "/build" in capture(), True)
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("escape", "\x1b")
     source.press(origin, "j")
@@ -103,7 +114,7 @@ def run(stack):
                 error=dict(code="refused", message="Remote Control disabled"))
     assert source.receive("client.key")["handled"]
     wait_for(lambda: "Remote Control" in capture() and "Enter" not in capture(), True)
-    assert capture().startswith("> ")
+    assert capture().startswith("› ")
     source.press(origin)
     assert source.receive("client.key")["handled"]  # Dismiss first, no implicit retry.
     source.send("client.key", session_id=origin, key=dict(

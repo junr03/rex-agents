@@ -12,7 +12,7 @@ second copy of the agent starts.
 
 For example, a Mac displays the Agents block on Foo. A session on Bar
 contains a tab with two agents, one running on Baz. Selecting the Baz row
-must show a Baz machine pill and take the Mac to that pane in Bar's tab.
+must show `@ Baz` and take the Mac to that pane in Bar's tab.
 The location of the command center has no bearing on the destination.
 
 ## Agreed scope
@@ -34,7 +34,7 @@ The location of the command center has no bearing on the destination.
   agents. See [agent compatibility](README.md#agent-compatibility).
 - Show one selectable row per terminal block. Summarize child activities
   under their parent. A blocked child puts the row in Awaiting input.
-- Show a compact pill naming the machine executing the agent. The server
+- Show the machine executing the agent after `@`. The server
   that owns the session may be on a different machine.
 - Follow the [Rex Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status).
   Group rows by Awaiting input (`blocked`), Error, Done, Working and Idle.
@@ -45,16 +45,19 @@ The location of the command center has no bearing on the destination.
 
 Use only explicit structured metadata from Rex. Never parse terminal
 output, interpret status messages or derive a conversation name from
-a directory, process or task. The desired single-line layout is
+a directory, process or task. Use the two-line Stack layout.
 
 ```text
-[agent logo/machine] Rex session > Rex tab > agent session name
+› Review auth changes                     +2 children
+  Claude @ laptop · portal / api
 ```
 
-Use an icon only if Rex supplies it. Otherwise show the agent's name in
-the pill. Bundle no icons. Omit the last separator and name when no
-explicit conversation name is available. A user-assigned block label
-can identify a pane separately from the conversation name.
+Lead with the agent session name when available. Otherwise show the
+reported task title with a `Task ·` prefix. If both are absent, promote
+the Rex session and tab to the first line and omit them from the second.
+Dim the entire second line, including the agent name. Reverse both lines
+of the selection. Use the terminal palette for status headings and pair
+each color with a symbol and text.
 
 Show the nonempty groups in order of Awaiting input, Error, Done, Working
 and Idle. Within each group, put recent updates first using the timestamp
@@ -65,8 +68,8 @@ recognized root, use the first group in that same priority order among
 recognized child records. Ignore records without a recognized identity.
 
 **Never scroll horizontally.** Measure text in terminal cells. Keep the
-agent and machine visible, shorten less important text first and wrap
-the path below the pill when space is tight. Apply the same width limit
+agent and machine visible and shorten the path first. Short panes drop
+the header and shortcuts before clipping the selection. Apply the same width limit
 to filters, help, key hints and errors. Distinguish initial loading, no
 reporting agents, unavailable servers and no filter matches.
 
