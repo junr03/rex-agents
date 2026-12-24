@@ -53,11 +53,10 @@ def run(stack):
     assert [row["state"] for row in rows] == ["blocked", "idle"]
     assert parent["children"] == 1 and parent["child_states"] == {"blocked": 1}
     wait_for(capture, "Awaiting input\n> " + line + " (1 child)\nIdle\n  " + line)
-    for width, suffix in [(17, ""), (18, " 界")]:
+    for width in (17, 18):
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
-            json.dumps(dict(columns=width, rows=2)))
-        pill = "[Codex/local]" + suffix
-        wait_for(capture, "Awaiting input\n> " + pill)
+            json.dumps(dict(columns=width, rows=3)))
+        wait_for(lambda: capture().startswith("Awaiting input\n> [Codex/local]\n界work > "), True)
     source.press(origin, "j")
     source.receive("client.key")
     target = method("get_selection")["row"]
