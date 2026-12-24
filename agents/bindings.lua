@@ -1,3 +1,4 @@
+local endpoint = require("agents.remote")
 local routes = {}
 local navigate = require("agents.navigate")
 local back = require("agents.return")
@@ -25,7 +26,14 @@ rex.bind("enter", function(ctx)
 				local row = selection.row
 				local route = routes[row.server]
 				row.client_pairs = route and route.client_pairs
-				local _, message, reason = navigate(ctx, block.window_id, row)
+				row.endpoint = row.server and endpoint(row.server)
+				local message, reason
+				if row.server and not row.endpoint then
+					message, reason = "Check the server registration and refresh.", "unreachable"
+				else
+					local _
+					_, message, reason = navigate(ctx, block.window_id, row)
+				end
 				call(ctx, "notice", {
 					target = { block_id = row.block_id, session_id = row.session_id, server = row.server },
 					message = message,

@@ -3,13 +3,29 @@ local discovery = require("agents.discovery")
 local state = require("agents.state")
 
 local function refresh(b)
-	local rows, err = discovery.snapshot()
 	local cache = b.cache
+	local generation = {}
+	cache.generation = generation
+	local rows, err = discovery.snapshot()
+	local servers = discovery.servers()
+	local snapshots = cache.snapshots or {}
+	cache.snapshots = snapshots
 	if not cache.notice_target then
 		cache.message = err
 	end
-	state.update(cache, rows or {})
-	b:redraw()
+	local function publish(block)
+		state.update(cache, discovery.combine(rows, servers, snapshots))
+		block:redraw()
+	end
+	publish(b)
+	for _, host in ipairs(servers) do
+		discovery.remote(b, host, function(block, result)
+			if cache.generation == generation then
+				snapshots[host.label] = result
+				publish(block)
+			end
+		end)
+	end
 end
 
 rex.block_type({

@@ -28,3 +28,15 @@ local row = rows[1]
 assert(row.session == "Work" and row.tab == "Main" and row.host == "studio")
 assert(row.block_id == "shell" and row.application == "codex" and row.agent == "Codex")
 assert(#row.records == 2 and row.title == "Task" and row.cwd == "/tmp" and not row.agent_session_name)
+
+-- The same server can have two addresses. IDs alone do not establish that
+-- two independent servers with restored sessions are the same destination.
+local combined = discovery.combine(
+	{ { server_id = "original", session_id = "work", block_id = "shell" } },
+	{ { label = "alias" }, { label = "copy" } },
+	{
+		alias = { { server = "alias", server_id = "original", session_id = "work", block_id = "shell" } },
+		copy = { { server = "copy", server_id = "independent", session_id = "work", block_id = "shell" } },
+	}
+)
+assert(#combined == 2 and not combined[1].server and combined[2].server == "copy")

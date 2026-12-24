@@ -1,7 +1,7 @@
 local discovery = {}
 local applications = { codex = "Codex" }
 
-local function summarize(session, tabs, block, hosts)
+local function summarize(session, tabs, block, hosts, server)
 	local records = {}
 	for _, record in ipairs(block.records or {}) do
 		if record.state ~= "clear" and applications[record.effective_app or record.app] then
@@ -22,7 +22,8 @@ local function summarize(session, tabs, block, hosts)
 		session = session.label,
 		tab = tabs[block.window_id] or "Detached",
 		label = block.label,
-		host = hosts[block.host] or block.host or "local",
+		server = server,
+		host = hosts[block.host] or block.host or server or "local",
 		cwd = block.cwd,
 		application = app,
 		agent = applications[app],
@@ -31,7 +32,7 @@ local function summarize(session, tabs, block, hosts)
 	}
 end
 
-function discovery.rows(sessions, hosts)
+function discovery.rows(sessions, hosts, server)
 	local rows = {}
 	for _, session in ipairs(sessions) do
 		local tabs = {}
@@ -39,7 +40,7 @@ function discovery.rows(sessions, hosts)
 			tabs[window.window_id] = window.label
 		end
 		for _, block in ipairs(session.blocks or {}) do
-			local row = summarize(session, tabs, block, hosts)
+			local row = summarize(session, tabs, block, hosts, server)
 			if row then
 				table.insert(rows, row)
 			end
@@ -48,10 +49,9 @@ function discovery.rows(sessions, hosts)
 	return rows
 end
 
-function discovery.snapshot()
+function discovery.snapshot(server)
 	local hosts = {}
-	local registry = rex.call("hosts.list", {})
-	for _, host in ipairs(registry and registry.hosts or {}) do
+	for _, host in ipairs(discovery.servers()) do
 		hosts[host.id] = host.label
 	end
 	local sessions = rex.call("session.list", {})
@@ -80,7 +80,55 @@ function discovery.snapshot()
 			end
 		end
 	end
-	return discovery.rows(sessions.sessions, hosts)
+	local rows = discovery.rows(sessions.sessions, hosts, server)
+	local status = rex.call("server.status", {})
+	for _, row in ipairs(rows) do
+		row.server_id = status and status.instance_id
+	end
+	return rows
+end
+
+function discovery.servers()
+	local registry = rex.call("hosts.list", {})
+	return registry and registry.hosts or {}
+end
+
+function discovery.remote(b, host, callback)
+	local function poll(block, start)
+		local response = rex.call("client.action", {
+			action = "agents_snapshot",
+			args = { label = host.label, start = start },
+		})
+		local result = response and response.result
+		if result and result.pending then
+			block:after(0.05, function(current)
+				poll(current, false)
+			end)
+		elseif result and result.rows then
+			callback(block, result.rows)
+		else
+			callback(block, nil, "Server unavailable. Press r to retry.")
+		end
+	end
+	poll(b, true)
+end
+
+function discovery.combine(local_rows, servers, snapshots)
+	local rows, seen = {}, {}
+	local function add(snapshot)
+		for _, row in ipairs(snapshot or {}) do
+			local key = (row.server_id or row.server or "") .. "/" .. row.session_id .. "/" .. row.block_id
+			if not seen[key] then
+				seen[key] = true
+				table.insert(rows, row)
+			end
+		end
+	end
+	add(local_rows)
+	for _, host in ipairs(servers) do
+		add(snapshots[host.label])
+	end
+	return rows
 end
 
 return discovery

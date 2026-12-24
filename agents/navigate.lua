@@ -3,7 +3,7 @@ local mapped_client = require("agents.pairing")
 local connections = {}
 
 local function route(target, client_id)
-	local server = target.server
+	local server = target.endpoint or target.server
 	local connection = connections[server]
 	if not connection or connection.session_id ~= target.session_id then
 		connection = { remote = connect(target), session_id = target.session_id, learned = {} }
