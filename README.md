@@ -39,8 +39,11 @@ could handle all three steps.
 
 ## Guides
 
-- [Keyboard controls and filtering](docs/input.md) · [Jump across machines](docs/remote.md)
-- [Choose agents and hosts](docs/discovery.md) · [Troubleshoot a missing agent](docs/discovery.md#check-a-missing-agent)
-- [Customize the rows](docs/layout.md) · [Call block methods](docs/methods.md)
+- [Keyboard controls and filtering](docs/input.md)
+- [Jump across machines](docs/remote.md)
+- [Choose agents and hosts](docs/discovery.md)
+- [Troubleshoot a missing agent](docs/discovery.md#check-a-missing-agent)
+- [Customize the rows](docs/layout.md)
+- [Call block methods](docs/methods.md)
 
 [Development](docs/development/) · [MIT license](LICENSE)
