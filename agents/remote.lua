@@ -45,7 +45,7 @@ local function snapshot(_, args)
 		local buffer = ""
 		job.rows = nil
 		job.handle = rex.exec.start({
-			"rex",
+			require("agents.settings").rex_executable or "rex",
 			"--autostart=false",
 			"--timeout=5s",
 			"-S",

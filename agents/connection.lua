@@ -32,7 +32,7 @@ end
 local function start(target)
 	local pipe = { buffer = "" }
 	pipe.handle = rex.exec.start({
-		"rex",
+		require("agents.settings").rex_executable or "rex",
 		"--autostart=false",
 		"--timeout=5s",
 		"-S",

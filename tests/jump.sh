@@ -42,7 +42,16 @@ cp "${REX_AGENTS_DIST:-.}"/agents/*.lua "$work/agents/"
 driver=${1:-client}
 if [[ "$driver" == client ]]; then cp -f examples/prototype.lua "$work/agents/init.lua"; fi
 echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
-PATH="$work/bin:$PATH" start_server server
+if [[ "$driver" == servers ]]; then
+    # A GUI-launched server may have a PATH without the Rex CLI.
+    mkdir "$work/limited"
+    for tool in bash cat; do ln -s "$(command -v "$tool")" "$work/limited/$tool"; done
+    chmod u+w "$work/agents/settings.lua"
+    printf 'return { rex_executable = "%s" }\n' "$REX_TEST_CLI" > "$work/agents/settings.lua"
+    PATH="$work/limited" start_server server
+else
+    PATH="$work/bin:$PATH" start_server server
+fi
 pid=$server_pid
 start_server remote
 second=$server_pid
