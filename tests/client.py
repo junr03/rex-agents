@@ -147,7 +147,7 @@ def run_case(stack, name, server=local, execution_host=None):
     (work / "agents/target.lua").write_text(f'''
         return {{ label = "Narrow 界target", session_id = "{owner}", block_id = "{target}", {route} }}
     ''')
-    shutil.copyfile("examples/init.lua", work / "server.lua")
+    shutil.copyfile("examples/prototype-init.lua", work / "server.lua")
     cli(local, "config", "reload")
     wait_for(lambda: any(
         f["flavor"] == flavor

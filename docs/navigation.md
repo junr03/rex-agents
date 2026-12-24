@@ -49,7 +49,8 @@ TARGET_ID=$(rex -S "$TEST_SERVER" block ls -s "$SESSION_ID" --short=false -q)
 rex -S "$TEST_SERVER" split -b "$TARGET_ID"
 sed -e "s/session:REPLACE_ME/$SESSION_ID/" -e "s/block:REPLACE_ME/$TARGET_ID/" \
   examples/target.lua > "$TEST_CONFIG_DIR/agents/target.lua"
-cp examples/init.lua "$TEST_CONFIG_DIR/init.lua"
+cp examples/prototype.lua "$TEST_CONFIG_DIR/agents/init.lua"
+cp examples/prototype-init.lua "$TEST_CONFIG_DIR/init.lua"
 rex config check "$TEST_CONFIG_DIR/init.lua"
 ```
 
