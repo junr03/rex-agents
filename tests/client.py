@@ -147,7 +147,7 @@ def run_case(stack, name, server=local, execution_host=None):
     (work / "agents/target.lua").write_text(f'''
         return {{ label = "Narrow 界target", session_id = "{owner}", block_id = "{target}", {route} }}
     ''')
-    shutil.copyfile("examples/init.lua", work / "server.lua")
+    shutil.copyfile("examples/prototype-init.lua", work / "server.lua")
     cli(local, "config", "reload")
     wait_for(lambda: any(
         f["flavor"] == flavor
@@ -272,13 +272,14 @@ def run_case(stack, name, server=local, execution_host=None):
     print(f"{name} passed")
 
 
-for case, destination, execution_host in [
-    ("pane", local, None),
-    ("tab", local, None),
-    ("session", local, None),
-    ("server", remote, None),
-    ("paired", remote, None),
-    ("execution host", remote, "execution"),
-]:
-    with ExitStack() as clients:
-        run_case(clients, case, destination, execution_host)
+if __name__ == "__main__":
+    for case, destination, execution_host in [
+        ("pane", local, None),
+        ("tab", local, None),
+        ("session", local, None),
+        ("server", remote, None),
+        ("paired", remote, None),
+        ("execution host", remote, "execution"),
+    ]:
+        with ExitStack() as clients:
+            run_case(clients, case, destination, execution_host)
