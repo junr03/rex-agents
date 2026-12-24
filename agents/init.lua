@@ -1,29 +1,10 @@
 local discovery = require("agents.discovery")
-
-local function index(cache)
-	for i, row in ipairs(cache.rows or {}) do
-		if row == cache.selected then
-			return i
-		end
-	end
-end
+local state = require("agents.state")
 
 local function refresh(b)
 	local rows, err = discovery.snapshot()
-	local cache = b.cache
-	local selected = cache.selected
-	cache.message = err
-	cache.rows = rows or {}
-	cache.selected = nil
-	if selected then
-		for _, row in ipairs(cache.rows) do
-			if row.session_id == selected.session_id and row.block_id == selected.block_id then
-				cache.selected = row
-			end
-		end
-	else
-		cache.selected = cache.rows[1]
-	end
+	b.cache.message = err
+	state.update(b.cache, rows or {})
 	b:redraw()
 end
 
@@ -41,11 +22,7 @@ rex.block_type({
 		elseif key == "escape" then
 			cache.message, cache.reason = nil, nil
 		elseif cache.rows then
-			if key == "down" or key == "j" then
-				cache.selected = cache.rows[math.min(#cache.rows, (index(cache) or 0) + 1)]
-			elseif key == "up" or key == "k" then
-				cache.selected = cache.rows[math.max(1, (index(cache) or 2) - 1)]
-			end
+			state.move(cache, key)
 		end
 	end,
 	draw = function(b, frame)
@@ -58,15 +35,28 @@ rex.block_type({
 		elseif #cache.rows == 0 then
 			line(1, "No reporting agents")
 		else
-			local first = math.max(1, (index(cache) or 1) - frame.height + 1)
-			for i = first, math.min(#cache.rows, first + frame.height - 1) do
-				local row = cache.rows[i]
+			local lines, group, selected = {}, nil, 1
+			for _, row in ipairs(cache.rows) do
+				if row.group ~= group then
+					group = row.group
+					table.insert(lines, group)
+				end
+				if row == cache.selected then
+					selected = #lines + 1
+				end
 				local marker = row == cache.selected and "> " or "  "
 				local path = row.session .. " > " .. row.tab
 				if row.agent_session_name then
 					path = path .. " > " .. row.agent_session_name
 				end
-				line(i - first + 1, marker .. "[" .. row.agent .. "/" .. row.host .. "] " .. path)
+				if row.children > 0 then
+					path = path .. string.format(" (%d %s)", row.children, row.children == 1 and "child" or "children")
+				end
+				table.insert(lines, marker .. "[" .. row.agent .. "/" .. row.host .. "] " .. path)
+			end
+			local first = math.max(1, selected - frame.height + 1)
+			for i = first, math.min(#lines, first + frame.height - 1) do
+				line(i - first + 1, lines[i])
 			end
 		end
 		if cache.message then

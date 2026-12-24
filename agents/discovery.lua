@@ -4,7 +4,7 @@ local applications = { codex = "Codex" }
 local function summarize(session, tabs, block, hosts)
 	local records = {}
 	for _, record in ipairs(block.records or {}) do
-		if applications[record.effective_app or record.app] then
+		if record.state ~= "clear" and applications[record.effective_app or record.app] then
 			table.insert(records, record)
 		end
 	end

@@ -1,0 +1,123 @@
+local state = {}
+local rank = { blocked = 1, error = 2, done = 3, working = 4, idle = 5 }
+local groups = { "Awaiting input", "Error", "Done", "Working", "Idle" }
+
+-- Rex reports RFC 3339 timestamps in the owning server's time zone.
+-- Compare whole UTC seconds separately to preserve subsecond precision.
+local function instant(value)
+	local y, m, d, h, min, sec, fraction, zone = (value or ""):match(
+		"^(%d%d%d%d)%-(%d%d)%-(%d%d)T(%d%d):(%d%d):(%d%d)%.?(%d*)(.*)$"
+	)
+	if not y then
+		return ""
+	end
+	local sign, hours, minutes = zone:match("^([+-])(%d%d):(%d%d)$")
+	local offset = sign and (hours * 60 + minutes) * (sign == "-" and -1 or 1) or 0
+	-- Start each year in March so leap days fall at the end.
+	if tonumber(m) <= 2 then
+		y, m = y - 1, m + 12
+	end
+	local days = 365 * y
+		+ math.floor(y / 4)
+		- math.floor(y / 100)
+		+ math.floor(y / 400)
+		+ math.floor((153 * (m - 3) + 2) / 5)
+		+ d
+	return string.format("%012d", ((days * 24 + h) * 60 + min - offset) * 60 + sec) .. fraction:gsub("0+$", "")
+end
+
+local function summarize(row)
+	local latest = ""
+	row.updated_at = nil
+	local root, child
+	row.children, row.child_states = 0, {}
+	for _, record in ipairs(row.records) do
+		local status = record.state
+		if rank[status] then
+			local time = instant(record.updated_at)
+			if time > latest then
+				row.updated_at, latest = record.updated_at, time
+			end
+			if not record.id or record.id == "" then
+				root = status
+			else
+				row.children = row.children + 1
+				row.child_states[status] = (row.child_states[status] or 0) + 1
+				if not child or rank[status] < rank[child] then
+					child = status
+				end
+			end
+		end
+	end
+	row.state = child == "blocked" and child or root or child
+	row.group = groups[rank[row.state]]
+	return latest
+end
+
+function state.update(cache, rows)
+	local times = {}
+	cache.rows = {}
+	for _, row in ipairs(rows) do
+		times[row] = summarize(row)
+		if row.group then
+			table.insert(cache.rows, row)
+		end
+	end
+	table.sort(cache.rows, function(a, b)
+		if a.state ~= b.state then
+			return rank[a.state] < rank[b.state]
+		elseif times[a] ~= times[b] then
+			return times[a] > times[b]
+		elseif a.server ~= b.server then
+			return (a.server or "") < (b.server or "")
+		elseif a.session_id ~= b.session_id then
+			return a.session_id < b.session_id
+		end
+		return a.block_id < b.block_id
+	end)
+	local previous = cache.selected
+	if previous then
+		cache.selected = nil
+		for _, row in ipairs(cache.rows) do
+			if
+				row.server == previous.server
+				and row.session_id == previous.session_id
+				and row.block_id == previous.block_id
+			then
+				cache.selected = row
+				break
+			end
+		end
+		cache.selection_lost = cache.selected == nil
+	elseif not cache.selection_lost then
+		cache.selected = cache.rows[1]
+	end
+end
+
+function state.index(cache)
+	for i, row in ipairs(cache.rows or {}) do
+		if row == cache.selected then
+			return i
+		end
+	end
+end
+
+function state.move(cache, key)
+	local rows = cache.rows or {}
+	local index
+	if key == "down" or key == "j" then
+		index = math.min(#rows, (state.index(cache) or 0) + 1)
+	elseif key == "up" or key == "k" then
+		index = math.max(1, (state.index(cache) or 2) - 1)
+	elseif key == "g" then
+		index = 1
+	elseif key == "G" then
+		index = #rows
+	end
+	if rows[index] then
+		cache.selected = rows[index]
+		cache.selection_lost = false
+	end
+end
+
+return state
