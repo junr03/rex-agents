@@ -8,13 +8,14 @@ your Rex configuration and reload it. Choose a key that suits your setup.
 rex.bind("cmd+shift+a", "return_to_agents")
 ```
 
-Return remembers the Agents pane where this client last pressed Enter on
-an agent or landed after Return. Closing that pane leaves the other panes
+Return remembers the Agents pane where this client last pressed Enter,
+successfully called `jump` or landed after Return. Closing that pane leaves the other panes
 available. Return focuses the only remaining pane or opens a picker when
 there are several. Cancel to keep the current focus. If there are none,
 Return creates a split in the current session. Move it wherever you like.
 
-The Rex configuration keeps a block ID and timestamp per client in memory.
+The Rex configuration and block each keep a block ID and timestamp per
+client in memory. Return uses the more recent choice.
 Reloading the configuration or reconnecting with a new client ID can reset
 the preference. Other clients sharing the session can see the focus change.
 Only the invoking client receives a session selection request.
@@ -43,6 +44,10 @@ require("agents.return").setup({
     },
 })
 ```
+
+Return skips servers excluded in `agents/settings.lua`. For each enabled
+route it tries registered endpoints in order until it can read the list of
+Agents panes for the paired app.
 
 Use the actual identities from each server's client list. Both entries
 must identify the same app uniquely. Keep the pairs in your own config.

@@ -19,6 +19,7 @@ rex.host({{label="skip",endpoint="unix://{work}/excluded.sock"}})
 rex.host({{label="owner",endpoint="unix://{remote}"}})
 rex.plugin({{ name = "com.junr03.agents", module = "agents" }})
 require("agents.bindings")
+require("agents.return").setup({{routes={{skip={{client_pairs={{}}}}}}}})
 """)
     cli(local, "config", "reload")
     sessions = []
@@ -39,5 +40,7 @@ require("agents.bindings")
     source.send("client.action", session_id=sessions[0], action="agents_snapshot",
                 args=dict(label="skip", start=True))
     assert not source.receive("client.action")["result"]
+    source.send("client.action", session_id=sessions[0], action="return_to_agents")
+    source.receive("client.action")
     arguments = (work / "arguments").read_text()
     assert "excluded.sock" not in arguments and str(remote) in arguments

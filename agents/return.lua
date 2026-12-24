@@ -1,4 +1,6 @@
 local navigate = require("agents.navigate")
+local discovery = require("agents.discovery")
+discovery.configure(require("agents.settings"))
 local M = {}
 local flavor = "com.junr03.agents"
 local last = {}
@@ -28,7 +30,19 @@ local function inventory(client_id, source_id)
 			end
 		end
 	end
-	return { rows = rows, last = last[client_id] }, source
+	local previous = last[client_id]
+	if rows[1] then
+		local result = rex.call("block.method", {
+			session_id = rows[1].session_id,
+			block_id = rows[1].block_id,
+			method = "last_jump",
+			args = { client_id = client_id },
+		})
+		if result and result.last and (not previous or result.last.at > previous.at) then
+			previous = result.last
+		end
+	end
+	return { rows = rows, last = previous }, source
 end
 
 local function choose(rows, previous)
@@ -70,29 +84,39 @@ local function remote_inventory(endpoint, route, client_id)
 	return remote_call(endpoint, "do", "agents_instances", "--json", "--args", rex.json.encode({ client_id = id }))
 end
 
+local function read_route(endpoints, route, client_id)
+	for _, endpoint in ipairs(endpoints or {}) do
+		local ok, data = pcall(remote_inventory, endpoint, route, client_id)
+		if ok then
+			return data, endpoint
+		end
+	end
+end
+
 local function collect(snapshot, routes, client_id)
 	if not next(routes) then
 		return
 	end
 	local endpoints = {}
-	for _, host in ipairs(assert(rex.call("hosts.list", {})).hosts or {}) do
-		endpoints[host.label] = host.endpoints[1]
+	for _, host in ipairs(discovery.servers()) do
+		endpoints[host.label] = host.endpoints
 	end
 	for label, route in pairs(routes) do
-		local endpoint = endpoints[label]
-		local ok, data = pcall(remote_inventory, endpoint, route, client_id)
-		if endpoint and ok then
-			for _, row in ipairs(data.rows or {}) do
-				row.server = endpoint
-				row.client_pairs = route.client_pairs
-				row.session = label .. " / " .. row.session
-				table.insert(snapshot.rows, row)
+		if discovery.enabled(label) then
+			local data, endpoint = read_route(endpoints[label], route, client_id)
+			if data then
+				for _, row in ipairs(data.rows or {}) do
+					row.server = endpoint
+					row.client_pairs = route.client_pairs
+					row.session = label .. " / " .. row.session
+					table.insert(snapshot.rows, row)
+				end
+				if data.last and (not snapshot.last or data.last.at > snapshot.last.at) then
+					snapshot.last = data.last
+				end
+			else
+				snapshot.unavailable = label
 			end
-			if data.last and (not snapshot.last or data.last.at > snapshot.last.at) then
-				snapshot.last = data.last
-			end
-		else
-			snapshot.unavailable = label
 		end
 	end
 end

@@ -12,6 +12,20 @@ local function call(ctx, method, args)
 	})
 end
 
+-- The block reads results from the binding runtime. Public method arguments
+-- cannot supply a close confirmation or change the selected destination.
+local results = {}
+rex.action({
+	name = "agents_navigation_result",
+	title = "Read the latest Agents jump result",
+	args = { block_id = "string" },
+	run = function(_, args)
+		local result = results[args.block_id]
+		results[args.block_id] = nil
+		return result or {}
+	end,
+})
+
 -- Only a binding identifies the client that pressed Enter.
 rex.bind("enter", function(ctx)
 	if not ctx.block_id then
@@ -34,11 +48,17 @@ rex.bind("enter", function(ctx)
 					local _
 					_, message, reason = navigate(ctx, block.window_id, row)
 				end
-				call(ctx, "notice", {
-					target = { block_id = row.block_id, session_id = row.session_id, server = row.server },
+				results[ctx.block_id] = {
+					target = {
+						block_id = row.block_id,
+						session_id = row.session_id,
+						server = row.server,
+						server_id = row.server_id,
+					},
 					message = message,
 					reason = reason,
-				})
+				}
+				call(ctx, "notice", {})
 			end
 			return true
 		end

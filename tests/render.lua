@@ -1,7 +1,13 @@
 local function check()
 	local render = require("agents.render")
-	local row =
-		{ group = "Working", agent = "Codex", host = "界mac", session = "Café", tab = "Code", agent_session_name = "Fix" }
+	local row = {
+		group = "Working",
+		agent = "Codex",
+		host = "界mac",
+		session = "Café",
+		tab = "Code",
+		agent_session_name = "Fix",
+	}
 	local cache = { rows = { row }, selected = row }
 	local function draw(width, height)
 		local lines = {}
@@ -20,7 +26,8 @@ local function check()
 	local narrow = draw(16, 3)
 	assert(narrow[2]:find("[Codex/界mac]", 1, true))
 	assert(narrow[3]:find("Café > Code", 1, true))
-	assert(cache.hits[2] == row and cache.hits[3] == row and cache.hits[1] == nil)
+	local cropped = draw(16, 2)
+	assert(cropped[1] == narrow[2] and cropped[2] == narrow[3])
 	for width = 1, 60 do
 		draw(width, 4)
 	end

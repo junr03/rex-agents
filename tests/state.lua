@@ -107,3 +107,17 @@ end
 state.update(cache, rows({ first }))
 state.filter(cache, "")
 assert(#cache.rows == 1 and not cache.selected)
+
+local routes = { { label = "first" }, { label = "second" } }
+local original, alias = rows({ block("same", "working") })[1], rows({ block("same", "done") })[1]
+original.server, original.server_id = "first", "owner"
+alias.server, alias.server_id = "second", "owner"
+local selection = {}
+state.update(selection, { original })
+original.unreachable = true
+state.update(selection, discovery.combine({}, routes, { first = { original }, second = { alias } }))
+assert(#selection.rows == 1 and selection.rows[1] == alias and selection.selected == alias)
+local copy = rows({ block("same", "working") })[1]
+copy.server, copy.server_id = "second", "different"
+state.update(selection, { copy })
+assert(not selection.selected)

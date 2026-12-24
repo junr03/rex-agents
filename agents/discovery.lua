@@ -63,7 +63,7 @@ local function summarize(session, tabs, block, hosts, server)
 		window_id = block.window_id,
 		host_id = block.host_id,
 		session = session.label,
-		tab = tabs[block.window_id] or "Detached",
+		tab = not block.window_id and "Detached" or tabs[block.window_id],
 		label = block.label,
 		server = server,
 		host = hosts[block.host] or block.host or server or "local",
@@ -109,8 +109,11 @@ function discovery.snapshot(server)
 		local params = { session_id = session.session_id }
 		local view = rex.call("session.view", params)
 		local list = rex.call("session.list_blocks", params)
-		session.windows = view and view.windows
-		session.blocks = list and list.blocks
+		if not view or not list then
+			return nil, "Session unavailable. Press r to retry."
+		end
+		session.windows = view.windows
+		session.blocks = list.blocks
 		for _, block in ipairs(session.blocks or {}) do
 			if block.creator_name == "com.superlogical.terminal" then
 				local target = {
@@ -119,7 +122,10 @@ function discovery.snapshot(server)
 					args = {},
 				}
 				local report = rex.call("com.superlogical.terminal.program_status", target)
-				block.records = report and report.records
+				if not report then
+					return nil, "Status unavailable. Press r to retry."
+				end
+				block.records = report.records
 				if block.records and #block.records > 0 then
 					local directory = rex.call("com.superlogical.terminal.pwd", target)
 					block.cwd = directory and directory.pwd
@@ -166,7 +172,7 @@ function discovery.remote(host, active, callback)
 		local result = response and response.result
 		if result and result.rows then
 			revision = result.revision
-			callback(result.rows)
+			callback(result.rows, result.index)
 		elseif not (result and result.pending) then
 			callback(nil, "Server unavailable. Press r to retry.")
 			return
@@ -183,9 +189,12 @@ function discovery.combine(local_rows, servers, snapshots)
 	local function add(snapshot)
 		for _, row in ipairs(snapshot or {}) do
 			local key = (row.server_id or row.server or "") .. "/" .. row.session_id .. "/" .. row.block_id
-			if not seen[key] then
-				seen[key] = true
+			local index = seen[key]
+			if not index then
 				table.insert(rows, row)
+				seen[key] = #rows
+			elseif rows[index].unreachable and not row.unreachable then
+				rows[index] = row
 			end
 		end
 	end

@@ -35,7 +35,7 @@ local function snapshot(_, args)
 	end
 	if job.handle and not job.handle:wait(0.001) then
 		if job.rows and args.revision ~= job.revision then
-			return { rows = job.rows, revision = job.revision }
+			return { rows = job.rows, revision = job.revision, index = job.index }
 		end
 		return { pending = true }
 	end

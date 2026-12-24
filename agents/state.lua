@@ -1,3 +1,4 @@
+local same = require("agents.destination")
 local state = {}
 local rank = { blocked = 1, error = 2, done = 3, working = 4, idle = 5 }
 local groups = { "Awaiting input", "Error", "Done", "Working", "Idle" }
@@ -67,7 +68,7 @@ function state.update(cache, rows)
 		if (not a.unreachable) ~= not b.unreachable then
 			return not a.unreachable
 		elseif a.unreachable and a.server ~= b.server then
-			return a.server < b.server
+			return (a.server or "") < (b.server or "")
 		elseif a.state ~= b.state then
 			return rank[a.state] < rank[b.state]
 		elseif times[a] ~= times[b] then
@@ -111,16 +112,18 @@ function state.filter(cache, value)
 	if previous then
 		cache.selected = nil
 		for _, row in ipairs(cache.rows) do
-			if
-				row.server == previous.server
-				and row.session_id == previous.session_id
-				and row.block_id == previous.block_id
-			then
+			if same(row, previous) then
 				cache.selected = row
 				break
 			end
 		end
-		cache.selection_lost = cache.selected == nil
+		cache.selection_lost = not cache.selected
+			and {
+				server_id = previous.server_id,
+				server = previous.server,
+				session_id = previous.session_id,
+				block_id = previous.block_id,
+			}
 	elseif not cache.selection_lost then
 		cache.selected = cache.rows[1]
 	end

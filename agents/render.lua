@@ -60,7 +60,7 @@ local function layout(cache, cells)
 		end
 		local selected = row == cache.selected
 		local function add(text)
-			table.insert(lines, { text = text, style = selected and selection, row = row })
+			table.insert(lines, { text = text, style = selected and selection })
 		end
 		if selected then
 			first = #lines + 1
@@ -104,11 +104,9 @@ end
 
 function render.draw(b, frame)
 	local cache, cells, height = b.cache, frame.width, frame.height
-	cache.hits = {}
-	local function print_line(y, text, style, row)
+	local function print_line(y, text, style)
 		local value = truncate(clean(text), cells)
 		frame:print(1, y, style and style(value) or value)
-		cache.hits[y] = row
 	end
 	if cache.help then
 		local shortcuts = {
@@ -138,13 +136,11 @@ function render.draw(b, frame)
 		print_line(height, "? Help   / Filter   Enter Jump")
 		height = height - 1
 	end
-	cache.max_first_line = math.max(1, #lines - height + 1)
-	local top = cache.scroll or math.min(first, last - height + 1)
-	cache.first_line = math.max(1, math.min(top, cache.max_first_line))
+	local top = math.max(1, math.min(first, last - height + 1))
 	for y = 1, height do
-		local line = lines[cache.first_line + y - 1]
+		local line = lines[top + y - 1]
 		if line then
-			print_line(y, line.text, line.style, line.row)
+			print_line(y, line.text, line.style)
 		end
 	end
 end

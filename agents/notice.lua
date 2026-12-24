@@ -1,9 +1,6 @@
+local same = require("agents.destination")
 local notice = {}
 local retry = { unreachable = true, focus = true, select = true }
-
-local function same(a, b)
-	return a and b and a.server == b.server and a.session_id == b.session_id and a.block_id == b.block_id
-end
 
 function notice.clear(cache)
 	cache.notice_target, cache.message, cache.reason = nil, nil, nil
@@ -32,7 +29,7 @@ function notice.set(cache, row, message, reason)
 			remove(cache.all_rows, row)
 		end
 	end
-	if not same(cache.selected, row) then
+	if not same(cache.selected, row) and not (reason == "closed" and same(cache.selection_lost, row)) then
 		return
 	end
 	notice.clear(cache)
@@ -42,7 +39,7 @@ function notice.set(cache, row, message, reason)
 		cache.message = message .. (retry[reason] and " Enter to retry." or " Esc to dismiss.")
 		if reason == "closed" then
 			cache.selected = nil
-			cache.selection_lost = true
+			cache.selection_lost = row
 		end
 	end
 end

@@ -5,7 +5,7 @@ import os
 from contextlib import ExitStack
 from shutil import copyfile
 
-from client import Client, cli, flavor, local, remote, wait_for, work
+from client import Client, api, cli, flavor, local, remote, wait_for, work
 
 copyfile("examples/init.lua", work / "server.lua")
 cli(local, "config", "reload")
@@ -31,6 +31,9 @@ assert all(row["state"] == "working" and row["tab"] == target["tab"] for row in 
 identity = dict(session_id=owner, block_id=target["block_id"])
 assert call("select", **identity)["row"] == target
 assert call("get_selection")["row"] == target
+for pane in (other, target["block_id"]):
+    call("notice", target=dict(session_id=owner, block_id=pane), reason="closed", message="Pane closed.")
+assert len(rows()) == 2 and call("get_selection")["can_jump"]
 assert call("select")["reason"] == "invalid"
 assert call("select", **dict(identity, server="wrong"))["reason"] == "stale"
 assert call("select", **dict(identity, block_id=other[:10]))["reason"] == "stale"
@@ -52,6 +55,15 @@ with ExitStack() as stack:
     assert app.receive("block.method")["ok"]
     observer.check_focus(owner, target["window_id"], target["block_id"])
     assert not cli(local, "capture", "-s", owner, "-b", target["block_id"], "--trim")
+    # Only the successful caller should have a preference among multiple panes.
+    cli(local, "block", "new", "-s", owner, flavor)
+    tab = api(local, "session.describe_block", session_id=origin, block_id=agents)["block"]["window_id"]
+    app.attach(owner)
+    app.send("client.action", session_id=owner, action="return_to_agents")
+    app.accept_selection(origin, tab)
+    app.receive("client.action")
+    observer.send("client.action", session_id=owner, action="agents_instances", args=dict(client_id=observer.id))
+    assert not observer.receive("client.action")["result"].get("last")
     cli(local, "block", "close", "-s", owner, target["block_id"])
     wait_for(lambda: len(rows()), 1)
     assert not call("get_selection").get("row")
@@ -66,7 +78,7 @@ local app = {{kind="peer",uid={os.getuid()},platform="macos",label="test Mac"}}
 return {{owner={{client_pairs={{{{source=app,destination=app}}}}}}}}
 """)
 with (work / "server.lua").open("a") as config:
-    config.write(f'rex.host({{label="owner", endpoint="unix://{remote}"}})\n')
+    config.write(f'rex.host({{label="owner", endpoints={{"unix://{work}/missing.sock","unix://{remote}"}}}})\n')
 cli(local, "config", "reload")
 away = cli(remote, "new", *report)
 wrong = cli(remote, "split", "-s", away, "--shell=none", "--", "cat")

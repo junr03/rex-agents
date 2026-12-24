@@ -27,6 +27,11 @@ a remote destination might look like this.
 {"server":"studio","session_id":"session:…","block_id":"block:…"}
 ```
 
+If the row includes `server_id`, you can include it to require the same
+Rex server instance. Selection follows a healthy alias for the same
+instance. A method request naming the previous alias returns `stale`.
+Read the updated destination before retrying.
+
 Rows include the execution host (`host`), session and tab labels, explicit
 status `records`, aggregate `state`, `group`, `children` count and
 `child_states` counts. A disconnected server's retained rows have
@@ -37,7 +42,10 @@ the connected app's control connection. Rex supplies the caller ID.
 A CLI can select a row but cannot direct an app to jump, even with a
 client ID argument. A refresh preserves selection by identity. If the
 row disappears or another selection replaces it, list and select again.
-Jumping never sends input to the terminal.
+Jumping never sends input to the terminal. A successful jump updates
+[Return](return.md) for the invoking app. The binding uses `notice` to
+fetch its own result and Return reads `last_jump` for the client. Neither
+method accepts a caller-supplied navigation result.
 
 Failures from `select` and `jump` return `ok: false`, a human-readable
 `message` and a `reason`. Missing IDs give `invalid`. Unlisted or changed
@@ -51,6 +59,6 @@ selection. Rex may reject malformed requests at the API boundary.
 In the installed copy of `agents/routes.lua`, return the inner `routes`
 table from the [Return example](return.md#return-across-servers). Use the
 registered server label and the two identities for the same app. Reload
-Rex. The block method uses the first registered endpoint and requires
-unique connected matches on both servers. Enter and Return use the same
+Rex. The block method uses the registered endpoint that supplied the
+current snapshot and requires unique connected matches on both servers. Enter and Return use the same
 file by default. Their configuration overrides apply only to those actions.

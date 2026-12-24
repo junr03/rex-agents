@@ -52,3 +52,31 @@ drain()
 handlers.block_closed({}, { type = "block_closed", session_id = "work", block_id = "agent" })
 handlers["terminal.program_status_changed"]({}, { type = "block_event", record = { state = "idle" } })
 drain()
+
+-- An incomplete read is not confirmation of removal. Retry without an event.
+for _, failed in ipairs({
+	"session.list",
+	"session.view",
+	"session.list_blocks",
+	"com.superlogical.terminal.program_status",
+}) do
+	local call = rex.call
+	rex.call = function(method)
+		if method == failed then
+			return nil, "lost connection"
+		end
+		return call(method)
+	end
+	handlers["terminal.program_status_changed"]({}, { type = "block_event" })
+	table.remove(timers, 1)()
+	local snapshot = block.methods.list_agents(b)
+	assert(snapshot.unreachable["local"] and block.methods.get_selection(b).row.unreachable, failed)
+	rex.call = call
+	drain()
+	assert(not block.methods.get_selection(b).row.unreachable)
+end
+
+local selected = block.methods.get_selection(b).row
+block.methods.notice(b, { target = selected, reason = "closed", message = "Pane closed." })
+drain()
+assert(block.methods.get_selection(b).row == selected and block.methods.get_selection(b).can_jump)

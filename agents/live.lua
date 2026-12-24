@@ -7,12 +7,20 @@ local live = {}
 local blocks, servers, snapshots = {}, {}, {}
 local unreachable = {}
 local rows, err
+local delay_local = 0.5
 local generation, pending, subscription = 0, false, nil
+
+local function mark_offline(label, snapshot)
+	unreachable[label] = true
+	for _, row in ipairs(snapshot or {}) do
+		row.unreachable = true
+	end
+end
 
 local function publish(recovered)
 	for _, b in pairs(blocks) do
 		local cache = b.cache
-		if recovered and cache.reason == "unreachable" and cache.notice_target.server == recovered then
+		if recovered and cache.reason == "unreachable" and (cache.notice_target.server or "local") == recovered then
 			notice.clear(cache)
 		end
 		if not cache.notice_target then
@@ -38,8 +46,21 @@ local function invalidate()
 		local version = generation
 		local current, failure = discovery.snapshot()
 		if version == generation then
-			rows, err = current, failure
-			publish()
+			err = failure
+			if current then
+				local recovered = unreachable["local"]
+				rows, unreachable["local"], delay_local = current, nil, 0.5
+				publish(recovered and "local")
+			else
+				mark_offline("local", rows)
+				publish()
+				rex.after(delay_local, function()
+					if generation == version then
+						invalidate()
+					end
+				end)
+				delay_local = math.min(30, delay_local * 2)
+			end
 		end
 	end)
 end
@@ -57,16 +78,14 @@ local function subscribe(host, token)
 		return subscription == token
 	end
 	local function start()
-		discovery.remote(host, active, function(result)
+		discovery.remote(host, active, function(result, index)
+			host.active_endpoint = result and host.endpoints[index]
 			local recovered = result and unreachable[label] and label
 			if result then
 				snapshots[label], unreachable[label] = result, nil
 				delay = 0.5
 			else
-				unreachable[label] = true
-				for _, row in ipairs(snapshots[label] or {}) do
-					row.unreachable = true
-				end
+				mark_offline(label, snapshots[label])
 				rex.after(delay, start)
 				delay = math.min(30, delay * 2)
 			end
@@ -74,6 +93,14 @@ local function subscribe(host, token)
 		end)
 	end
 	start()
+end
+
+function live.endpoint(label)
+	for _, host in ipairs(servers) do
+		if host.label == label then
+			return host.active_endpoint
+		end
+	end
 end
 
 function live.refresh()
@@ -90,7 +117,7 @@ function live.refresh()
 		if subscription ~= token then
 			return
 		end
-		local retained, registered, offline = {}, {}, {}
+		local retained, registered, offline = {}, {}, { ["local"] = unreachable["local"] }
 		for _, host in ipairs(current) do
 			retained[host.label] = snapshots[host.label]
 			registered[host.label] = true
@@ -126,7 +153,7 @@ function live.stop(b)
 	blocks[b.id] = nil
 	if not next(blocks) then
 		generation = generation + 1
-		rows, snapshots, unreachable = nil, {}, {}
+		rows, snapshots, unreachable, err, delay_local = nil, {}, {}, nil, 0.5
 		subscription = nil
 		rex.after(0.01, function()
 			if not next(blocks) then

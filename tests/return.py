@@ -41,7 +41,10 @@ with ExitStack() as stack:
     observer = Client(stack, local, "other Mac")
     observer.attach(other)
     observer.send("client.action", session_id=other, action="return_to_agents")
-    request = json.loads(observer.ws.recv(timeout=2))["payload"]["payload"]
+    while True:
+        request = json.loads(observer.ws.recv(timeout=2))["payload"]["payload"]
+        if "prompt" in request:
+            break
     assert {item["id"] for item in request["prompt"]["items"]} == {created["block_id"], second}
     observer.send("client.reply", call_id=request["call_id"], result={"ids": [second]})
     observer.receive("client.action")
@@ -54,7 +57,7 @@ with ExitStack() as stack:
     cli(local, "block", "new", "-s", origin, flavor)
     app = f'{{ kind="peer", uid={os.getuid()}, platform="macos", label="test Mac" }}'
     (work / "remote.lua").write_text(f"""
-        rex.host({{label="home",endpoint="unix://{local}"}})
+        rex.host({{label="home",endpoints={{"unix://{work}/missing.sock","unix://{local}"}}}})
         rex.plugin({{name="com.junr03.agents", module="agents"}})
         local app = {app}
         local pair = {{ source = app, destination = app }}
