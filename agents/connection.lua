@@ -31,7 +31,7 @@ end
 
 local function start(target)
 	local pipe = { buffer = "" }
-	pipe.handle = assert(rex.exec.start({
+	pipe.handle = rex.exec.start({
 		"rex",
 		"--autostart=false",
 		"--timeout=5s",
@@ -46,7 +46,7 @@ local function start(target)
 		rex.json.encode({ session_id = target.session_id }),
 	}, {
 		stdin = true,
-		detach = true,
+		detach = not target.block_method,
 		-- Rex stops non-detached children when Enter returns. Bound the
 		-- lifetime of detached connections even if the config is replaced.
 		timeout = target.connection_lifetime_seconds or 300,
@@ -54,7 +54,7 @@ local function start(target)
 		stdout = function(chunk)
 			pipe.buffer = pipe.buffer .. chunk
 		end,
-	}))
+	})
 	return pipe
 end
 
@@ -80,12 +80,16 @@ end
 
 return function(target)
 	local pipe
-	return function(request)
+	local function request_remote(request)
 		-- Retry only the read-only client list. Losing a selection reply
 		-- does not mean the Mac failed to act on the first request.
 		for _ = 1, request.list and 2 or 1 do
 			if not pipe or not pipe.handle:running() then
 				pipe = start(target)
+			end
+			if not pipe.handle then
+				pipe = nil
+				break
 			end
 			local result = exchange(pipe, request)
 			if result and result.error ~= "connection" then
@@ -96,6 +100,14 @@ return function(target)
 			end
 			pipe = nil
 		end
+		if target.block_method then
+			return { error = "connection" }
+		end
 		error("Lost the jump connection. Check the destination before retrying.")
+	end
+	return request_remote, function()
+		if pipe and pipe.handle:running() then
+			pipe.handle:kill()
+		end
 	end
 end

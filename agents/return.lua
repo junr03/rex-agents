@@ -64,9 +64,9 @@ end
 -- Navigation checks the pairing again after the user answers the picker.
 local function remote_inventory(endpoint, route, client_id)
 	assert(endpoint and route.client_pairs, "Missing Agents route.")
-	local id = require("agents.pairing")(route, client_id, function()
-		return remote_call(endpoint, "api", "call", "client.list", '{"kinds":["app"]}')
-	end)
+	local apps = assert(rex.call("client.list", { kinds = { "app" } }))
+	local peers = remote_call(endpoint, "api", "call", "client.list", '{"kinds":["app"]}')
+	local id = require("agents.pairing")(route, client_id, apps, peers)
 	return remote_call(endpoint, "do", "agents_instances", "--json", "--args", rex.json.encode({ client_id = id }))
 end
 
@@ -139,7 +139,7 @@ function M.setup(options)
 		name = "return_to_agents",
 		title = "Return to Agents",
 		run = function(ctx)
-			run(ctx, options.routes or {})
+			run(ctx, options.routes or require("agents.routes"))
 		end,
 	})
 end

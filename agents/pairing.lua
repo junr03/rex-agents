@@ -30,7 +30,7 @@ local function index(clients)
 	return by_id, unique
 end
 
-return function(target, id, remote, learned)
+return function(target, id, apps, peers, learned)
 	learned = learned or {}
 	local configured = {}
 	if target.client_pairs then
@@ -44,13 +44,12 @@ return function(target, id, remote, learned)
 		end
 	end
 
-	local local_list = assert(rex.call("client.list", { kinds = { "app" } }))
-	local sources, unique_source = index(local_list.clients or {})
+	local sources, unique_source = index(apps.clients or {})
 	local source = sources[id]
 	if target.client_pairs then
 		local key = source and unique_source[source] == id and configured[source]
 		assert(key, "No unique source app matches client_pairs")
-		local _, matches = index(remote({ list = true }).clients or {})
+		local _, matches = index(peers.clients or {})
 		local destination = assert(matches[key], "No unique destination app matches client_pairs")
 		return destination
 	end
@@ -64,7 +63,7 @@ return function(target, id, remote, learned)
 		pair = nil
 	end
 
-	local destinations, unique_dest = index(remote({ list = true }).clients or {})
+	local destinations, unique_dest = index(peers.clients or {})
 	local dest = original
 	if not dest or destinations[dest] == nil then
 		dest = pair and unique_dest[pair.destination]

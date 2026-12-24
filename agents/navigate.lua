@@ -4,17 +4,22 @@ local connections = {}
 
 local function route(target, client_id)
 	local server = target.endpoint or target.server
-	local connection = connections[server]
+	local connection = target.connection or connections[server]
 	if not connection or connection.session_id ~= target.session_id then
 		connection = { remote = connect(target), session_id = target.session_id, learned = {} }
 		connections[server] = connection
 	end
 	local remote = connection.remote
-	local ok, id, source, pair = pcall(mapped_client, target, client_id, remote, connection.learned)
+	local apps = rex.call("client.list", { kinds = { "app" } })
+	if not apps then
+		return nil, "Cannot list connected apps.", "identity"
+	end
+	local peers = remote({ list = true })
+	if peers.error then
+		return nil, "Server unavailable.", "unreachable"
+	end
+	local ok, id, source, pair = pcall(mapped_client, target, client_id, apps, peers, connection.learned)
 	if not ok then
-		if tostring(id):find("Lost the jump connection", 1, true) then
-			return nil, "Server unavailable. Check the connection.", "unreachable"
-		end
 		local reason = tostring(id):match(":%d+: (.*)") or "Cannot identify the invoking Mac."
 		return nil, reason .. ". Check your Rex app pairing.", "identity"
 	end
@@ -95,8 +100,20 @@ local function jump(ctx, source_window_id, target)
 	return true
 end
 
-return function(...)
-	local ok, result, message, reason = pcall(jump, ...)
+return function(ctx, source_window_id, target)
+	-- A block method can yield in rex.call only outside pcall.
+	if target.block_method then
+		if not target.server then
+			return jump(ctx, source_window_id, target)
+		end
+		-- Plugin jobs belong to the block. Release this one after a single jump.
+		local remote, close = connect(target)
+		target.connection = { remote = remote, session_id = target.session_id, learned = {} }
+		local result, message, reason = jump(ctx, source_window_id, target)
+		close()
+		return result, message, reason
+	end
+	local ok, result, message, reason = pcall(jump, ctx, source_window_id, target)
 	if not ok then
 		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
 	end

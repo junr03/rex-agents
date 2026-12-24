@@ -70,7 +70,7 @@ class Client:
         )))
         self.id = json.loads(self.ws.recv(timeout=3))["client"]["id"]
 
-    def send(self, method, **params):
+    def send(self, method, /, **params):
         self.ws.send(json.dumps(dict(type="request", method=method, id=method, payload=params)))
 
     def receive(self, method, *, expect_error=False):

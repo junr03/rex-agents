@@ -1,5 +1,5 @@
 local endpoint = require("agents.remote")
-local routes = {}
+local routes = require("agents.routes")
 local navigate = require("agents.navigate")
 local back = require("agents.return")
 

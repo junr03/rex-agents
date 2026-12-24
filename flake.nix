@@ -64,6 +64,7 @@
                 bash tests/jump.sh settings
                 bash tests/jump.sh render
                 bash tests/jump.sh return
+                bash tests/jump.sh methods
                 bash tests/jump.sh
                 touch "$out"
               '';
