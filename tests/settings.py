@@ -5,6 +5,7 @@ from contextlib import ExitStack
 
 from client import Client, cli, flavor, local, remote, wait_for, work
 
+(work / "agents/settings.lua").chmod(0o600)  # The Nix store copy is read-only.
 (work / "agents/settings.lua").write_text("""
 return {
     agents = { include = { private = "Custom", codex = "Codex" }, exclude = { "codex" } },
