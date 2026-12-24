@@ -38,10 +38,10 @@ chmod u+w "$dir"/agents/*.lua
 
 cat <<END
 Installed $dir/agents
-Check for conflicting Enter and shortcut bindings, then add to $config:
+Choose an unused Return shortcut, then add to $config:
 
 rex.plugin({ name = "com.junr03.agents", module = "agents" })
-require("agents.bindings")
+require("agents.remote")
 require("agents.return").setup({ shortcut = "cmd+shift+a" })
 
 Agents monitors local and directly registered servers by default.

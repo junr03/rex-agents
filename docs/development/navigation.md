@@ -3,8 +3,9 @@
 The Agents block shows one configured label. Press Enter to jump to an
 existing terminal block. This proof of concept isolates focus routing
 before automatic discovery. Use disposable sessions and a test configuration.
-The binding receives plain Enter across the hosting server and passes it
-through for other blocks. Avoid combining it with another Enter binding.
+The [integrated block](architecture.md) uses native keys. Only this
+experiment binds Enter across the hosting server and passes it through
+for other blocks. Avoid combining it with another Enter binding.
 
 ## Try it on a Mac
 

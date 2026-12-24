@@ -41,8 +41,19 @@ with ExitStack() as stack:
         app.check_focus(session, tab, block)
         cli(local, "block", "call", "-s", session, "-b", block, "resize", '{"columns":45,"rows":5}')
         wait_for(lambda: " / shell" in cli(local, "capture", "-s", session, "-b", block), True)
+        if not floating:
+            app.send("client.key", session_id=session, key=dict(
+                key="slash", action="press", text="/", mods="", consumed_mods="",
+                unshifted_codepoint=47, composing=False))
+            app.receive("client.key")
+            for char in "codex\r":
+                app.press(session, char)
+                app.receive("client.key")
+            wait_for(lambda: "/codex" in cli(local, "capture", "-s", session, "-b", block), True)
+            app.check_focus(session, tab, block)
         app.press(session)
         app.receive("client.key")
+        wait_for(lambda: api(local, "session.view", session_id=session)["windows"][0]["focused_block_id"], target)
         app.check_focus(session, tab, target)
         app.send("client.action", session_id=session, action="return_to_agents")
         app.receive("client.action")

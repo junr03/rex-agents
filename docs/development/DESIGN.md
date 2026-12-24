@@ -87,8 +87,8 @@ Clear the warning as soon as the server recovers.
 | --- | --- |
 | Up, Down, k, j | Move the selection |
 | Enter or double-click | Jump to the selected pane |
-| / | Filter by machine, agent, title, session or directory |
-| Escape | Clear the filter |
+| / | Open the Rex filter prompt. Enter applies the query without jumping. |
+| Escape | Cancel the prompt, close help or clear the applied filter |
 | g, G | Select the first or last agent |
 | r | Refresh |
 | ? | Show shortcuts |
@@ -128,9 +128,9 @@ and the [server's close and undo rules](https://www.superlogical.com/rex/docs/re
 Build a [Lua block first](adr/0002-prove-navigation-in-lua-first.md).
 Evaluate Rex's experimental `rex.tui` widgets and `rex.text` cell
 measurement in the first prototype, including resizing a narrow pane.
-Use a small action in `init.lua` for client-aware navigation and the
-bindable return command where needed. Prefer working without Remote
-Control. If tests show it is required, document the setting and let
+Use native block actions for navigation. Rex supplies the invoking client
+to the method. Keep Return in the configuration so it works from other panes.
+Prefer working without Remote Control. If tests show it is required, document the setting and let
 users enable it themselves.
 
 [Rex owns agent state](adr/0001-use-rex-as-the-source-of-agent-state.md).

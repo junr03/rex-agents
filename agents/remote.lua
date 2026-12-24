@@ -90,11 +90,3 @@ rex.action({
 	args = { label = "string", start = "boolean", stop = "boolean", revision = "integer" },
 	run = snapshot,
 })
-
-return function(label)
-	local host = find(label)
-	local job = jobs[label]
-	if host then
-		return host.endpoints[job and job.index or 1]
-	end
-end

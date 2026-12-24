@@ -138,8 +138,6 @@ function live.refresh()
 	local token = {}
 	subscription = token
 	tick(token)
-	-- Never wait for a config action under a block timer. An Enter binding
-	-- may already hold the config lock and be requesting get_selection.
 	rex.after(0.01, function()
 		if subscription ~= token then
 			return

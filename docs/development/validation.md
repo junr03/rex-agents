@@ -35,8 +35,8 @@ panes, reconnects and inline recovery instructions.
 
 ## Automated checks
 
-On Apple Silicon macOS, `nix flake check -L` passed with Rex Server
-1.1.0-preview.3 and disposable Unix sockets. The control clients
+On Apple Silicon macOS, `nix flake check --offline -L --no-update-lock-file` passed with Rex Server
+1.1.0-preview.4 and disposable Unix sockets. The control clients
 acknowledge app requests in software. This run did not test a physical
 keyboard or run the Linux checks.
 
@@ -44,6 +44,7 @@ keyboard or run the Linux checks.
 | --- | --- |
 | Distribution | Checked registration, loaded the packaged Lua files and example on a clean server, read a reporting row, jumped and returned in tiled and floating layouts, upgraded with custom settings and removed the plugin while retaining an unrelated host. |
 | State and rendering | Tested explicit records, grouping, ordering, selection and filters, plus narrow and wide frames measured in Rex cells with Unicode text. |
+| Native keys | Checked all default keys in the block API, rebound and unbound a shortcut, typed shortcuts in the prompt, applied and cancelled filters, and checked that Enter has no global binding. |
 | Integrated list | Exercised multiple servers, a distinct execution host, client pairing, Return, block methods, close and undo, outage messages and reconnects with stale destinations. |
 | One-row routing harness | Exercised all six routes, minimized layers, disconnected clients, refusal, detached panes and close races using the shared navigation code. |
 

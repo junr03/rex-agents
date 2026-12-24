@@ -31,8 +31,6 @@ assert all(row["state"] == "working" and row["tab"] == target["tab"] for row in 
 identity = dict(session_id=owner, block_id=target["block_id"])
 assert call("select", **identity)["row"] == target
 assert call("get_selection")["row"] == target
-for pane in (other, target["block_id"]):
-    call("notice", target=dict(session_id=owner, block_id=pane), reason="closed", message="Pane closed.")
 assert len(rows()) == 2 and call("get_selection")["can_jump"]
 assert call("select")["reason"] == "invalid"
 assert call("select", **dict(identity, server="wrong"))["reason"] == "stale"
@@ -49,6 +47,7 @@ with ExitStack() as stack:
     assert call("jump")["reason"] == "invalid"
     assert call("jump", session_id=owner, block_id=other)["reason"] == "stale"
     assert call("jump", **identity, client_id=app.id)["reason"] == "identity"
+    assert call("jump_selected", client_id=app.id)["reason"] == "identity"
     observer.check_focus(owner, target["window_id"], other)
     app.send("block.method", session_id=origin, block_id=agents, method="jump", args=identity)
     app.accept_selection(owner, target["window_id"])
@@ -70,7 +69,8 @@ with ExitStack() as stack:
     assert call("jump", **identity)["reason"] == "stale"
 
 spec = json.loads(cli(local, "block", "inspect", "-s", origin, agents, "--json"))
-assert {"list_agents", "select", "get_selection", "refresh", "jump"} <= spec["api"]["methods"].keys()
+assert "notice" not in spec["api"]["methods"]
+assert {"list_agents", "select", "get_selection", "refresh", "jump", "jump_selected"} <= spec["api"]["methods"].keys()
 
 with (work / "server.lua").open("a") as config:
     config.write(f'rex.host({{label="owner", endpoints={{"unix://{work}/missing.sock","unix://{remote}"}}}})\n')

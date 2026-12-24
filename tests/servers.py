@@ -20,7 +20,7 @@ rex.host({{label="aslow",endpoint="unix://{work}/slow.sock"}})
 rex.host({{label="owner",endpoint="unix://{remote}"}})
 rex.host({{label="self",endpoint="unix://{local}"}})
 rex.plugin({{ name = "com.junr03.agents", module = "agents" }})
-require("agents.bindings")
+require("agents.remote")
 """)
 cli(local, "config", "reload")
 wait_for_agents(local)
@@ -62,7 +62,7 @@ with ExitStack() as clients:
             source.receive("client.key")
         source.press(first)
         receiver.accept_selection(second, target["window_id"])
-        assert source.receive("client.key")["handled"]
+        source.receive("client.key")
         receiver.check_focus(second, target["window_id"], target["block_id"])
 
 cli(remote, "window", "rename", "-s", second, "new-name")

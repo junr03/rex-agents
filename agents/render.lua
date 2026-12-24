@@ -152,6 +152,7 @@ function render.draw(b, frame)
 			"/ Filter",
 			"Esc Clear",
 			"r Refresh",
+			"See rex keymap for overrides",
 		}
 		for y = 1, math.min(height, #shortcuts) do
 			print_line(y, shortcuts[y])
@@ -162,7 +163,7 @@ function render.draw(b, frame)
 		print_line(height, cache.message, warning)
 		height = height - 1
 	end
-	if (cache.filtering or (cache.filter or "") ~= "") and height > 0 then
+	if (cache.filter or "") ~= "" and height > 0 then
 		print_line(height, filter_line(cache.filter or "", cells), heading)
 		height = height - 1
 	end
@@ -172,7 +173,7 @@ function render.draw(b, frame)
 	local lines, first, gaps = layout(cache, cells)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
-		if height >= 5 and cells >= 12 and not cache.filtering and not cache.message then
+		if height >= 5 and cells >= 12 and not cache.message then
 			footer(print_line, height, cells)
 			height = height - 1
 		end

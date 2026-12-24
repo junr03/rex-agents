@@ -9,16 +9,17 @@ that switching destinations leaves the status feed running.
 ## What runs where
 
 The [Agents block](../../agents/init.lua) registers with `rex.block_type`.
-Rex calls its key and draw handlers and exposes its [block methods](../methods.md).
+Rex dispatches keys to its [block methods](../methods.md) and calls its draw handler.
 Each pane has its own filter and selection. All panes in the plugin share
 the [live snapshots](../../agents/live.lua). Opening the first pane starts
 discovery. Closing the last stops the subscriptions.
 
-The [Enter binding](../../agents/bindings.lua) runs in the Rex configuration,
-in a separate Lua environment. It knows which client pressed Enter. It
-calls `block.method` to read the selection and passes Enter through in
-other panes. The server that owns the selected session handles the jump,
-even when the agent runs on a different machine.
+On preview.4 the [native actions](../../agents/input.lua) declare default
+keys. Rex handles per-client overrides and edits the filter with `b:input`.
+Enter in the prompt applies the query. Outside it, Enter invokes
+[`jump_selected`](../../agents/methods.lua) with the calling client’s ID.
+The block checks the app and selection, performs the jump and displays any
+error directly. The configuration no longer intercepts Enter.
 
 ## How the list stays current
 
@@ -48,15 +49,9 @@ even when the agent runs on a different machine.
 | Operation | Reuse and lifetime |
 | --- | --- |
 | Remote discovery | One active scan job per registered host label, shared across panes. Each process has a 300-second limit. The action tries the next endpoint on exit. |
-| Remote Enter | The [navigation cache](../../agents/navigate.lua) holds one current entry per endpoint, falling back to the server label. A second jump to the same session reuses its running worker. Changing sessions replaces the entry. |
-| Remote `jump` block method | Opens a dedicated connection for that call and closes it after the jump. |
+| Remote Enter or `jump` | Uses the scanner’s active endpoint. Rex ties commands started by a block method to that call, so each jump opens and closes its own worker. |
+| Explicit remote Return | The configuration can reuse a detached navigation worker for the same endpoint and session for up to 300 seconds. |
 | Local discovery or jump | Uses Rex calls directly. No CLI worker is needed. |
-
-For example, jumping from session A to B and back to A on one endpoint
-creates three navigation workers. Replacing an entry does not explicitly
-kill the previous detached process. Each [jump worker](../../agents/connection.lua)
-has a 300-second default lifetime. A subsequent request starts a new
-process if the cached worker has exited.
 
 If discovery exhausts a host’s endpoints, Agents retains the last rows
 and blocks jumps immediately. It waits two seconds before showing the
@@ -87,7 +82,7 @@ Agents checks the destination again in case the pane moved or closed.
 
 ### Return
 
-The Enter binding remembers the source pane for the invoking client.
+The block remembers the source pane for the invoking client.
 In a remote session, direct Rex calls would reach the remote server.
 The [Return action](../../agents/return.lua) instead calls
 [`rex do` locally](../../agents/home.lua) twice.

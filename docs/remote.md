@@ -2,7 +2,8 @@
 
 1. [Install Agents](install.md) on your Mac. Connect the same app to its
    local Rex server and the registered server that owns the session.
-2. Press `/`, type the machine name, select with the arrows and press Enter.
+2. Press `/`, type the machine name and press Enter to apply the filter.
+   Select with the arrows and press Enter to jump.
    Rex opens the owning session even if the agent runs on a third machine.
 3. Use [Return](return.md#return-across-servers) to go back.
 

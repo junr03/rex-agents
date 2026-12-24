@@ -106,19 +106,16 @@ local function jump(ctx, source_window_id, target)
 end
 
 return function(ctx, source_window_id, target)
-	-- A block method can yield in rex.call only outside pcall.
-	if target.block_method then
-		if not target.server then
-			return jump(ctx, source_window_id, target)
-		end
-		-- Plugin jobs belong to the block. Release this one after a single jump.
-		local remote, close = connect(target)
+	local close
+	if target.block_method and target.server and not target.unreachable then
+		local remote
+		remote, close = connect(target)
 		target.connection = { remote = remote, session_id = target.session_id, learned = {} }
-		local result, message, reason = jump(ctx, source_window_id, target)
-		close()
-		return result, message, reason
 	end
 	local ok, result, message, reason = pcall(jump, ctx, source_window_id, target)
+	if close then
+		close()
+	end
 	if not ok then
 		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
 	end

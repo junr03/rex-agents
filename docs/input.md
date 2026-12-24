@@ -10,8 +10,26 @@
 | `r` | Refresh |
 | `?` | Toggle help |
 
-While filtering, letters become search text. Use the arrows to move.
-If a filter or refresh hides the selection, choose a row before pressing Enter.
+Press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
+text there. **Enter applies the query** and closes the prompt. Escape cancels
+the edit and keeps the previous filter. Outside the prompt, Escape closes
+help or clears the filter.
+
+Use the movement keys to choose a match, then **press Enter to jump**.
+If a filter or refresh hides the selection, choose a row to enable jumping again.
+
+## Rebind a shortcut
+
+Use the [block method names](methods.md) with Rex’s creator prefix
+`com.junr03`. For example, to replace `k` with `n` in Agents, add these lines
+to your Rex config and reload it.
+
+```lua
+rex.unbind("k", "com.junr03.select_previous")
+rex.bind("n", "com.junr03.select_previous")
+```
+
+The footer and help list the defaults. Check `rex keymap` for overrides.
 
 ## Read a row
 
@@ -25,6 +43,6 @@ permits. [Customize either line](layout.md).
 
 ## Pointer support
 
-Use the keyboard on Rex 1.1.0-preview.3 and preview.4. The
+Use the keyboard on Rex Server 1.1.0-preview.4. The
 [pointer probe](development/validation.md#pointer-probe) found no click
 or wheel events in Lua callbacks. Track [#10](https://github.com/junr03/rex-agents/issues/10).

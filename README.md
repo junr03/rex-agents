@@ -1,5 +1,10 @@
 # Agents for Rex
 
+> [!IMPORTANT]
+> **Agents targets preview releases of Rex Server.** The server hosting
+> the block must run **1.1.0-preview.4** or later for native block shortcuts
+> and the filter prompt. [Check your server before installing](docs/install.md).
+
 Agents is a native [Rex](https://www.superlogical.com/rex/) block that shows
 which coding agents need your input across local and remote sessions.
 Split, resize or float it like any other Rex pane.
@@ -22,7 +27,8 @@ Start an agent that reports [Program Status (OSC 7501)](docs/compatibility.md)
 in another pane. By default, Agents watches the local server and all
 directly registered servers.
 
-Use **j/k** to move, **/** to filter, and **Enter** to jump.
+Use **j/k** to move and **Enter** to jump. To filter, press **/**, type a
+query and press **Enter** to apply it.
 Use your [Return shortcut](docs/return.md) to get back to the list.
 
 ## Privacy

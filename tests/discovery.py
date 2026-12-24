@@ -9,6 +9,9 @@ from client import Client, api, cli, flavor, local, wait_for, wait_for_agents, w
 
 def run(stack):
     copyfile("examples/init.lua", work / "server.lua")
+    with (work / "server.lua").open("a") as config:
+        config.write('rex.unbind("k", "com.junr03.select_previous")\n')
+        config.write('rex.bind("n", "com.junr03.select_previous")\n')
     cli(local, "config", "reload")
     wait_for_agents(local)
     origin = cli(local, "new", "--shell=none", "--", "cat")
@@ -21,15 +24,27 @@ def run(stack):
     wait_for(capture, "No reporting agents")
     source = Client(stack, local)
     source.attach(origin)
+    spec = json.loads(cli(local, "block", "inspect", "-s", origin, agents, "--json"))
+    assert spec["block"]["creator_name"] == "com.junr03"
+    defaults = {binding["key"]: binding["action"] for binding in spec["api"]["keys"]}
+    assert defaults == {
+        "j": "select_next", "down": "select_next", "k": "select_previous", "up": "select_previous",
+        "g": "select_first", "G": "select_last", "/": "filter", "?": "toggle_help",
+        "esc": "dismiss", "enter": "jump_selected", "r": "refresh",
+    }, defaults
+    source.send("client.keymap", server_actions="configured")
+    bindings = source.receive("client.keymap")["bindings"]
+    assert any(b.get("block_type") == "com.junr03" and b["keys"] == ["n"] for b in bindings)
+    assert not any(b["keys"] == ["enter"] and not b.get("block_type") for b in bindings)
     source.press(origin)
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
 
     def report(*records):
         sequence = "".join(r"\033]7501;" + record + r"\007" for record in records)
         return ["--shell=none", "--", "bash", "-c", f"printf '{sequence}'; exec cat"]
 
     owner = cli(local, "new", "界work", *report(
-        "state=working:app=codex:title=QnVpbGQ=", "state=blocked:id=worker"))
+        "state=working:app=codex:title=Rml4IHdpZGdldA==", "state=blocked:id=worker"))
     other = cli(local, "split", "-s", owner, *report("state=idle:app=codex"))
     cli(local, "split", "-s", origin, *report("state=working:app=cargo"))
     cli(local, "split", "-s", origin, *report("state=working"))
@@ -82,23 +97,37 @@ def run(stack):
 
     key("key_g", "G", "shift")
     assert method("get_selection")["row"]["block_id"] == other
+    key("key_k", "k")
+    assert method("get_selection")["row"]["block_id"] == other
+    key("key_n", "n")
+    assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("slash", "?", "shift")
     wait_for(lambda: "Close help" in capture(), True)
     source.press(origin)
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
     key("slash", "?", "shift")
     key("slash", "/")
-    for letter in "jrkg":
+    for letter in "jrkgn":
         key("key_" + letter, letter)
-    wait_for(lambda: "No matches" in capture() and "/jrkg" in capture(), True)
+    wait_for(lambda: "jrkgn" in capture(), True)
+    assert "No matches" not in capture()
+    key("enter", "\r")
+    wait_for(lambda: "No matches" in capture() and "/jrkgn" in capture(), True)
     key("escape", "\x1b")
     assert not method("get_selection").get("row")
     key("arrow_down")
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("slash", "/")
-    for letter in "build":
+    for letter in "widget":
         key("key_" + letter, letter)
-    wait_for(lambda: "/build" in capture(), True)
+    key("enter", "\r")
+    wait_for(lambda: "/widget" in capture(), True)
+    assert len(method("list_agents")["rows"]) == 1
+    key("slash", "/")
+    key("key_n", "n")
+    wait_for(lambda: "Filter  n" in capture(), True)
+    key("escape", "\x1b")
+    wait_for(lambda: "/widget" in capture() and "Filter  n" not in capture(), True)
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("escape", "\x1b")
     source.press(origin, "j")
@@ -108,7 +137,7 @@ def run(stack):
     cli(local, "focus", "-s", owner, rows[0]["block_id"])
     source.press(origin)
     source.accept_selection(owner, target["window_id"])
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
     source.attach(owner)
     source.check_focus(owner, target["window_id"], target["block_id"])
     cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":2}')
@@ -116,11 +145,11 @@ def run(stack):
     request = source.receive("client_perform_requested")
     source.send("client.reply", call_id=request["call_id"],
                 error=dict(code="refused", message="Remote Control disabled"))
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
     wait_for(lambda: "Remote Control" in capture() and "Enter" not in capture(), True)
     assert capture().startswith(line)
     source.press(origin)
-    assert source.receive("client.key")["handled"]  # Dismiss first, no implicit retry.
+    source.receive("client.key")  # Dismiss first, no implicit retry.
     source.send("client.key", session_id=origin, key=dict(
         key="escape", action="press", text="\x1b", mods="", consumed_mods="",
         unshifted_codepoint=27, composing=False,
@@ -129,12 +158,12 @@ def run(stack):
     wait_for(lambda: "Remote Control" in capture(), False)
     cli(local, "block", "close", "-s", owner, target["block_id"])
     source.press(origin)
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
     wait_for(lambda: "Pane closed" in capture(), True)
     assert not method("get_selection").get("row")
     assert len(method("list_agents")["rows"]) == 1
     source.press(origin)
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
 
     # Enter remembered this pane even if another instance appeared later.
     cli(local, "block", "new", "-s", owner, flavor)
@@ -150,7 +179,7 @@ def run(stack):
     assert "Pane closed" in capture()
     assert not method("get_selection").get("row")
     source.press(origin)
-    assert source.receive("client.key")["handled"]
+    source.receive("client.key")
     source.check_focus(origin, tab, agents)
     source.press(origin, "j")
     source.receive("client.key")

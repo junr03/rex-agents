@@ -50,7 +50,7 @@ local function start(target)
 	}, {
 		stdin = true,
 		detach = not target.block_method,
-		-- Rex stops non-detached children when Enter returns. Bound the
+		-- Rex stops non-detached children when a block method returns. Bound the
 		-- lifetime of detached connections even if the config is replaced.
 		timeout = target.connection_lifetime_seconds or 300,
 		stderr = false,
