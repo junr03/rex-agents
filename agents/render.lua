@@ -87,12 +87,13 @@ local function layout(cache, cells)
 		if selected then
 			first = #lines + 1
 		end
+		local dot = not selected and cells >= 6
 		table.insert(lines, {
-			text = pane_path(row, cells),
+			text = pane_path(row, dot and cells - 2 or cells),
 			style = selected and selection,
 			selected = selected,
 			group = group,
-			label = clean(row.label),
+			dot = dot,
 		})
 	end
 	local unavailable = {}
@@ -210,15 +211,10 @@ function render.draw(b, frame)
 			y = y + 1
 		end
 		local text = line.selected and pad(line.text, cells) or line.text
-		-- Keep the pane name prominent when several rows share a path.
-		local label = line.label
-		if not line.selected and label and label ~= "" and text:sub(-#label) == label then
-			local prefix = text:sub(1, #text - #label)
-			print_line(y, prefix, muted)
-			print_line(y, label, nil, width(prefix) + 1)
-		else
-			print_line(y, text, line.style)
+		if line.dot then
+			print_line(y, "· ", muted)
 		end
+		print_line(y, text, line.style, line.dot and 3 or 1)
 		if line.count then
 			print_line(y, "  " .. line.count, muted, width(text) + 1)
 		end

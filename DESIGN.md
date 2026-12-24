@@ -50,7 +50,8 @@ a directory, process or task.
 Show each pane on one line as `session / tab / pane` using Rex labels.
 Omit empty components. Shorten long paths from the left so the pane
 name stays visible. Reverse the selected line across the full width.
-Keep panes on consecutive lines and dim the path before each pane name.
+Keep panes on consecutive lines. Prefix unselected paths with a dim
+dot and a space when the view is at least six columns wide.
 Leave a blank line between status groups when the whole list fits.
 Use the terminal palette for status headings and pair each color with
 a symbol and text.

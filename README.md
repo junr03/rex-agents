@@ -8,15 +8,14 @@ with j or k and press Enter to focus the existing terminal pane.
 portal / api / review
 
 ● Working  2
-store / tests / checkout
-store / tests / search
+· store / tests / checkout
+· store / tests / search
 ```
 
 Each row shows the Rex session, tab and pane names. Rename a pane to
 distinguish agents in the same tab. Narrow views shorten the path from
-the left to keep the pane name visible. Agents dims the session and tab
-so the pane name stands out. A blank line separates status groups when
-space permits.
+the left to keep the pane name visible. A dim dot marks each unselected
+row. A blank line separates status groups when space permits.
 
 See [keyboard controls and filtering](docs/input.md), [Return](docs/return.md)
 and [block methods](docs/methods.md). Use the keyboard on Rex Server

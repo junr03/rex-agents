@@ -44,9 +44,11 @@ local function check()
 	cache.rows = { row, last }
 	cache.selected = last
 	local spaced = draw(80, 4)
-	assert(spaced[2] == "Café / Code / 界review")
+	assert(spaced[2] == "· Café / Code / 界review")
 	assert(spaced[4] == "")
 	assert(spaced[3]:match("^store / api / tests +$"))
+	assert(draw(11, 3)[2] == "· …界review")
+	assert(draw(5, 3)[2] == "…view")
 	local compact = draw(80, 3)
 	assert(compact[2] == spaced[2] and compact[3] == spaced[3])
 	last.group = "Idle"

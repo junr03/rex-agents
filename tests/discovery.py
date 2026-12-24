@@ -56,11 +56,11 @@ def run(stack):
     wait_for(lambda: "○ Idle" in capture(), True)
     screen = [line.rstrip() for line in capture().splitlines()]
     assert screen[0] == "Agents · 2 panes"
-    assert screen[2:7] == ["◆ Awaiting input  1", line, "", "○ Idle  1", line], screen
+    assert screen[2:7] == ["◆ Awaiting input  1", line, "", "○ Idle  1", "· " + line], screen
     vt = cli(local, "capture", "-s", origin, "-b", agents, "--format=vt", "--trim")
     assert "\x1b[38;5;3m◆ Awaiting input" in vt
     assert "\x1b[7m" + line in vt
-    assert "\x1b[2m界work / " + parent["tab"] + " / " in vt
+    assert "\x1b[2m· \x1b[0m" + line in vt
     for width in (17, 18):
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
             json.dumps(dict(columns=width, rows=3)))
