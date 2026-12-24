@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- Throwaway prototype. Which Agents layout makes the right jump easiest to identify?
+     Open this file locally and switch with ?variant=A, B or C. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agents for Rex · Layout study</title>
+<style>
+*{box-sizing:border-box}
+body{background:#e7e8e8;color:#242835;margin:0;font:15px system-ui}
+header,main{width:min(900px,96vw);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:3vh 0 2vh}
+main{padding-bottom:95px}
+article{margin:auto;background:var(--base);color:var(--text);font:clamp(7px,1.74vw,16px)/1.4 "SFMono-Regular",Consolas,"DejaVu Sans Mono",monospace;
+ width:100%;height:34em;padding:1em 2ch;display:flex;flex-direction:column;white-space:pre;box-shadow:0 14px 32px #16203022}
+.A{--base:#10171f;--text:#e2edf5;--dim:#99abba;--ink:#75e1d3;--wash:#1b3941;--line:#31414e}
+.B{--base:#181725;--text:#eeeafa;--dim:#afaac6;--ink:#c2acff;--wash:#373052;--line:#47425e}
+.C{--base:#161b19;--text:#eef1e7;--dim:#a8b6ae;--ink:#b6e59c;--wash:#2c4033;--line:#3c5045}
+b,strong{color:var(--ink)}
+em,small,aside{color:var(--dim);font:inherit}
+.top,footer,.row,.group,.field{display:flex;align-items:center}
+.top,footer{gap:2ch;min-height:2.1em}
+.top{border-bottom:1px solid var(--line);padding-bottom:.5em}
+footer{border-top:1px solid var(--line);padding-top:.5em;color:var(--dim);margin-top:auto}
+.push{margin-left:auto}
+.tag{background:var(--ink);color:var(--base);padding:0 1ch}
+.group{margin:.65em 0 .2em;gap:1ch;color:var(--status);font-weight:bold}
+.group:after{content:"";flex:1;border-bottom:1px solid var(--line)}
+.group small{font-weight:400}
+.row{min-height:1.65em}
+.row>span,.row>em,.field>span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cursor{width:3ch;text-align:center;flex:none}
+.active{background:var(--wash);color:white}
+.active .cursor{background:var(--ink);color:var(--base)}
+.title{flex:1;padding-right:1ch}
+.agent{width:10ch}.host{width:12ch}.path{width:23ch}
+.split{display:grid;grid-template-columns:51% 49%;flex:1}
+aside{border-left:1px solid var(--line);padding:1.2em 0 0 3ch}
+aside h3{color:var(--text);font:inherit;font-weight:bold;white-space:normal;margin:.45em 0 1em}
+.field{margin:.45em 0}.field span{color:var(--text);margin-left:auto}
+.B section{padding-right:2ch}
+.B .row{min-height:1.9em}
+.B .group:after,.C .group:after{display:none}
+.C .row{min-height:2.8em}
+.C .group{margin:.43em 0 .1em}
+.C .cursor{align-self:stretch;display:grid;place-items:center}
+.C .title{padding-left:1ch}
+.C em{display:block;overflow:hidden;text-overflow:ellipsis}
+.narrow{max-width:48ch;font-size:clamp(10px,3.24vw,16px)}
+.narrow .wide{display:none}
+.narrow .split{display:block}
+.narrow aside{padding:.4em 0;border:0;border-top:1px solid var(--line);margin-top:.6em}
+.B.narrow section{padding:0}
+.narrow .host{width:9ch}
+.C.narrow .row>small{font-size:0}
+.C.narrow .row>small:not(:empty)::after{content:attr(data-count);font-size:1rem}
+nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#202332;color:white;border-radius:40px;padding:6px;display:flex;align-items:center;box-shadow:0 4px 12px #1113}
+button{border:none;border-radius:25px;padding:9px 14px;font:inherit;cursor:pointer}
+nav button{background:#373c50;color:white}
+output{width:190px;text-align:center}
+p{line-height:1.55}
+.capture header,.capture nav,.capture p{display:none}
+.capture main,.capture article{width:100vw;height:100vh;padding-bottom:0}
+.capture article{padding-bottom:1em}
+</style>
+<header><strong style="color:inherit">Agents for Rex · Prototype</strong><button id="size"></button></header>
+<main><article></article><p></p></main>
+<nav aria-label="Layout"><button aria-label="Previous">←</button><output></output><button aria-label="Next">→</button></nav>
+<script>
+const rows = [
+  ['Awaiting input','Approve schema migration','Codex','atlas','store','database',0],
+  ['Awaiting input','Review auth changes','Claude','laptop','portal','api',2],
+  ['Working','Trace reconnect timeout','Codex','atlas','rex','network',3],
+  ['Working','Index search fixtures','Claude','forge','portal','search',0],
+  ['Working','Split renderer tests','Codex','laptop','rex','tests',0],
+  ['Idle','Update release notes','Claude','forge','store','docs',0]
+]
+const states = {
+  'Awaiting input':['◆','#ffca78'],
+  Working:['●','#7ec6ff'],
+  Idle:['○','var(--dim)']
+}
+const layouts = {
+  A:['Ledger','Scan across hosts and tabs. In a narrow split, the selected destination moves below the list.',ledger],
+  B:['Inspector','Move through titles with j/k. The inspector keeps the selected destination and child count together.',inspector],
+  C:['Stack','Read the destination directly below each title. Every agent takes two lines, even in a narrow split.',stack]
+}
+const query = new URLSearchParams(location.search)
+let variant = Object.hasOwn(layouts,query.get('variant')) ? query.get('variant') : 'A'
+let narrow = query.get('width') === '48', selected = 1
+if(query.has('capture')) document.body.className='capture'
+const $ = selector=>document.querySelector(selector)
+const count = state=>rows.filter(row=>row[0]===state).length
+function list(content){
+  return rows.map(([state,...fields],i)=>{
+    const [symbol,color] = states[state]
+    const heading = rows[i-1]?.[0]===state ? '' :
+      `<div class="group" style="--status:${color}">${symbol} ${state} <small>${count(state)}</small></div>`
+    const on = selected===i
+    return heading+`<div class="row ${on?'active':''}"><b class="cursor">${on?'›':' '}</b>${content(...fields)}</div>`
+  }).join('')
+}
+const children = n=>n ? ` · ${n} children` : ''
+function ledger(){
+  const [, ,agent,host,session,tab,n] = rows[selected]
+  return `<div class="top"><b class="tag"> AGENTS </b><small>Rex</small><em class="push">${selected+1} / ${rows.length}</em></div>
+    <div class="row"><span class="cursor"></span><em class="title">CONVERSATION</em><em class="agent wide">AGENT</em><em class="host">HOST</em><em class="path wide">SESSION / TAB</em></div>`+
+    list((title,a,h,s,t,c)=>`<span class="title">${title}<small class="wide">${children(c)}</small></span><b class="agent wide">${a}</b><em class="host">${h}</em><span class="path wide">${s} <small>/</small> ${t}</span>`)+
+    (narrow?`<aside><b>${agent}</b> · ${session} / ${tab}${children(n)}</aside>`:'')
+}
+function inspector(){
+  const [state,title,agent,host,session,tab,n] = rows[selected]
+  const fields = [['Agent',agent],['Host',host],['Session',session],['Tab',tab],['Children',n]]
+  return `<div class="top"><b>▥ Agents</b><small>/ Rex</small><span class="push">${rows.length} panes</span></div><div class="split"><section>${list(title=>`<span class="title">${title}</span>`)}</section><aside>${narrow?
+    `<b>${agent}</b> on ${host}${children(n)}<br>${session} / ${tab}`:
+    `<b>SELECTION  0${selected+1}</b><h3>${title}</h3><span style="color:${states[state][1]}">${states[state][0]} ${state}</span><br><br>${fields.map(([key,value])=>`<div class="field">${key}<span>${value}</span></div>`).join('')}<br><b>Enter</b> Jump to ${tab}`}</aside></div>`
+}
+function stack(){
+  return `<div class="top"><b>Agents</b><small>· ${rows.length} panes</small><em class="push">Rex</em></div>`+
+    list((title,a,h,s,t,n)=>`<span class="title">${title}<em><b>${a}</b> @ ${h}  ·  ${s} / ${t}</em></span><small data-count="+${n}">${n?'+'+n+' child'+(n===1?'':'ren'):''}</small>`)
+}
+function draw(){
+  const [name,note,render] = layouts[variant]
+  $('article').className=variant+(narrow?' narrow':'')
+  $('article').innerHTML=render()+`<footer><span><b>j/k</b> Move</span><span><b>/</b> Filter</span><span class="wide"><b>r</b> Refresh</span><span class="wide"><b>?</b> Help</span><span class="push"><b>Enter</b> Jump</span></footer>`
+  $('output').textContent=variant+'  ·  '+name
+  $('p').textContent=note+'  Only selection and layout controls work in this study.'
+  $('#size').textContent=narrow?'Show wide':'Show narrow'
+}
+function change(step){
+  variant='ABC'[('ABC'.indexOf(variant)+step+3)%3]
+  query.set('variant',variant)
+  query.set('width',narrow?'48':'wide')
+  history.replaceState(null,'','?'+query)
+  draw()
+}
+$('nav button').onclick=()=>change(-1)
+$('nav button:last-child').onclick=()=>change(1)
+$('#size').onclick=()=>{narrow=!narrow;change(0)}
+document.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight') change(e.key==='ArrowLeft'?-1:1)
+  const step={j:1,k:-1,ArrowDown:1,ArrowUp:-1}[e.key]
+  if(step){e.preventDefault();selected=Math.max(0,Math.min(rows.length-1,selected+step));draw()}
+}
+draw()
+</script>
+</html>
