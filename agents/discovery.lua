@@ -20,7 +20,7 @@ local function names(list)
 end
 
 function discovery.configure(settings)
-	check_keys(settings, { agents = "table", hosts = "table", rex_executable = "string" })
+	check_keys(settings, { agents = "table", hosts = "table", layout = "table", rex_executable = "string" })
 	if settings.rex_executable then
 		assert(settings.rex_executable:sub(1, 1) == "/", "Expected an absolute Rex executable path")
 	end

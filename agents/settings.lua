@@ -1,2 +1,2 @@
--- Override in the installed copy. See "Configure discovery" in README.md.
+-- See "Customize thread layouts" and "Configure discovery" in README.md.
 return {}

@@ -1,5 +1,5 @@
 local render = {}
-local state = require("agents.state")
+local format = require("agents.layout")(require("agents.settings").layout)
 local width, truncate = rex.text.width, rex.text.truncate
 local heading = rex.tui.style({ bold = true })
 local muted = rex.tui.style({ dim = true })
@@ -20,64 +20,8 @@ local function clean(value)
 	return ((value or ""):gsub("%c", " "))
 end
 
-local function join(left, separator, right)
-	if left == "" or right == "" then
-		return left .. right
-	end
-	return left .. separator .. right
-end
-
-local function identity(row, cells)
-	local agent, host = clean(row.agent or row.application), clean(row.host)
-	local separator = cells < 10 and "@" or " @ "
-	local room = cells - #separator
-	if room >= 2 and agent ~= "" and host ~= "" then
-		local budget = math.max(math.floor(room / 2), room - width(host))
-		agent = truncate(agent, budget)
-		host = truncate(host, room - width(agent))
-	end
-	return join(agent, separator, host)
-end
-
 local function pad(text, cells)
 	return text .. string.rep(" ", math.max(0, cells - width(text)))
-end
-
-local function pane_path(row, cells)
-	local path = join(clean(row.session), " / ", clean(row.tab))
-	path = join(path, " / ", clean(row.label))
-	if width(path) > cells and cells > 1 then
-		return "…" .. rex.text.truncate_left(path, cells - 1)
-	end
-	return path
-end
-
-local function title(row, cells)
-	local count = row.children or 0
-	if count > 0 then
-		local suffix = "+" .. count
-		if cells >= 48 then
-			suffix = suffix .. (count == 1 and " child" or " children")
-		end
-		local room = cells - width(suffix)
-		if room >= 9 then
-			return pad(pane_path(row, room - 1), room) .. suffix
-		end
-	end
-	return pane_path(row, cells)
-end
-
-local function detail(row, cells, now)
-	local who = identity(row, cells)
-	local age = state.age(row.updated_at, now)
-	if width(join(who, " · ", age)) > cells then
-		age = ""
-	end
-	local dir = clean(row.cwd):match("([^/]+)/?$") or ""
-	if width(join(join(who, " · ", dir), " · ", age)) > cells then
-		dir = ""
-	end
-	return join(join(who, " · ", dir), " · ", age)
 end
 
 -- Keep the editing end visible without changing the query used for matching.
@@ -130,21 +74,23 @@ local function layout(cache, cells)
 		if selected then
 			first = #lines + 1
 		end
-		local dot = not selected and cells >= 6
+		local dot = format.dots and not selected and cells >= 6
 		table.insert(lines, {
-			text = title(row, dot and cells - 2 or cells),
+			text = format.first(row, dot and cells - 2 or cells, now),
 			style = selected and selection,
 			selected = selected,
 			group = group,
 			dot = dot,
 		})
-		local indent = dot and "  " or ""
-		table.insert(lines, {
-			text = indent .. detail(row, cells - #indent, now),
-			style = selected and selected_detail or muted,
-			selected = selected,
-			detail = true,
-		})
+		if format.second then
+			local indent = dot and "  " or ""
+			table.insert(lines, {
+				text = indent .. format.second(row, cells - #indent, now),
+				style = selected and selected_detail or muted,
+				selected = selected,
+				detail = true,
+			})
+		end
 	end
 	local unavailable = {}
 	for server, offline in pairs(cache.unreachable or {}) do
@@ -245,11 +191,12 @@ function render.draw(b, frame)
 	-- Leave space between groups only if every row still fits.
 	local available = height - start + 1
 	local spaced = #lines + gaps <= available
-	local top = math.max(1, first + math.min(2, available) - available)
+	local stride = format.second and 2 or 1
+	local top = math.max(1, first + math.min(stride, available) - available)
 	-- Repeat the status when scrolling into the middle of a group.
-	if top > 1 and available >= 3 and not lines[top].count then
+	if top > 1 and available > stride and not lines[top].count then
 		-- Skip a partial stack or free a line for the heading.
-		top = top + (lines[top].detail and 1 or 2)
+		top = top + (lines[top].detail and 1 or stride)
 		if lines[top].group then
 			top = top - 1
 			lines[top] = lines[top + 1].group

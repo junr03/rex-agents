@@ -8,6 +8,10 @@ from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents
 (work / "agents/settings.lua").chmod(0o600)  # The Nix store copy is read-only.
 (work / "agents/settings.lua").write_text("""
 return {
+    layout = {
+        first = { "agent", { field = "host", separator = " @ " }, right = { "children" } },
+        second = false, dots = false,
+    },
     agents = { include = { private = "Custom", codex = "Codex" }, exclude = { "codex" } },
     hosts = { include = { "local", "owner", "skip" }, exclude = { "skip" } },
 }
@@ -36,6 +40,17 @@ require("agents.return").setup({{routes={{skip={{client_pairs={{}}}}}}}})
         return sorted((r["host"], r["agent"], r["state"]) for r in json.loads(result)["rows"])
 
     wait_for(rows, [("local", "Custom", "blocked"), ("owner", "Custom", "blocked")])
+    cli(local, "block", "call", "-s", sessions[0], "-b", agents, "resize", '{"columns":52,"rows":3}')
+
+    def screen():
+        return cli(local, "capture", "-s", sessions[0], "-b", agents, "--trim").splitlines()
+
+    wait_for(lambda: len(screen()), 3)
+    lines = screen()
+    assert lines[0] == "◆ Awaiting input  2", lines
+    assert sorted(" ".join(line.split()) for line in lines[1:]) == [
+        "Custom @ local +1 child", "Custom @ owner +1 child",
+    ], lines
     source = Client(stack, local)
     source.attach(sessions[0])
     source.send("client.action", session_id=sessions[0], action="agents_snapshot",
