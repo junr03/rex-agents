@@ -1,5 +1,6 @@
 local notice = require("agents.notice")
 local discovery = require("agents.discovery")
+discovery.configure(require("agents.settings"))
 local state = require("agents.state")
 
 local function refresh(b)

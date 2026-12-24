@@ -40,3 +40,27 @@ local combined = discovery.combine(
 	}
 )
 assert(#combined == 2 and not combined[1].server and combined[2].server == "copy")
+
+local function reported(app)
+	return { records = { { state = "working", app = app } } }
+end
+
+local reports = {
+	{
+		blocks = { reported("codex"), reported("pi"), reported("crush"), reported("opencode"), reported("private") },
+	},
+}
+local defaults = discovery.rows(reports, {})
+assert(#defaults == 4)
+assert(defaults[2].agent == "Pi" and defaults[3].agent == "Crush" and defaults[4].agent == "OpenCode")
+
+discovery.configure({
+	agents = { include = { private = "Custom", codex = "Override" }, exclude = { "codex" } },
+	hosts = { include = { "studio", "local" }, exclude = { "local" } },
+})
+assert(#discovery.snapshot() == 0)
+assert(not discovery.enabled("unknown") and discovery.enabled("studio"))
+local selected = discovery.rows(reports, {}, "studio")
+assert(#selected == 1 and selected[1].agent == "Custom")
+assert(not pcall(discovery.configure, { hosts = { exclude = { studio = true } } }))
+assert(not pcall(discovery.configure, { hosts = { excldue = { "studio" } } }))
