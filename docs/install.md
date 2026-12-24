@@ -1,0 +1,72 @@
+# Install Agents
+
+Use the Mac app and [Rex Server 1.1.0-preview.3](development/validation.md).
+Rex supplies Lua. Remote access needs the Rex CLI on the server’s PATH or
+[an absolute path](remote.md#troubleshooting).
+
+## Copy the module
+
+On the hosting server, [download or clone the repository](https://github.com/junr03/rex-agents).
+From its root, run the installer.
+
+```sh
+sh install.sh
+```
+
+It copies the Lua module beside your Rex config and prints the next steps.
+It leaves the config untouched, never reloads Rex and stops if `agents/`
+already exists. See [Upgrade or remove](#upgrade-or-remove) for existing installs.
+
+The installer uses `REX_CONFIG` or `$XDG_CONFIG_HOME/rex/init.lua`
+(default `~/.config/rex/init.lua`). For a custom path, run
+`sh install.sh /path/to/init.lua`.
+
+<details>
+<summary>Install from the Nix flake</summary>
+
+```sh
+dist="$(nix build .#default --no-link --print-out-paths)/share/rex-agents"
+sh "$dist/install.sh"
+```
+
+</details>
+
+## Register the block
+
+Back up the config file printed by the installer. Append these lines,
+creating the file if needed. Check for an
+existing Enter binding first. Agents passes Enter through in other panes.
+
+```lua
+rex.plugin({ name = "com.junr03.agents", module = "agents" })
+require("agents.bindings")
+require("agents.return").setup({ shortcut = "cmd+shift+a" })
+```
+
+Choose an unused shortcut. The [action-only example](../examples/init.lua)
+uses `setup()`, but some Mac palettes omit remote actions.
+[Discovery](discovery.md) includes all directly registered hosts by default.
+
+## Open a pane
+
+1. Run `rex config check /path/to/init.lua` with the printed path. Fix diagnostics and verify the path ends in your new `agents/init.lua`.
+2. Run `rex config reload`. Repeat `rex block types` until `com.junr03.agents` appears. A brief `plugin_restarting` is normal.
+3. In the desired Rex session, open a split.
+
+```sh
+rex block new com.junr03.agents
+```
+
+Start a [reporting agent](compatibility.md) in another pane. Select its row,
+press Enter, then use your [Return shortcut](return.md).
+
+## Upgrade or remove
+
+Close Agents panes and privately back up `agents/` and your Rex config.
+
+- **Upgrade** — Move the old module aside, rerun the installer and restore
+  `settings.lua` and `routes.lua`. Compare with the example, avoid duplicate
+  bindings and repeat [Open a pane](#open-a-pane).
+- **Remove** — Delete only the Agents registration, bindings and setup calls.
+  Keep shared hosts. Check and reload, then move the module aside once
+  `rex block types` no longer lists it.

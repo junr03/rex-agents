@@ -37,6 +37,7 @@
             mkdir -p "$root/agents" "$root/examples"
             cp ${./agents}/*.lua "$root/agents/"
             cp ${./examples/init.lua} "$root/examples/init.lua"
+            cp ${./install.sh} "$root/install.sh"
             cp ${./LICENSE} "$root/LICENSE"
           '';
         }
@@ -73,7 +74,7 @@
                 nixfmt --check flake.nix
                 stylua --check examples agents
                 luacheck examples agents --globals rex
-                shellcheck tests/*.sh
+                shellcheck install.sh tests/*.sh
                 bash tests/registration.sh
                 REX_AGENTS_DIST=${self.packages.${system}.default}/share/rex-agents bash tests/jump.sh install
                 lua tests/discovery.lua

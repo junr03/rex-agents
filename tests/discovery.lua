@@ -47,12 +47,20 @@ end
 
 local reports = {
 	{
-		blocks = { reported("codex"), reported("pi"), reported("crush"), reported("opencode"), reported("private") },
+		blocks = {
+			reported("codex"),
+			reported("pi"),
+			reported("crush"),
+			reported("opencode"),
+			reported("claude-code"),
+			reported("private"),
+		},
 	},
 }
 local defaults = discovery.rows(reports, {})
-assert(#defaults == 4)
+assert(#defaults == 5)
 assert(defaults[2].agent == "Pi" and defaults[3].agent == "Crush" and defaults[4].agent == "OpenCode")
+assert(defaults[5].agent == "Claude Code" and defaults[5].application == "claude-code")
 
 discovery.configure({
 	agents = { include = { private = "Custom", codex = "Override" }, exclude = { "codex" } },

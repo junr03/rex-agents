@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="jump-title jump-desc">
+<title id="jump-title">Jump to a remote pane and return</title>
+<desc id="jump-desc">Enter matches the app and focuses a remote pane, while Return uses the local CLI to find and focus the original Agents pane.</desc>
+<defs>
+<marker id="jump-call" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#a4b2c6"/></marker>
+<marker id="jump-focus" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#82e6b1"/></marker>
+<marker id="jump-queue" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#82e6b1"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="600" rx="0" fill="#101722" stroke="none"/>
+<text x="32" y="46" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="600" fill="#e7edf7">Jump to a remote pane and return</text>
+<line x1="116" y1="132" x2="116" y2="576" stroke="#536783" stroke-dasharray="4 4"/>
+<rect x="24" y="76" width="184" height="56" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="116" y="111" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#e7edf7">Rex app</text>
+<line x1="352" y1="132" x2="352" y2="576" stroke="#536783" stroke-dasharray="4 4"/>
+<rect x="260" y="76" width="184" height="56" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="352" y="111" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#e7edf7">Agents actions</text>
+<line x1="588" y1="132" x2="588" y2="576" stroke="#536783" stroke-dasharray="4 4"/>
+<rect x="496" y="76" width="184" height="56" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="588" y="111" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#e7edf7">Local Rex</text>
+<line x1="832" y1="132" x2="832" y2="576" stroke="#536783" stroke-dasharray="4 4"/>
+<rect x="740" y="76" width="184" height="56" rx="8" fill="#1c293b" stroke="#536783"/>
+<text x="832" y="111" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#e7edf7">Remote Rex</text>
+<rect x="348" y="160" width="8" height="228" rx="0" fill="#536783" stroke="none"/>
+<rect x="348" y="420" width="8" height="144" rx="0" fill="#536783" stroke="none"/>
+<line x1="116" y1="168" x2="348" y2="168" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="210" y="142" width="47" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="234" y="157" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">Enter</text>
+<line x1="356" y1="204" x2="588" y2="204" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="361" y="178" width="217" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="470" y="193" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">block.method · get_selection</text>
+<line x1="356" y1="240" x2="588" y2="240" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="424" y="214" width="91" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="470" y="229" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">client.list</text>
+<line x1="356" y1="276" x2="832" y2="276" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="476" y="250" width="232" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="592" y="265" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">rex -S HOST do  /  client.list</text>
+<line x1="356" y1="312" x2="832" y2="312" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="424" y="286" width="336" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="592" y="301" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">session.describe_block → session.focus_block</text>
+<line x1="356" y1="348" x2="832" y2="348" stroke="#82e6b1" stroke-width="1.6" marker-end="url(#jump-focus)"/>
+<rect x="472" y="322" width="239" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="592" y="337" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#82e6b1">client.perform · session.select</text>
+<line x1="356" y1="384" x2="832" y2="384" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="483" y="358" width="217" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="592" y="373" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">session.list_blocks · verify</text>
+<line x1="116" y1="432" x2="348" y2="432" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="174" y="406" width="121" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="234" y="421" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">Return shortcut</text>
+<line x1="356" y1="468" x2="588" y2="468" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="391" y="442" width="158" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="470" y="457" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">rex do · find Agents</text>
+<line x1="356" y1="512" x2="588" y2="512" stroke="#a4b2c6" stroke-width="1.6" marker-end="url(#jump-call)"/>
+<rect x="395" y="486" width="151" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="470" y="501" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#e7edf7">rex do · focus pane</text>
+<line x1="348" y1="556" x2="116" y2="556" stroke="#82e6b1" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#jump-queue)"/>
+<rect x="170" y="530" width="128" height="19" rx="0" fill="#101722" stroke="none"/>
+<text x="234" y="545" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#82e6b1">rex.client.queue</text>
+</svg>

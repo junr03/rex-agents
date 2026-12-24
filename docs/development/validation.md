@@ -48,7 +48,15 @@ keyboard or run the Linux checks.
 | One-row routing harness | Exercised all six routes, minimized layers, disconnected clients, refusal, detached panes and close races using the shared navigation code. |
 
 For a source-only install check, run `nix develop -c bash tests/jump.sh install`.
-The flake runs the same check against the Nix output. Run
-`nix develop -c bash tests/jump.sh pointer` separately for the
-[pointer probe](input.md#pointer-support). Wheel and click delivery
-remain unresolved on preview.3 and preview.4.
+The flake runs the same check against the Nix output.
+
+## Pointer probe
+
+Run `nix develop -c bash tests/jump.sh pointer` in disposable sessions.
+The same client sends two click pairs and a wheel event to a mouse-enabled
+terminal and a Lua block. The probe checks the terminal’s SGR sequences
+and prints Lua events. Only the final `j` reached Lua on preview.3 and
+preview.4. The preview.4 `rex.tui` viewer could scroll programmatically.
+
+A double-click jump needs the invoking client’s identity and two clicks
+on the same pane, even if rows wrap or reorder between clicks.

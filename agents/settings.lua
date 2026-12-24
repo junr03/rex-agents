@@ -1,2 +1,2 @@
--- See "Customize thread layouts" and "Configure discovery" in README.md.
+-- See docs/layout.md and docs/discovery.md.
 return {}

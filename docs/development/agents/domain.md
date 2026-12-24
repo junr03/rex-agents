@@ -1,7 +1,7 @@
 # Domain documentation
 
 Agents for Rex has one bounded context. Before exploring the codebase,
-read the [glossary](../../GLOSSARY.md) and the [architecture decisions](../adr/)
+read the [glossary](../GLOSSARY.md) and the [architecture decisions](../adr/)
 relevant to the work. If a document is absent, continue without creating
 a placeholder.
 

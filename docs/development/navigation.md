@@ -86,7 +86,7 @@ rex -S "$TEST_SERVER" block new -s "$SESSION_ID" com.junr03.agents
 
 ### Other destinations
 
-Edit the copied `agents/target.lua` using the [target example](../examples/target.lua).
+Edit the copied `agents/target.lua` using the [target example](../../examples/target.lua).
 Get full IDs with `rex -S HOST session ls --short=false` and
 `rex -S HOST block ls -s SESSION --short=false` on the server owning
 the session, even when the terminal runs elsewhere. Repeat the config
@@ -99,7 +99,7 @@ pairing for local jumps.
 
 ### Pair the Mac
 
-Use `client_pairs` in your local [target file](../examples/target.lua)
+Use `client_pairs` in your local [target file](../../examples/target.lua)
 so a new connection works even before the first jump or after a reload.
 Run this on each server, replacing `HOST` with its label or endpoint.
 

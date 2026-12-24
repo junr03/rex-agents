@@ -31,7 +31,7 @@ The location of the command center has no bearing on the destination.
   registered with its Rex installation. Reuse Rex's host list and access.
 - Require a program status record with a recognized application identity,
   including identities Rex supplies through inheritance. Exclude silent
-  agents. See [agent compatibility](README.md#agent-compatibility).
+  agents. See [agent compatibility](../compatibility.md).
 - Show one selectable row per terminal block. Summarize child activities
   under their parent. A blocked child puts the row in Awaiting input.
 - Show the machine executing the agent after `@`. The server
@@ -125,7 +125,7 @@ and the [server's close and undo rules](https://www.superlogical.com/rex/docs/re
 
 ## Architecture
 
-Build a [Lua block first](docs/adr/0002-prove-navigation-in-lua-first.md).
+Build a [Lua block first](adr/0002-prove-navigation-in-lua-first.md).
 Evaluate Rex's experimental `rex.tui` widgets and `rex.text` cell
 measurement in the first prototype, including resizing a narrow pane.
 Use a small action in `init.lua` for client-aware navigation and the
@@ -133,12 +133,12 @@ bindable return command where needed. Prefer working without Remote
 Control. If tests show it is required, document the setting and let
 users enable it themselves.
 
-[Rex owns agent state](docs/adr/0001-use-rex-as-the-source-of-agent-state.md).
+[Rex owns agent state](adr/0001-use-rex-as-the-source-of-agent-state.md).
 Keep a curated registry of verified coding-agent application IDs.
 Users can include and exclude agents and hosts, and bind the return
 action to a key of their choice. Default to the curated agents and all
 directly accessible registered hosts plus the local server. Users can arrange Rex metadata
-on either line in [layout settings](README.md#customize-thread-layouts).
+on either line in [layout settings](../layout.md).
 Keep group order and child precedence independent of the layout.
 Persist only appropriate UI preferences and navigation state through Rex.
 
@@ -178,7 +178,7 @@ pass. Use disposable test panes for typing.
 Rex documents [selecting a session and tab](https://www.superlogical.com/rex/docs/reference/mac-actions)
 and [focusing a block](https://www.superlogical.com/rex/docs/reference/api)
 separately. The [Lua API](https://www.superlogical.com/rex/docs/reference/lua)
-identifies the client for a key binding. The [Mac trial](docs/navigation.md#verification-record)
+identifies the client for a key binding. The [Mac trial](navigation.md#verification-record)
 verified all six scenarios, including cross-server jumps after reconnection
 and isolation between two physical clients.
 
@@ -203,7 +203,7 @@ accepts a session and optional tab. A [community request](https://discord.com/ch
 proposes cross-server agent discovery and client selection by server or
 block. Superlogical has not confirmed delivery in that discussion.
 
-See [API feedback for Superlogical](docs/superlogical-api-feedback.md)
+See [API feedback for Superlogical](superlogical-api-feedback.md)
 for the Lua block reproduction, the CLI workaround and the behavior
 we need from native remote subscriptions and navigation.
 
@@ -214,7 +214,8 @@ personal configuration outside the public repository. Distribute the
 self-contained `agents/` Lua module with an example registration and an
 optional Nix package. Manual installation requires only Rex and the module.
 
-Keep `examples/`, `tests/` and `docs/adr/` at the project root. Provide a
+Keep `examples/` and `tests/` at the project root. Store architecture
+decisions in `docs/development/adr/`. Provide a
 development shell through `flake.nix` with Rex, Lua tools, formatting,
 linting and tests. End users can install the block without Nix.
 

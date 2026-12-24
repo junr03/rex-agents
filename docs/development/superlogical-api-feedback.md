@@ -26,11 +26,11 @@ If this is supported today, a minimal example would help.
 ## Why this matters
 
 Agents reads local state through Rex calls. For remote discovery, a
-[configuration action](../agents/remote.lua) starts a persistent
-[`rex do` worker](../agents/scan.lua) per host. The worker attaches to
+[configuration action](../../agents/remote.lua) starts a persistent
+[`rex do` worker](../../agents/scan.lua) per host. The worker attaches to
 sessions, takes a snapshot and watches for changes. We manage process
 lifetime, retries and stale results. Navigation also needs a
-[connection](../agents/connection.lua) and [client pairing](../agents/pairing.lua).
+[connection](../../agents/connection.lua) and [client pairing](../../agents/pairing.lua).
 
 On macOS, both hosts answered from an interactive shell while Agents
 marked both unreachable. The GUI server's PATH lacked the CLI.
