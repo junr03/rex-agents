@@ -57,6 +57,35 @@ def run(stack):
         cli(local, "block", "call", "-s", origin, "-b", agents, "resize",
             json.dumps(dict(columns=width, rows=3)))
         wait_for(lambda: capture().startswith("Awaiting input\n> [Codex/local]\n界work > "), True)
+
+    def key(name, text="", mods=""):
+        source.send("client.key", session_id=origin, key=dict(
+            key=name, action="press", text=text, mods=mods, consumed_mods="",
+            unshifted_codepoint=ord(text) if text else 0, composing=False,
+        ))
+        source.receive("client.key")
+
+    key("key_g", "G", "shift")
+    assert method("get_selection")["row"]["block_id"] == other
+    key("slash", "?", "shift")
+    wait_for(lambda: "Close help" in capture(), True)
+    source.press(origin)
+    assert source.receive("client.key")["handled"]
+    key("slash", "?", "shift")
+    key("slash", "/")
+    for letter in "jrkg":
+        key("key_" + letter, letter)
+    wait_for(lambda: "No matches" in capture() and "/jrkg" in capture(), True)
+    key("escape", "\x1b")
+    assert not method("get_selection").get("row")
+    key("arrow_down")
+    assert method("get_selection")["row"]["block_id"] == parent["block_id"]
+    key("slash", "/")
+    for letter in "task":
+        key("key_" + letter, letter)
+    wait_for(lambda: "/task" in capture(), True)
+    assert method("get_selection")["row"]["block_id"] == parent["block_id"]
+    key("escape", "\x1b")
     source.press(origin, "j")
     source.receive("client.key")
     target = method("get_selection")["row"]

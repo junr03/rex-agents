@@ -1,5 +1,6 @@
 local notice = require("agents.notice")
 local discovery = require("agents.discovery")
+local input = require("agents.input")
 local state = require("agents.state")
 
 local function refresh(b)
@@ -35,18 +36,8 @@ rex.block_type({
 		b:after(0.01, refresh)
 	end,
 	key = function(b, event)
-		local cache = b.cache
-		local key = event.key
-		if key == "r" then
+		if input.key(b, event) then
 			b:after(0.01, refresh)
-		elseif key == "escape" or key == "esc" or event.text == "\27" then
-			notice.clear(cache)
-		elseif cache.rows then
-			local previous = cache.selected
-			state.move(cache, key)
-			if previous ~= cache.selected then
-				notice.clear(cache)
-			end
 		end
 	end,
 	draw = require("agents.render").draw,
