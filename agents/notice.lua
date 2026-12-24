@@ -10,16 +10,26 @@ function notice.clear(cache)
 end
 
 function notice.allowed(cache)
+	if cache.help then
+		return false
+	end
 	return not cache.notice_target or (retry[cache.reason] and same(cache.selected, cache.notice_target)) or false
+end
+
+local function remove(rows, row)
+	for i, candidate in ipairs(rows or {}) do
+		if same(candidate, row) then
+			table.remove(rows, i)
+			break
+		end
+	end
 end
 
 function notice.set(cache, row, message, reason)
 	if reason == "closed" then
-		for i, candidate in ipairs(cache.rows) do
-			if same(candidate, row) then
-				table.remove(cache.rows, i)
-				break
-			end
+		remove(cache.rows, row)
+		if cache.all_rows ~= cache.rows then
+			remove(cache.all_rows, row)
 		end
 	end
 	if not same(cache.selected, row) then

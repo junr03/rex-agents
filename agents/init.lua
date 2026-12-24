@@ -2,7 +2,7 @@ local notice = require("agents.notice")
 local discovery = require("agents.discovery")
 discovery.configure(require("agents.settings"))
 local live = require("agents.live")
-local state = require("agents.state")
+local input = require("agents.input")
 
 rex.block_type({
 	name = "com.junr03.agents",
@@ -10,18 +10,8 @@ rex.block_type({
 	create = live.start,
 	close = live.stop,
 	key = function(b, event)
-		local cache = b.cache
-		local key = event.key
-		if key == "r" then
+		if input.key(b, event) then
 			live.refresh()
-		elseif key == "escape" or key == "esc" or event.text == "\27" then
-			notice.clear(cache)
-		elseif cache.rows then
-			local previous = cache.selected
-			state.move(cache, key)
-			if previous ~= cache.selected then
-				notice.clear(cache)
-			end
 		end
 	end,
 	draw = require("agents.render").draw,

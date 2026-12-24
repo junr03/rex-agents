@@ -88,3 +88,22 @@ local offline = {}
 state.update(offline, outage)
 assert(offline.rows[1].block_id == "healthy")
 assert(offline.rows[2].group == "Unreachable" and offline.rows[3].group == "Unreachable")
+
+local first, second = block("a", "working"), block("b", "idle")
+second.cwd = "/work/架構"
+second.records[1].title = "Fix [regression]"
+second.host = "North"
+cache = {}
+state.update(cache, rows({ first, second }))
+state.filter(cache, "REGRESSION]")
+assert(#cache.rows == 1 and cache.rows[1].block_id == "b" and not cache.selected)
+state.move(cache, "down")
+state.update(cache, rows({ second, first }))
+assert(#cache.rows == 1 and cache.selected == cache.rows[1])
+for _, query in ipairs({ "north", "架構", "Codex", "[", "work/" }) do
+	state.filter(cache, query)
+	assert(cache.selected.block_id == "b")
+end
+state.update(cache, rows({ first }))
+state.filter(cache, "")
+assert(#cache.rows == 1 and not cache.selected)

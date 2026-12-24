@@ -119,8 +119,6 @@ function render.draw(b, frame)
 			"/ Filter",
 			"Esc Clear",
 			"r Refresh",
-			"Wheel Scroll",
-			"Double-click Jump",
 		}
 		for y = 1, math.min(height, #shortcuts) do
 			print_line(y, shortcuts[y])

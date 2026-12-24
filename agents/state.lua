@@ -56,14 +56,14 @@ end
 
 function state.update(cache, rows)
 	local times = {}
-	cache.rows = {}
+	cache.all_rows = {}
 	for _, row in ipairs(rows) do
 		times[row] = summarize(row)
 		if row.group then
-			table.insert(cache.rows, row)
+			table.insert(cache.all_rows, row)
 		end
 	end
-	table.sort(cache.rows, function(a, b)
+	table.sort(cache.all_rows, function(a, b)
 		if (not a.unreachable) ~= (not b.unreachable) then
 			return not a.unreachable
 		elseif a.unreachable and a.server ~= b.server then
@@ -79,6 +79,34 @@ function state.update(cache, rows)
 		end
 		return a.block_id < b.block_id
 	end)
+	state.filter(cache, cache.filter or "")
+end
+
+local fields = { "host", "agent", "application", "title", "session", "tab", "agent_session_name", "label", "cwd" }
+
+local function matches(row, query)
+	for _, field in ipairs(fields) do
+		if row[field] and row[field]:lower():find(query, 1, true) then
+			return true
+		end
+	end
+end
+
+function state.filter(cache, value)
+	cache.filter = value
+	if not cache.all_rows then
+		return
+	end
+	cache.rows = cache.all_rows
+	if value ~= "" then
+		local query = value:lower()
+		cache.rows = {}
+		for _, row in ipairs(cache.all_rows) do
+			if matches(row, query) then
+				table.insert(cache.rows, row)
+			end
+		end
+	end
 	local previous = cache.selected
 	if previous then
 		cache.selected = nil
