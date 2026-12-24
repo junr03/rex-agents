@@ -169,8 +169,30 @@ pass. Use disposable test panes for typing.
 Rex documents [selecting a session and tab](https://www.superlogical.com/rex/docs/reference/mac-actions)
 and [focusing a block](https://www.superlogical.com/rex/docs/reference/api)
 separately. The [Lua API](https://www.superlogical.com/rex/docs/reference/lua)
-identifies the client for a key binding. Identifying the same app across
-two server connections from a custom block still needs a live test.
+identifies the client for a key binding. The [Mac trial](docs/navigation.md#verification-record)
+verified all six scenarios, including cross-server jumps after reconnection
+and isolation between two physical clients.
+
+## Options for faster jumps after V1
+
+Warm cross-server jumps were fast enough for V1. In the Mac trial, jumping
+to a locally owned pane running a remote shell felt faster. The Mac could
+focus that pane locally while the remote machine handled terminal I/O.
+Keep both options open for further exploration.
+
+1. **Keep sessions on the Mac and run shells remotely.** Test what happens
+   to long-running agents and access from other devices when the Mac
+   sleeps, disconnects or restarts.
+2. **Let the invoking app switch directly across servers.** Keep sessions
+   on their current owners. Explore whether the app can reuse its open
+   connections and cached layout to show the destination promptly. Verify
+   the exact pane before routing input, including when a pane moves or closes.
+
+Before building more routing code, check Superlogical's Rex API updates.
+The documented [session.select](https://www.superlogical.com/rex/docs/reference/mac-actions#action-session-select)
+accepts a session and optional tab. A [community request](https://discord.com/channels/1546797889009881158/1578710876905668728)
+proposes cross-server agent discovery and client selection by server or
+block. Superlogical has not confirmed delivery in that discussion.
 
 ## Distribution and development
 

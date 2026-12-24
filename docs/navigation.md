@@ -201,9 +201,13 @@ Only a Mac run can verify app selection and physical keyboard input.
 | Another pane in this tab | Focused block changes and Enter passes through in a regular pane | Enter moved focus and typing `x` sent it to the target |
 | Another tab | The invoking client receives the target session and tab, and the server focuses the pane | Enter switched tabs and the target received `x`. |
 | Another Rex session | The invoking client receives the exact session and tab | Jump passed |
-| Another Rex server | The mapped client receives the selection and the server focuses the target | Jump passed with a noticeable delay. Retest latency with a persistent connection. |
-| Different execution host | The owning server focuses a block created through a second server on the same test machine | Pending on separate machines |
-| Two clients | The bystander receives no selection request. Unmapped and disconnected destinations fail before changing focus. | Pending |
+| Another Rex server | The mapped client receives the selection and the server focuses the target | Warm jumps with a persistent connection were fast enough for V1. Cold latency remains open. |
+| Different execution host | The owning server focuses a block created through a second server on the same test machine | Passed on separate machines. The remote shell received `x` in the Mac-owned tab. |
+| Two clients | The bystander receives no selection request. Unmapped and disconnected destinations fail before changing focus. | Passed on two devices. Only the invoking client switched sessions. |
+
+The physical trials also confirmed that a jump worked after reconnecting
+without editing the pairing, and that an unavailable destination failed
+without redirecting focus to another client.
 
 For each Mac run, record the app build, both server versions, Remote
 Control setting, initial focus, destination of the next character and
