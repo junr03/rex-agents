@@ -8,7 +8,7 @@ import socket
 import socketserver
 import threading
 
-from client import Client, api, cli, flavor, local, remote, wait_for, work
+from client import Client, api, cli, flavor, local, remote, wait_for, wait_for_agents, work
 
 
 class Relay(socketserver.BaseRequestHandler):
@@ -45,6 +45,7 @@ local pair = {{source=app,destination=app}}
 require("agents.bindings").setup({{routes={{owner={{client_pairs={{pair}}}}}}}})
 """)
 cli(local, "config", "reload")
+wait_for_agents(local)
 origin = cli(local, "new", "--shell=none", "--", "cat")
 agents = cli(local, "block", "new", "-s", origin, flavor)
 cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":100,"rows":10}')

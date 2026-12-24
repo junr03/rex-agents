@@ -5,13 +5,14 @@ import os
 from contextlib import ExitStack
 from pathlib import Path
 
-from client import Client, api, cli, flavor, local, remote, terminal, work
+from client import Client, api, cli, flavor, local, remote, terminal, wait_for_agents, work
 
 (work / "server.lua").write_text(
     Path("examples/init.lua").read_text().replace(
         '.setup()', '.setup({ shortcut = "cmd+shift+a" })')
 )
 cli(local, "config", "reload")
+wait_for_agents(local)
 
 
 def instances(server, session):
@@ -67,6 +68,7 @@ with ExitStack() as stack:
         require("agents.return").setup({{ routes = {{ home = home }} }})
     """)
     cli(remote, "config", "reload")
+    wait_for_agents(remote)
     away = Client(stack, remote)
     away_session = cli(remote, "new", *terminal)
     away.attach(away_session)

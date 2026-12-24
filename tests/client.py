@@ -57,6 +57,12 @@ def wait_for(read, expected, attempts=60):
     raise AssertionError(f"Expected {expected!r}, got {value!r}")
 
 
+def wait_for_agents(server):
+    # Config reload returns before the Lua block is available.
+    wait_for(lambda: any(line.startswith(flavor) and "available" in line.split()
+                         for line in cli(server, "block", "types").splitlines()), True)
+
+
 class Client:
     """Use the public control socket and explicitly acknowledge session.select."""
 
