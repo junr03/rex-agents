@@ -36,7 +36,7 @@ local function start(target)
 		"--autostart=false",
 		"--timeout=5s",
 		"-S",
-		target.server,
+		target.endpoint or target.server,
 		"do",
 		"-s",
 		target.session_id,

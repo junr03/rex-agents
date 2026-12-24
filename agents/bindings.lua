@@ -1,3 +1,4 @@
+local routes = {}
 local navigate = require("agents.navigate")
 local has_return, back = pcall(require, "agents.return")
 
@@ -19,17 +20,28 @@ rex.bind("enter", function(ctx)
 	for _, block in ipairs(list and list.blocks or {}) do
 		if block.block_id == ctx.block_id and block.flavor == "com.junr03.agents" then
 			local selection = call(ctx, "get_selection")
-			if selection and selection.row then
+			if selection and selection.row and selection.can_jump then
 				if has_return then
 					back.remember(ctx, block.window_id)
 				end
-				local ok, message, reason = navigate(ctx, block.window_id, selection.row)
-				if not ok then
-					call(ctx, "notice", { message = message, reason = reason })
-				end
+				local row = selection.row
+				local route = routes[row.server]
+				row.client_pairs = route and route.client_pairs
+				local _, message, reason = navigate(ctx, block.window_id, row)
+				call(ctx, "notice", {
+					target = { block_id = row.block_id, session_id = row.session_id, server = row.server },
+					message = message,
+					reason = reason,
+				})
 			end
 			return true
 		end
 	end
 	return false
 end)
+
+return {
+	setup = function(options)
+		routes = options.routes or {}
+	end,
+}

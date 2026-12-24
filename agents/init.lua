@@ -1,3 +1,4 @@
+local notice = require("agents.notice")
 local discovery = require("agents.discovery")
 
 local function index(cache)
@@ -12,18 +13,25 @@ local function refresh(b)
 	local rows, err = discovery.snapshot()
 	local cache = b.cache
 	local selected = cache.selected
-	cache.message = err
+	if not cache.notice_target then
+		cache.message = err
+	end
 	cache.rows = rows or {}
 	cache.selected = nil
 	if selected then
 		for _, row in ipairs(cache.rows) do
-			if row.session_id == selected.session_id and row.block_id == selected.block_id then
+			if
+				row.server == selected.server
+				and row.session_id == selected.session_id
+				and row.block_id == selected.block_id
+			then
 				cache.selected = row
 			end
 		end
-	else
+	elseif not cache.rows_initialized then
 		cache.selected = cache.rows[1]
 	end
+	cache.rows_initialized = #cache.rows > 0 or cache.rows_initialized
 	b:redraw()
 end
 
@@ -38,13 +46,17 @@ rex.block_type({
 		local key = event.key
 		if key == "r" then
 			b:after(0.01, refresh)
-		elseif key == "escape" then
-			cache.message, cache.reason = nil, nil
+		elseif key == "escape" or key == "esc" or event.text == "\27" then
+			notice.clear(cache)
 		elseif cache.rows then
+			local previous = cache.selected
 			if key == "down" or key == "j" then
 				cache.selected = cache.rows[math.min(#cache.rows, (index(cache) or 0) + 1)]
 			elseif key == "up" or key == "k" then
 				cache.selected = cache.rows[math.max(1, (index(cache) or 2) - 1)]
+			end
+			if previous ~= cache.selected then
+				notice.clear(cache)
 			end
 		end
 	end,
@@ -58,8 +70,9 @@ rex.block_type({
 		elseif #cache.rows == 0 then
 			line(1, "No reporting agents")
 		else
-			local first = math.max(1, (index(cache) or 1) - frame.height + 1)
-			for i = first, math.min(#cache.rows, first + frame.height - 1) do
+			local height = frame.height - (cache.message and 1 or 0)
+			local first = math.max(1, (index(cache) or 1) - height + 1)
+			for i = first, math.min(#cache.rows, first + height - 1) do
 				local row = cache.rows[i]
 				local marker = row == cache.selected and "> " or "  "
 				local path = row.session .. " > " .. row.tab
@@ -70,7 +83,11 @@ rex.block_type({
 			end
 		end
 		if cache.message then
-			line(frame.height, cache.message)
+			frame:print(
+				1,
+				frame.height,
+				rex.tui.style({ bold = true, fg = "red" })(rex.text.truncate(cache.message, frame.width))
+			)
 		end
 	end,
 	methods = {
@@ -78,12 +95,23 @@ rex.block_type({
 			return { rows = rex.json.array(b.cache.rows or {}) }
 		end,
 		get_selection = function(b)
-			return { row = b.cache.selected }
+			return { row = b.cache.selected, can_jump = notice.allowed(b.cache) }
 		end,
-		notice = function(b, args)
-			b.cache.message, b.cache.reason = args.message, args.reason
-			b:redraw()
-			return {}
-		end,
+		notice = {
+			args = {
+				type = "object",
+				properties = {
+					target = { type = "object" },
+					message = { type = "string" },
+					reason = { type = "string" },
+				},
+				required = { "target" },
+			},
+			run = function(b, args)
+				notice.set(b.cache, args.target, args.message, args.reason)
+				b:redraw()
+				return {}
+			end,
+		},
 	},
 })

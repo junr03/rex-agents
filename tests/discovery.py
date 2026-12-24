@@ -66,6 +66,27 @@ def run(stack):
     assert source.receive("client.key")["handled"]
     source.attach(owner)
     source.check_focus(owner, target["window_id"], target["block_id"])
+    cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":2}')
+    source.press(origin)
+    request = source.receive("client_perform_requested")
+    source.send("client.reply", call_id=request["call_id"],
+                error=dict(code="refused", message="Remote Control disabled"))
+    assert source.receive("client.key")["handled"]
+    wait_for(lambda: "Remote Control" in capture() and "Enter" not in capture(), True)
+    assert capture().startswith("> ")
+    source.press(origin)
+    assert source.receive("client.key")["handled"]  # Dismiss first, no implicit retry.
+    source.send("client.key", session_id=origin, key=dict(key="escape", action="press",text="\x1b",mods="", consumed_mods="", unshifted_codepoint=27, composing=False))
+    source.receive("client.key")
+    wait_for(lambda: "Remote Control" in capture(), False)
+    cli(local, "block", "close", "-s", owner, target["block_id"])
+    source.press(origin)
+    assert source.receive("client.key")["handled"]
+    wait_for(lambda: "Pane closed" in capture(), True)
+    assert not method("get_selection").get("row")
+    assert len(method("list_agents")["rows"]) == 1
+    source.press(origin)
+    assert source.receive("client.key")["handled"]
 
 
 with ExitStack() as clients:
