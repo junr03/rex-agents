@@ -1,5 +1,5 @@
 local navigate = require("agents.navigate")
-local has_return, back = pcall(require, "agents.return")
+local back = require("agents.return")
 
 local function call(ctx, method, args)
 	return rex.call("block.method", {
@@ -20,9 +20,7 @@ rex.bind("enter", function(ctx)
 		if block.block_id == ctx.block_id and block.flavor == "com.junr03.agents" then
 			local selection = call(ctx, "get_selection")
 			if selection and selection.row then
-				if has_return then
-					back.remember(ctx, block.window_id)
-				end
+				back.remember(ctx)
 				local ok, message, reason = navigate(ctx, block.window_id, selection.row)
 				if not ok then
 					call(ctx, "notice", { message = message, reason = reason })
