@@ -30,6 +30,21 @@ local function check()
 		})
 		return lines
 	end
+	local incompatible = require("agents.compatibility")
+	for _, version in ipairs({ "1.0.2", "1.1.0-preview.2", "1.1.0-preview.3" }) do
+		assert(incompatible(version) == version)
+	end
+	for _, version in ipairs({ "1.1.0-preview.4", "1.1.0-preview.10", "1.1.0", "1.1.1-preview.1", "2.0.0", "dev" }) do
+		assert(not incompatible(version))
+	end
+	cache.incompatible = incompatible("1.1.0-preview.2")
+	local banner = draw(80, 9)
+	assert(banner[1] == "Shortcuts unavailable · Rex Server 1.1.0-preview.2")
+	assert(banner[2] == "Upgrade Rex Server to 1.1.0-preview.4 or later")
+	assert(banner[3] == "Agents · 1 pane" and banner[9] == "")
+	assert(draw(20, 2)[2] == "Use 1.1.0-preview.4+")
+	assert(draw(12, 1)[1] == "Upgrade Rex ")
+	cache.incompatible = nil
 	local configure = require("agents.layout")
 	local custom = configure({
 		first = { "pane", "dir", { field = "host", separator = " @ " }, right = { "children" } },
