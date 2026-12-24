@@ -67,7 +67,7 @@ end
 
 local function remote_call(endpoint, ...)
 	local result = rex.exec(
-		{ "rex", "--autostart=false", "--timeout=3s", "-S", endpoint, ... },
+		{ require("agents.settings").rex_executable or "rex", "--autostart=false", "--timeout=3s", "-S", endpoint, ... },
 		{ timeout = 4, stderr = false }
 	)
 	assert(result and result.code == 0, "Check the server connection and Return setup.")

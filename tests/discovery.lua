@@ -64,6 +64,8 @@ local selected = discovery.rows(reports, {}, "studio")
 assert(#selected == 1 and selected[1].agent == "Custom")
 assert(not pcall(discovery.configure, { hosts = { exclude = { studio = true } } }))
 assert(not pcall(discovery.configure, { hosts = { excldue = { "studio" } } }))
+assert(not pcall(discovery.configure, { rex_executable = "relative/rex" }))
+assert(not pcall(discovery.configure, { rex_executable = false }))
 
 local placed = reported("private")
 placed.window_id = "tab-without-label"

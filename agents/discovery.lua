@@ -3,9 +3,9 @@ local defaults = { codex = "Codex", pi = "Pi", crush = "Crush", opencode = "Open
 local applications = defaults
 local included, excluded = nil, {}
 
-local function check_keys(options, first, second)
+local function check_keys(options, types)
 	for key, value in pairs(options) do
-		assert((key == first or key == second) and type(value) == "table", "Invalid Agents setting: " .. tostring(key))
+		assert(types[key] == type(value), "Invalid Agents setting: " .. tostring(key))
 	end
 end
 
@@ -20,10 +20,14 @@ local function names(list)
 end
 
 function discovery.configure(settings)
-	check_keys(settings, "agents", "hosts")
+	check_keys(settings, { agents = "table", hosts = "table", rex_executable = "string" })
+	if settings.rex_executable then
+		assert(settings.rex_executable:sub(1, 1) == "/", "Expected an absolute Rex executable path")
+	end
 	local agents, hosts = settings.agents or {}, settings.hosts or {}
-	check_keys(agents, "include", "exclude")
-	check_keys(hosts, "include", "exclude")
+	local filters = { include = "table", exclude = "table" }
+	check_keys(agents, filters)
+	check_keys(hosts, filters)
 	local registry = {}
 	for id, label in pairs(agents.include or defaults) do
 		assert(

@@ -14,7 +14,8 @@ remain open in [#10](https://github.com/junr03/rex-agents/issues/10).
 
 Use Rex Server 1.1.0-preview.3 with the Mac app. See the
 [verification record](docs/validation.md) for tested versions and limits.
-The server needs its Rex CLI on PATH for remote operations. No separate
+Remote operations need the Rex CLI on the server's PATH or an absolute
+`rex_executable` path in `agents/settings.lua`. No separate
 Lua runtime or build tools are needed.
 
 Download and unpack the repository. From its root, set `dist=.` in your
@@ -83,8 +84,13 @@ its row in Agents and press Enter. Use your shortcut to return.
    and type the machine name, select the row and press Enter. Try
    Return from that session.
 
-For an unreachable server, verify its registration, access and CLI
-path. Agents retains stale rows while reconnecting. Press r to refresh.
+If a host is unreachable but `rex -S HOST server status` works in a
+terminal, the GUI-launched server may have a different PATH. Set
+`rex_executable` in the installed `agents/settings.lua`, for example
+`return { rex_executable = "/opt/homebrew/bin/rex" }`. Use the actual
+absolute path on that machine and reload the configuration. Discovery,
+jumps and Return share this setting. Agents retains stale rows while
+reconnecting. Press r to refresh.
 If a jump fails, check that the pair matches one connected app per
 server. Give duplicate apps distinct labels. Place detached panes in
 a tab first. If the app refuses selection, check its permissions.
