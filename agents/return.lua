@@ -150,6 +150,16 @@ end
 
 function M.setup(options)
 	options = options or {}
+	-- A nested rex.invoke from a key binding can lose the invoking client ID.
+	local function return_to_agents(ctx)
+		run(ctx, options.routes or require("agents.routes"))
+	end
+	if options.shortcut then
+		rex.bind(options.shortcut, function(ctx)
+			return_to_agents(ctx)
+			return true
+		end)
+	end
 	rex.action({
 		name = "agents_instances",
 		title = "List Agents panes",
@@ -162,9 +172,7 @@ function M.setup(options)
 	rex.action({
 		name = "return_to_agents",
 		title = "Return to Agents",
-		run = function(ctx)
-			run(ctx, options.routes or require("agents.routes"))
-		end,
+		run = return_to_agents,
 	})
 end
 

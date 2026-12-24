@@ -1,12 +1,15 @@
 # Return to Agents
 
-[The example configuration](../examples/init.lua) registers **Return to
-Agents** in the command palette. To give it a shortcut, add a binding to
-your Rex configuration and reload it. Choose a key that suits your setup.
+[The example configuration](../examples/init.lua) registers the **Return to
+Agents** action. To give it a shortcut, replace its setup call with the
+following and reload Rex. Choose a key that suits your setup.
 
 ```lua
-rex.bind("cmd+shift+a", "return_to_agents")
+require("agents.return").setup({ shortcut = "cmd+shift+a" })
 ```
+
+The shortcut forwards the key directly to the handler with the invoking
+client ID. It works even when the Mac palette omits the remote action.
 
 Return remembers the Agents pane where this client last pressed Enter,
 successfully called `jump` or landed after Return. Closing that pane leaves the other panes

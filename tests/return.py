@@ -8,7 +8,8 @@ from pathlib import Path
 from client import Client, api, cli, flavor, local, remote, terminal, work
 
 (work / "server.lua").write_text(
-    Path("examples/init.lua").read_text() + 'rex.bind("cmd+shift+a", "return_to_agents")\n'
+    Path("examples/init.lua").read_text().replace(
+        '.setup()', '.setup({ shortcut = "cmd+shift+a" })')
 )
 cli(local, "config", "reload")
 
@@ -22,8 +23,7 @@ with ExitStack() as stack:
     source = Client(stack, local)
     origin = cli(local, "new", *terminal)
     source.attach(origin)
-    # Mac resolves a named key binding to a client.action request.
-    assert any(binding.get("action") == "return_to_agents" and binding["keys"] == ["shift+cmd+a"]
+    assert any(binding.get("action") == "client.key.forward" and binding["keys"] == ["shift+cmd+a"]
                for binding in api(local, "client.keymap")["bindings"])
     source.send("client.action", session_id=origin, action="return_to_agents")
     source.receive("client.action")
@@ -35,9 +35,11 @@ with ExitStack() as stack:
     other = cli(local, "new", *terminal)
     second = cli(local, "block", "new", "-s", other, flavor)
     source.attach(other)
-    source.send("client.action", session_id=other, action="return_to_agents")
+    source.send("client.key", session_id=other, key=dict(
+        key="key_a", action="press", text="", mods="shift+super", consumed_mods="",
+        unshifted_codepoint=97, composing=False))
     source.accept_selection(origin, created["window_id"])
-    source.receive("client.action")
+    assert source.receive("client.key")["handled"]
     observer = Client(stack, local, "other Mac")
     observer.attach(other)
     observer.send("client.action", session_id=other, action="return_to_agents")

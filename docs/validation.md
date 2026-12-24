@@ -19,13 +19,19 @@ not recorded. The requirement for Remote Control remains unknown.
 Reconnecting worked without editing the pairing. An unavailable
 destination failed without redirecting another client.
 
-**Still to verify in the Mac app** — Repeat the six checks with the
-installed list, using disposable reporting panes. Start each jump with
-the wrong pane focused. Verify the next character and the other app's
-session. Repeat after reconnecting, with a minimized target and with
-the destination offline. Check the inline recovery instructions and
-try Return from the destination using the configured shortcut. Record
-app and server builds and the Remote Control setting for each run.
+### Integrated list
+
+Rex for Mac 1.0.2-preview.2 connected to Rex Server 1.1.0-preview.3
+as a remote host over a Unix socket. With simulated reports, jumps and
+directly bound ⌘⇧A returns passed within a tab, across tabs and across
+sessions. The palette did not show the remote Return action. Keyboard
+navigation, filtering, resizing, live reordering and selection removal
+also passed. The long filter kept the newest characters visible after
+the rendering fix.
+
+Still to verify on the integrated list are a real agent, cross-server
+and remote execution jumps, remote Return with two clients, minimized
+panes, reconnects and inline recovery instructions.
 
 ## Automated checks
 

@@ -42,12 +42,12 @@ outside its own panes.
 ```lua
 rex.plugin({ name = "com.junr03.agents", module = "agents" })
 require("agents.bindings")
-require("agents.return").setup()
-rex.bind("cmd+shift+a", "return_to_agents")
+require("agents.return").setup({ shortcut = "cmd+shift+a" })
 ```
 
-The last line is optional. Choose an unused shortcut or use **Return
-to Agents** in the command palette. Review [discovery settings](#configure-discovery)
+Choose an unused shortcut. Calling `setup()` without options registers
+only the actions. Some Mac clients omit remote actions from the command
+palette, so we recommend the shortcut. Review [discovery settings](#configure-discovery)
 before reloading. The default includes all directly registered hosts.
 
 Run `rex config check "$config"` and resolve any diagnostics. Confirm
