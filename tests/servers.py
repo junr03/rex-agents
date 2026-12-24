@@ -5,6 +5,11 @@ import socket
 import time
 from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents, work
 
+# Simulate a GUI configured to launch the Rex 1.0.1 CLI for discovery.
+scanner = work / "agents/scan.lua"
+scanner.chmod(0o600)
+scanner.write_text("rex.json.array = nil\n" + scanner.read_text())
+
 slow = socket.socket(socket.AF_UNIX)
 slow.bind(str(work / "slow.sock"))
 slow.listen()

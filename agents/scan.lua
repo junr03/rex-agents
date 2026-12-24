@@ -6,7 +6,8 @@ local pending
 local function emit()
 	pending = false
 	local rows = assert(discovery.snapshot(rex.args.label))
-	print(rex.json.encode({ rows = rex.json.array(rows) }))
+	-- Rex 1.0.1 lacks json.array and encodes an empty table as {}.
+	print(#rows == 0 and '{"rows":[]}' or rex.json.encode({ rows = rows }))
 	io.stdout:flush()
 end
 
