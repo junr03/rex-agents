@@ -78,10 +78,7 @@ local function jump(b, args, caller)
 	local target = { block_method = true, session_id = row.session_id, block_id = row.block_id, server = row.server }
 	if row.server then
 		local route = require("agents.routes")[row.server]
-		if not route or not route.client_pairs then
-			return failure("identity", "Remote pairing unavailable.")
-		end
-		target.client_pairs = route.client_pairs
+		target.client_pairs = route and route.client_pairs
 		target.endpoint = live.endpoint(row.server)
 		if not target.endpoint then
 			return failure("unreachable", "Server unavailable.")

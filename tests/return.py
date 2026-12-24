@@ -24,11 +24,21 @@ with ExitStack() as stack:
     source = Client(stack, local)
     origin = cli(local, "new", *terminal)
     source.attach(origin)
-    assert any(binding.get("action") == "client.key.forward" and binding["keys"] == ["shift+cmd+a"]
-               for binding in api(local, "client.keymap")["bindings"])
+    shortcuts = api(local, "client.keymap", server_actions="configured")["bindings"]
+    assert [b["action"] for b in shortcuts if b["keys"] == ["shift+cmd+a"]] == [
+        "return_to_agents", "client.key.forward"]
     source.send("client.action", session_id=origin, action="return_to_agents")
     source.receive("client.action")
     [created] = instances(local, origin)
+    source.check_focus(origin, created["window_id"], created["block_id"])
+    # A Mac action can arrive on its bundled server while viewing a remote
+    # session. Return must target the local Agents pane using that same app.
+    away_view = cli(remote, "new", *terminal)
+    cli(local, "split", "-s", origin, *terminal)
+    source.send("client.action", session_id=away_view, action="return_to_agents",
+                server="away", servers=[dict(name="away", id="remote")])
+    result = source.receive("client.action")
+    assert result["client_actions"] == [dict(action="session.select", args=dict(session_id=origin, window_id=created["window_id"]))]
     source.check_focus(origin, created["window_id"], created["block_id"])
     source.send("client.action", session_id=origin, action="return_to_agents")
     source.receive("client.action")

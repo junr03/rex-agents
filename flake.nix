@@ -77,6 +77,7 @@
                 bash tests/registration.sh
                 REX_AGENTS_DIST=${self.packages.${system}.default}/share/rex-agents bash tests/jump.sh install
                 lua tests/discovery.lua
+                lua tests/pairing.lua
                 lua tests/state.lua
                 lua tests/live.lua
                 bash tests/jump.sh live

@@ -1,7 +1,6 @@
 """Discover a server by registration only, including a shell executing elsewhere."""
 from contextlib import ExitStack
 import json
-import os
 import socket
 import time
 from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents, work
@@ -16,9 +15,7 @@ rex.host({{label="aslow",endpoint="unix://{work}/slow.sock"}})
 rex.host({{label="owner",endpoint="unix://{remote}"}})
 rex.host({{label="self",endpoint="unix://{local}"}})
 rex.plugin({{ name = "com.junr03.agents", module = "agents" }})
-local app = {{kind="peer",uid={os.getuid()},platform="macos",label="test Mac"}}
-local pair = {{source=app,destination=app}}
-require("agents.bindings").setup({{routes={{owner={{client_pairs={{pair}}}}}}}})
+require("agents.bindings")
 """)
 cli(local, "config", "reload")
 wait_for_agents(local)

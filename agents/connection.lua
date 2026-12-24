@@ -5,7 +5,8 @@ local function request(input)
     if input.list then
         local reply = rex.call("client.list", { kinds = {"app"} })
         if not reply then return { error = "connection" } end
-        return { clients = reply.clients or {} }
+        local me = rex.call("server.whoami", {})
+        return { clients = reply.clients or {}, worker = me and me.principal }
     end
 
     local method, args = input.method, input.args

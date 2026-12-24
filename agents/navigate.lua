@@ -21,7 +21,9 @@ local function route(target, client_id)
 	local ok, id, source, pair = pcall(mapped_client, target, client_id, apps, peers, connection.learned)
 	if not ok then
 		local reason = tostring(id):match(":%d+: (.*)") or "Cannot identify the invoking Mac."
-		return nil, reason .. ". Check your Rex app pairing.", "identity"
+		local hint = (target.client_pairs or target.clients) and " Check your Rex app pairing."
+			or " Check app connections."
+		return nil, reason .. "." .. hint, "identity"
 	end
 	local function call(method, args)
 		local result = remote({ method = method, args = args })
