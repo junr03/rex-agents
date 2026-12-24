@@ -53,7 +53,21 @@ local function check()
 	cache.rows = { row }
 	assert(draw(80, 4)[1] == "Unreachable: west")
 	cache.filtering = true
+	cache.filter = "abcdef"
+	assert(draw(7, 4)[4] == "/abcdef")
+	assert(draw(6, 4)[4] == "/…cdef")
+	assert(draw(2, 4)[4] == "/f")
+	assert(draw(1, 4)[4] == "f")
+	assert(draw(7, 4)[4] == "/abcdef")
+	cache.filter = "long界éz"
+	assert(draw(6, 4)[4] == "/…界éz")
+	assert(draw(5, 4)[4] == "/…éz")
+	assert(draw(4, 4)[4] == "/…éz")
+	assert(cache.filter == "long界éz")
 	cache.filter = string.rep("界", 80)
+	assert(draw(3, 4)[4] == "/界")
+	assert(draw(2, 4)[4] == "界")
+	assert(draw(1, 4)[4] == "/")
 	cache.message = string.rep("Error\n", 50)
 	for width = 1, 80 do
 		for height = 1, 8 do

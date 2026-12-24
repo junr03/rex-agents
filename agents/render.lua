@@ -41,6 +41,23 @@ local function path(row)
 	return text
 end
 
+-- Keep the editing end visible without changing the query used for matching.
+local function filter_line(query, cells)
+	if width(query) + 1 <= cells then
+		return "/" .. query
+	end
+	for _, prefix in ipairs({ "/…", "/", "" }) do
+		local room = cells - width(prefix)
+		if room > 0 then
+			local tail = rex.text.truncate_left(query, room)
+			if tail ~= "" then
+				return prefix .. tail
+			end
+		end
+	end
+	return "/"
+end
+
 local function layout(cache, cells)
 	local lines, group, first, last = {}, nil, 1, 1
 	if not cache.rows then
@@ -128,7 +145,7 @@ function render.draw(b, frame)
 		height = height - 1
 	end
 	if (cache.filtering or (cache.filter or "") ~= "") and height > 0 then
-		print_line(height, "/" .. (cache.filter or ""), heading)
+		print_line(height, filter_line(cache.filter or "", cells), heading)
 		height = height - 1
 	end
 	local lines, first, last = layout(cache, cells)
