@@ -18,8 +18,8 @@ On preview.4 the [native actions](../../agents/input.lua) declare default
 keys. Rex handles per-client overrides and edits the filter with `b:input`.
 Enter in the prompt applies the query. Outside it, Enter invokes
 [`jump_selected`](../../agents/methods.lua) with the calling client’s ID.
-The block checks the app and selection, performs the jump and displays any
-error directly. The configuration no longer intercepts Enter.
+The block checks the app and selection, handles local jumps directly and
+asks the configuration to handle remote jumps. The configuration no longer intercepts Enter.
 
 ## How the list stays current
 
@@ -49,7 +49,7 @@ error directly. The configuration no longer intercepts Enter.
 | Operation | Reuse and lifetime |
 | --- | --- |
 | Remote discovery | One active scan job per registered host label, shared across panes. Each process has a 300-second limit. The action tries the next endpoint on exit. |
-| Remote Enter or `jump` | Uses the scanner’s active endpoint. Rex ties commands started by a block method to that call, so each jump opens and closes its own worker. |
+| Remote Enter or `jump` | When the first agent appears, the configuration starts one navigation worker on the scanner’s active endpoint. All sessions and Agents panes share it. It stops when the host has no agents, the scan stops or the 300-second timeout expires. |
 | Explicit remote Return | The configuration can reuse a detached navigation worker for the same endpoint and session for up to 300 seconds. |
 | Local discovery or jump | Uses Rex calls directly. No CLI worker is needed. |
 
@@ -66,6 +66,14 @@ remote server. The arrows show calls in order, with replies omitted.
 ![Enter reads the selection and matches the app on both servers before focusing the remote pane. Return uses two local rex do calls to find and focus Agents, then queues session.select.](../assets/jump.svg)
 
 ### Enter
+
+Rex ends commands started by a block method when the method returns.
+The configuration owns the long-lived connection instead. Its
+`agents_remote_jump` action verifies the calling Unix peer’s process ID
+against the running Agents plugin in `server.status` before accepting the
+forwarded app ID. It checks the destination against the current snapshot.
+The worker reports the connected server’s instance ID so a different
+server at the same endpoint cannot receive the jump.
 
 The jump worker exchanges JSON lines over private pipes. It accepts a
 small set of Rex calls scoped to the target session. On every remote

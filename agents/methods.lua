@@ -65,6 +65,24 @@ local function source_window(b, session_id)
 	end
 end
 
+local function remote_jump(row, id)
+	local response = rex.call("client.action", {
+		action = "agents_remote_jump",
+		args = {
+			client_id = id,
+			server = row.server,
+			server_id = row.server_id,
+			session_id = row.session_id,
+			block_id = row.block_id,
+		},
+	})
+	local result = response and response.result
+	if not result then
+		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
+	end
+	return result.ok, result.message, result.reason
+end
+
 local function jump(b, row, caller, interactive)
 	local cache = b.cache
 	local id = invoking_app(caller)
@@ -77,17 +95,17 @@ local function jump(b, row, caller, interactive)
 		window = source_window(b, row.session_id)
 		ctx.session_id = window and row.session_id
 	end
-	local target = { block_method = true, session_id = row.session_id, block_id = row.block_id, server = row.server }
-	if row.server then
-		local route = require("agents.routes")[row.server]
-		target.client_pairs = route and route.client_pairs
-		target.endpoint = live.endpoint(row.server)
-	end
 	if not same(cache.selected, row, true) or (interactive and not notice.allowed(cache)) then
 		return failure("stale", "Selection changed. Select the destination again.")
 	end
-	target.unreachable = cache.selected.unreachable or (row.server and not target.endpoint)
-	local ok, message, reason = navigate(ctx, window, target)
+	local ok, message, reason
+	if cache.selected.unreachable then
+		message, reason = "Server offline. Wait for reconnection or press r to refresh.", "unreachable"
+	elseif row.server then
+		ok, message, reason = remote_jump(row, id)
+	else
+		ok, message, reason = navigate(ctx, window, row)
+	end
 	if interactive or ok then
 		last_jump[id] = { block_id = b.id, at = rex.time.now() }
 	end

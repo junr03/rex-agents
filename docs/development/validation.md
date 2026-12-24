@@ -51,6 +51,19 @@ keyboard or run the Linux checks.
 For a source-only install check, run `nix develop -c bash tests/jump.sh install`.
 The flake runs the same check against the Nix output.
 
+## Jump latency
+
+Run `nix develop -c bash tests/jump.sh latency` to compare local and
+cross-server jumps over disposable Unix sockets. Each trial starts with
+a different pane focused. The timer covers sending Enter through replying
+to the app’s selection request. The test checks exact focus separately.
+It alternates between two sessions on the second server and requires one
+preconnected navigation worker across all ten remote jumps.
+
+Timing is diagnostic. To assess perceived latency, repeat the [Mac trial](navigation.md)
+with the integrated block on separate machines. The socket test excludes
+network round trips, app rendering and the next keystroke.
+
 ## Pointer probe
 
 Run `nix develop -c bash tests/jump.sh pointer` in disposable sessions.

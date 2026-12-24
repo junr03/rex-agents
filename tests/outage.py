@@ -93,9 +93,10 @@ with ExitStack() as stack:
         source.press(origin, key)
         source.receive("client.key")
 
+    launches = (work / "arguments").read_text().splitlines().count("-e")
     press("\r")
     wait_for(lambda: "Enter to retry" in screen(), True)
-    assert "-e" not in (work / "arguments").read_text().splitlines()
+    assert (work / "arguments").read_text().splitlines().count("-e") == launches
     receiver.check_focus(second, original["window_id"], wrong)
     assert method("get_selection")["row"]["block_id"] == original["block_id"]
     with Endpoint(str(endpoint), Relay):

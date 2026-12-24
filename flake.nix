@@ -84,6 +84,7 @@
                 bash tests/jump.sh live
                 bash tests/jump.sh discovery
                 bash tests/jump.sh servers
+                bash tests/jump.sh latency
                 bash tests/jump.sh outage
                 bash tests/jump.sh settings
                 bash tests/jump.sh render

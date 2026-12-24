@@ -163,11 +163,7 @@ def run_case(stack, name, server=local, execution_host=None):
     ''')
     shutil.copyfile("examples/prototype-init.lua", work / "server.lua")
     cli(local, "config", "reload")
-    wait_for(lambda: any(
-        f["flavor"] == flavor
-        for c in json.loads(cli(local, "block", "types", "--json"))["creators"]
-        for f in c["flavors"]
-    ), True)
+    wait_for_agents(local)
 
     if name != "pane":
         wrong = cli(server, "split", "-s", owner, "--shell=none", "--", "cat")
