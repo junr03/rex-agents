@@ -50,7 +50,7 @@ local function summarize(row)
 		end
 	end
 	row.state = child == "blocked" and child or root or child
-	row.group = groups[rank[row.state]]
+	row.group = row.unreachable and "Unreachable" or groups[rank[row.state]]
 	return latest
 end
 
@@ -64,7 +64,11 @@ function state.update(cache, rows)
 		end
 	end
 	table.sort(cache.rows, function(a, b)
-		if a.state ~= b.state then
+		if (not a.unreachable) ~= (not b.unreachable) then
+			return not a.unreachable
+		elseif a.unreachable and a.server ~= b.server then
+			return a.server < b.server
+		elseif a.state ~= b.state then
 			return rank[a.state] < rank[b.state]
 		elseif times[a] ~= times[b] then
 			return times[a] > times[b]
