@@ -5,9 +5,9 @@ which coding agents need your input across local and remote sessions.
 Split, resize or float it like any other Rex pane.
 Select a row and press **Enter** to jump to its terminal pane.
 
-![Filter by atlas, jump to a remote checkout pane and return to Agents](docs/assets/demo.gif)
+![The Agents block in Rex jumps to a neighboring pane, another tab, a different session and a remote host, returning after each jump.](docs/assets/demo.gif)
 
-*Demo with sample reports on two Rex servers. [Static preview](docs/assets/agents.svg).*
+*Rendered Rex window with sample terminals and Agents captures from two Rex servers. [Static block preview](docs/assets/agents.svg).*
 
 ## Get started
 
