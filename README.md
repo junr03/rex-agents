@@ -1,13 +1,109 @@
 # Agents for Rex
 
-**Agents** is a custom Rex block in development for finding coding agents
-across servers. The goal is to press Enter on a row and start typing in
-the agent's existing pane, even when another server owns its session.
+**Agents** lists coding agents reporting status to Rex. Choose a row
+with j or k and press Enter to focus the existing terminal pane. The
+machine in brackets runs the agent. A different server may own its tab.
 
-**Status** — The project has a development environment and a registration
-test. There is no installable block yet. The first [navigation experiment](DESIGN.md#first-feasibility-test)
-will test focus on a Mac connected to two servers. See the
-[design](DESIGN.md) and [glossary](GLOSSARY.md) for the full scope.
+See [keyboard controls and filtering](docs/input.md), [Return](docs/return.md)
+and [block methods](docs/methods.md). Use the keyboard on Rex Server
+1.1.0-preview.3 and preview.4. Neither delivered wheel events or clicks
+to the tested Lua callbacks, so wheel scrolling and double-click jumps
+remain open in [#10](https://github.com/junr03/rex-agents/issues/10).
+
+## Install
+
+Use Rex Server 1.1.0-preview.3 with the Mac app. See the
+[verification record](docs/validation.md) for tested versions and limits.
+The server needs its Rex CLI on PATH for remote operations. No separate
+Lua runtime or build tools are needed.
+
+Download and unpack the repository. From its root, set `dist=.` in your
+shell. Alternatively, with Nix flakes, use
+`dist="$(nix build .#default --no-link --print-out-paths)/share/rex-agents"`.
+Run the following on the server that will host Agents. For a custom
+server configuration, set `config` to the actual file path instead.
+
+```sh
+config="${REX_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/rex/init.lua}"
+dir=$(dirname "$config")
+mkdir -p "$dir" &&
+  mkdir "$dir/agents" &&
+  cp "$dist"/agents/*.lua "$dir/agents/" &&
+  chmod u+w "$dir"/agents/*.lua
+```
+
+If the directory already exists, stop and check whether it's an earlier
+installation. Keep a backup of any existing configuration. Add these
+lines from [the example](examples/init.lua) to your configuration,
+creating the file if needed. Leave existing settings in place. Check
+for another plain Enter binding first. Agents passes Enter through
+outside its own panes.
+
+```lua
+rex.plugin({ name = "com.junr03.agents", module = "agents" })
+require("agents.bindings")
+require("agents.return").setup({ shortcut = "cmd+shift+a" })
+```
+
+Choose an unused shortcut. Calling `setup()` without options registers
+only the actions. Some Mac clients omit remote actions from the command
+palette, so we recommend the shortcut. Review [discovery settings](#configure-discovery)
+before reloading. The default includes all directly registered hosts.
+
+Run `rex config check "$config"` and resolve any diagnostics. Confirm
+that the module path ends in your new `agents/init.lua`. Run
+`rex config reload`, then `rex block types`. Wait until
+`com.junr03.agents` is available. Reloading starts the plugin
+asynchronously, so `plugin_restarting` can appear briefly.
+
+From a terminal inside the desired Rex session, run this once.
+
+```sh
+rex block new com.junr03.agents
+```
+
+Rex creates a split. You can float the pane like any other block.
+Start a [supported agent](#agent-compatibility) in another pane, select
+its row in Agents and press Enter. Use your shortcut to return.
+
+### Jump across machines
+
+1. Register the remote session owner on the server hosting Agents.
+   Connect the same Mac app to both servers. Verify the app appears in
+   `rex -S HOST client ls --json` on both sides, replacing HOST with
+   each server's label or endpoint.
+2. [Pair the two app identities](docs/methods.md#pair-remote-apps) in
+   the installed `agents/routes.lua`. Use the session owner's label,
+   even for a shell executing on a third machine. Keep the file private.
+3. For [Return across servers](docs/return.md#return-across-servers),
+   install Agents and the shortcut on the destination too. Register
+   the original server there and reverse the pair's source and
+   destination in the route back. Check and reload each configuration.
+4. Open a reporting agent on the remote server. In Agents press /
+   and type the machine name, select the row and press Enter. Try
+   Return from that session.
+
+For an unreachable server, verify its registration, access and CLI
+path. Agents retains stale rows while reconnecting. Press r to refresh.
+If a jump fails, check that the pair matches one connected app per
+server. Give duplicate apps distinct labels. Place detached panes in
+a tab first. If the app refuses selection, check its permissions.
+**The Remote Control requirement is unverified.** Agents leaves that
+setting unchanged.
+
+### Upgrade or remove
+
+Close Agents panes first. Keep a private backup of the installed
+`agents/` directory and the Rex configuration. For an upgrade, move the
+old module aside, repeat the copy step from the new distribution, and
+restore your `settings.lua` and `routes.lua` into the new directory.
+Compare the registration with the new example and avoid duplicate
+bindings. Check, reload, wait for availability and open a fresh pane.
+
+To remove Agents, delete only its registration, bindings and setup
+calls from your configuration. Check and reload. Confirm the block is
+gone from `rex block types`, then move its module directory aside.
+Keep shared host registrations and unrelated configuration intact.
 
 ## Development
 
@@ -20,30 +116,9 @@ nix develop
 ```
 
 The shell includes Rex Server 1.1.0-preview.3, Lua, Busted, StyLua,
-Luacheck, ShellCheck, jq and nixfmt. The checks cover formatting, linting
-and plugin registration. To run just the registration test with Bash,
-Rex and jq installed, use `bash tests/registration.sh`.
-
-The test copies the [example configuration](examples/init.lua) into a
-temporary directory and creates an empty module there. It verifies that
-Rex finds the expected file without warnings. It leaves your configuration
-and running sessions untouched.
-
-## Planned installation
-
-The release will include a self-contained Lua module and an optional
-Nix package. For manual installation, the `agents/` directory will sit
-beside the hosting server's [Rex configuration](https://www.superlogical.com/rex/docs/customize/config).
-The proposed entry in the existing `init.lua` is
-
-```lua
-rex.plugin({ name = "com.junr03.agents", module = "agents" })
-```
-
-Rex Server 1.1.0-preview.3 resolves this entry to `agents/init.lua` when
-the directory is present. Check the plugin path and warnings with
-`rex config check`. This checks registration without starting the plugin.
-The [block API is experimental](https://www.superlogical.com/rex/changelog?platform=server).
+Luacheck, ShellCheck, jq, nixfmt and Python with WebSockets. See
+[validation](docs/validation.md), [design](DESIGN.md) and the
+[glossary](GLOSSARY.md).
 
 ## Agent compatibility
 
@@ -71,6 +146,45 @@ lists Cursor CLI and Aider as notification-only for this purpose. See the
 [protocol adoption tracker](https://areweosc7501yet.com/) for more tools.
 An additional agent's reported application ID must be in the block's
 configured list before it appears.
+
+### Configure discovery
+
+By default, Agents recognizes these exact application IDs. The links
+point to the upstream reporters.
+
+| Agent | Application ID |
+| --- | --- |
+| [Codex](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/terminal_program_status.rs) | `codex` |
+| [OpenCode](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/context/program-status.ts) | `opencode` |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/modes/interactive/program-status-reporter.ts) | [`pi` by default](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/config.ts) |
+| [Crush](https://github.com/charmbracelet/crush/blob/main/internal/ui/model/program_status.go) | `crush` |
+
+For another reporter, including Claude Code, check its actual ID below
+before adding it. Protocol support alone does not establish the ID.
+
+The installed `agents/settings.lua` returns `{}` by default. Edit that
+copy and run `rex config reload`. Preserve your settings when upgrading.
+For example, to list only Codex and a custom reporter on two servers:
+
+```lua
+return {
+    agents = { include = { codex = "Codex", ["my-agent"] = "My Agent" } },
+    hosts = { include = { "local", "studio" } },
+}
+```
+
+- Each `include` replaces that category's defaults. An empty include
+  selects none. Each `exclude` removes exact, case-sensitive names
+  after inclusion. For example, `agents = { exclude = { "pi" } }` keeps
+  the other defaults. Custom agents use the same status and jump rules.
+- By default, Agents monitors the local Rex server and every directly
+  registered server. Use `local` for the block's server and Rex host
+  labels for other session owners. Exclude every alias of a server to
+  skip it. For example, `hosts = { exclude = { "studio", "backup" } }`
+  skips both registrations. Rex itself can still probe registered hosts.
+- The machine pill names the execution host. A pane running on an
+  excluded machine can still appear when a monitored server owns its
+  session and reports its status.
 
 ### Check a missing agent
 

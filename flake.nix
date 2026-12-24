@@ -7,19 +7,41 @@
   };
 
   outputs =
-    { rex, nixpkgs, ... }:
+    {
+      self,
+      rex,
+      nixpkgs,
+    }:
     let
       forEachSystem = nixpkgs.lib.genAttrs (builtins.attrNames rex.packages);
       checkTools = pkgs: [
         rex.packages.${pkgs.stdenv.hostPlatform.system}.default
+        pkgs.lua
         pkgs.jq
         pkgs.luaPackages.luacheck
         pkgs.stylua
         pkgs.shellcheck
         pkgs.nixfmt
+        (pkgs.python3.withPackages (ps: [ ps.websockets ]))
       ];
     in
     {
+      packages = forEachSystem (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.runCommand "rex-agents" { } ''
+            root="$out/share/rex-agents"
+            mkdir -p "$root/agents" "$root/examples"
+            cp ${./agents}/*.lua "$root/agents/"
+            cp ${./examples/init.lua} "$root/examples/init.lua"
+            cp ${./LICENSE} "$root/LICENSE"
+          '';
+        }
+      );
+
       devShells = forEachSystem (
         system:
         let
@@ -28,7 +50,6 @@
         {
           default = pkgs.mkShell {
             packages = checkTools pkgs ++ [
-              pkgs.lua
               pkgs.luaPackages.busted
             ];
           };
@@ -50,10 +71,23 @@
                 export HOME="$TMPDIR"
                 cd ${./.}
                 nixfmt --check flake.nix
-                stylua --check examples
-                luacheck examples --globals rex
-                shellcheck tests/registration.sh
+                stylua --check examples agents
+                luacheck examples agents --globals rex
+                shellcheck tests/*.sh
                 bash tests/registration.sh
+                REX_AGENTS_DIST=${self.packages.${system}.default}/share/rex-agents bash tests/jump.sh install
+                lua tests/discovery.lua
+                lua tests/state.lua
+                lua tests/live.lua
+                bash tests/jump.sh live
+                bash tests/jump.sh discovery
+                bash tests/jump.sh servers
+                bash tests/jump.sh outage
+                bash tests/jump.sh settings
+                bash tests/jump.sh render
+                bash tests/jump.sh return
+                bash tests/jump.sh methods
+                bash tests/jump.sh
                 touch "$out"
               '';
         }

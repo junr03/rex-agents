@@ -6,7 +6,7 @@ fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 cp examples/init.lua "$fixture/init.lua"
 mkdir "$fixture/agents"
-touch "$fixture/agents/init.lua"
+cp agents/*.lua "$fixture/agents/"
 
 # Rex may exit successfully even when a missing module produces a warning.
 rex config check "$fixture/init.lua" --json |

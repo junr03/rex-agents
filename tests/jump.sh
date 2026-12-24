@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep the preview server, its shells and the CLI away from the user's Rex state.
+work=$(mktemp -d)
+function cleanup() {
+    for server in "${pid:-}" "${second:-}"; do
+        if [[ -n "$server" ]]; then
+            kill "$server" 2>/dev/null || true
+            wait "$server" || true
+        fi
+    done
+    rm -rf "$work"
+}
+trap cleanup EXIT
+export HOME="$work" XDG_RUNTIME_DIR="$work" XDG_CONFIG_HOME="$work" XDG_STATE_HOME="$work"
+unset REX_SESSION REX_SERVER REX_CLIENT REX_BLOCK REX_CONFIG
+export SHELL
+SHELL=$(command -v bash)
+socket="unix://$work/server.sock"
+function start_server() {
+    local name=$1
+    "$REX_TEST_CLI" server run --listen "unix://$work/$name.sock" --state-dir "$work/$name-state" \
+        --restore=false --config "$work/$name.lua" --log-level error >"$work/$name.log" 2>&1 &
+    server_pid=$!
+}
+
+touch "$work/server.lua"
+# Count only CLI launches from the hosting server, not the test driver.
+mkdir "$work/bin"
+export REX_TEST_CLI
+REX_TEST_CLI=$(command -v rex)
+printf '#!%s\n' "$SHELL" > "$work/bin/rex"
+cat >> "$work/bin/rex" <<'EOF'
+echo jump >> "$HOME/launches"
+printf '%s\n' "$@" >> "$HOME/arguments"
+exec "$REX_TEST_CLI" "$@"
+EOF
+chmod +x "$work/bin/rex"
+mkdir "$work/agents"
+cp "${REX_AGENTS_DIST:-.}"/agents/*.lua "$work/agents/"
+driver=${1:-client}
+if [[ "$driver" == client ]]; then cp -f examples/prototype.lua "$work/agents/init.lua"; fi
+echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
+PATH="$work/bin:$PATH" start_server server
+pid=$server_pid
+start_server remote
+second=$server_pid
+for name in server remote; do
+    for _ in {1..100}; do
+        if rex --autostart=false -S "unix://$work/$name.sock" session ls -q >/dev/null 2>&1; then break; fi
+        sleep .05
+    done
+done
+python3 -B "tests/$driver.py" "$work"
