@@ -169,6 +169,17 @@ def run_case(stack, name, server=local, execution_host=None):
                 json.dumps(dict(columns=width, rows=2)))
             wait_for(lambda: cli(local, "capture", "-s", origin, "-b", agents, "--trim"), expected)
 
+    if name == "detached":
+        api(server, "session.detach_block", session_id=owner, block_id=target)
+        before = inventory()
+        source.press(origin)
+        error = source.receive("client.key", expect_error=True)
+        assert "Detached" in error and "place" in error, error
+        assert inventory() == before
+        observer.check_focus(owner, tab, wrong)
+        print(f"{name} passed")
+        return
+
     before = inventory()
     tabs, panes = before[server, owner]
     assert tab in tabs and target in panes
@@ -273,6 +284,7 @@ def run_case(stack, name, server=local, execution_host=None):
 
 
 for case, destination, execution_host in [
+    ("detached", local, None),
     ("pane", local, None),
     ("tab", local, None),
     ("session", local, None),

@@ -1,3 +1,4 @@
+local navigate = require("agents.navigate")
 local target = require("agents.target")
 
 local remote = target.server and require("agents.connection")(target)
@@ -97,7 +98,6 @@ local failures = {
 }
 
 local function jump(ctx, source_window_id)
-	local destination = { session_id = target.session_id, block_id = target.block_id }
 	if target.server then
 		local id, source, pair = mapped_client(ctx.client_id)
 		local result = remote({ client_id = id })
@@ -108,18 +108,7 @@ local function jump(ctx, source_window_id)
 		return
 	end
 
-	local info = assert(rex.call("session.describe_block", destination))
-	assert(info.block.window_id, "Target pane is detached")
-	assert(rex.call("session.focus_block", destination))
-	-- Server focus can change while the Mac keeps showing the source tab.
-	if ctx.session_id ~= target.session_id or source_window_id ~= info.block.window_id then
-		assert(rex.call("client.perform", {
-			client_id = ctx.client_id,
-			action = "session.select",
-			args = { session_id = target.session_id, window_id = info.block.window_id },
-			timeout_ms = 2000,
-		}))
-	end
+	assert(navigate(ctx, source_window_id, target))
 end
 
 -- The block's key callback has no client ID. A Rex binding identifies the
