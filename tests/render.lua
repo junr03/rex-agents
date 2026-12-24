@@ -45,10 +45,15 @@ local function check()
 	cache.selected = last
 	local spaced = draw(80, 4)
 	assert(spaced[2] == "Café / Code / 界review")
-	assert(spaced[3] == "")
-	assert(spaced[4]:match("^store / api / tests +$"))
+	assert(spaced[4] == "")
+	assert(spaced[3]:match("^store / api / tests +$"))
 	local compact = draw(80, 3)
-	assert(compact[2] == spaced[2] and compact[3] == spaced[4])
+	assert(compact[2] == spaced[2] and compact[3] == spaced[3])
+	last.group = "Idle"
+	local grouped = draw(16, 6)
+	assert(grouped[3] == "" and grouped[4] == "○ Idle  1")
+	assert(draw(16, 4)[3] == "○ Idle  1")
+	last.group = "Working"
 	cache.rows = { row, row, row, last }
 	local scrolled = draw(32, 3)
 	assert(scrolled[1] == "● Working  4")

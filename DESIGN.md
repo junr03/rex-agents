@@ -50,9 +50,10 @@ a directory, process or task.
 Show each pane on one line as `session / tab / pane` using Rex labels.
 Omit empty components. Shorten long paths from the left so the pane
 name stays visible. Reverse the selected line across the full width.
-Separate adjacent panes within each group with a blank line when the
-whole list fits with spacing. Use the terminal palette for status
-headings and pair each color with a symbol and text.
+Keep panes on consecutive lines and dim the path before each pane name.
+Leave a blank line between status groups when the whole list fits.
+Use the terminal palette for status headings and pair each color with
+a symbol and text.
 
 Show the nonempty groups in order of Awaiting input, Error, Done, Working
 and Idle. Within each group, put recent updates first using the timestamp

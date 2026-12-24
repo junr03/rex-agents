@@ -69,16 +69,18 @@ local function layout(cache, cells)
 			name = "Unreachable: " .. server
 		end
 		if not group or group.name ~= name then
+			if group then
+				gaps = gaps + 1
+			end
 			local status = groups[name]
 			group = {
 				name = name,
+				gap = group ~= nil,
 				count = 0,
 				text = status and status[1] .. " " .. name or name,
 				style = status and status[2] or warning,
 			}
 			table.insert(lines, group)
-		else
-			gaps = gaps + 1
 		end
 		group.count = group.count + 1
 		local selected = row == cache.selected
@@ -90,7 +92,7 @@ local function layout(cache, cells)
 			style = selected and selection,
 			selected = selected,
 			group = group,
-			gap = group.count > 1,
+			label = clean(row.label),
 		})
 	end
 	local unavailable = {}
@@ -189,7 +191,7 @@ function render.draw(b, frame)
 			end
 		end
 	end
-	-- Leave space between peers only if every row still fits.
+	-- Leave space between groups only if every row still fits.
 	local available = height - start + 1
 	local spaced = #lines + gaps <= available
 	local top = math.max(1, first - available + 1)
@@ -208,7 +210,15 @@ function render.draw(b, frame)
 			y = y + 1
 		end
 		local text = line.selected and pad(line.text, cells) or line.text
-		print_line(y, text, line.style)
+		-- Keep the pane name prominent when several rows share a path.
+		local label = line.label
+		if not line.selected and label and label ~= "" and text:sub(-#label) == label then
+			local prefix = text:sub(1, #text - #label)
+			print_line(y, prefix, muted)
+			print_line(y, label, nil, width(prefix) + 1)
+		else
+			print_line(y, text, line.style)
+		end
 		if line.count then
 			print_line(y, "  " .. line.count, muted, width(text) + 1)
 		end
