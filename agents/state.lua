@@ -64,7 +64,7 @@ function state.update(cache, rows)
 		end
 	end
 	table.sort(cache.all_rows, function(a, b)
-		if (not a.unreachable) ~= (not b.unreachable) then
+		if (not a.unreachable) ~= not b.unreachable then
 			return not a.unreachable
 		elseif a.unreachable and a.server ~= b.server then
 			return a.server < b.server
