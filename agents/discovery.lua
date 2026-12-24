@@ -93,24 +93,36 @@ function discovery.servers()
 	return registry and registry.hosts or {}
 end
 
-function discovery.remote(b, host, callback)
-	local function poll(block, start)
+function discovery.stop(host)
+	rex.call("client.action", { action = "agents_snapshot", args = { label = host.label, stop = true } })
+end
+
+function discovery.remote(host, active, callback)
+	local revision = 0
+	local function poll(start)
+		if not active() then
+			return
+		end
 		local response = rex.call("client.action", {
 			action = "agents_snapshot",
-			args = { label = host.label, start = start },
+			args = { label = host.label, start = start, revision = revision },
 		})
-		local result = response and response.result
-		if result and result.pending then
-			block:after(0.05, function(current)
-				poll(current, false)
-			end)
-		elseif result and result.rows then
-			callback(block, result.rows)
-		else
-			callback(block, nil, "Server unavailable. Press r to retry.")
+		if not active() then
+			return
 		end
+		local result = response and response.result
+		if result and result.rows then
+			revision = result.revision
+			callback(result.rows)
+		elseif not (result and result.pending) then
+			callback(nil, "Server unavailable. Press r to retry.")
+			return
+		end
+		rex.after(revision == 0 and 0.05 or 0.25, function()
+			poll(false)
+		end)
 	end
-	poll(b, true)
+	poll(true)
 end
 
 function discovery.combine(local_rows, servers, snapshots)

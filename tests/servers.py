@@ -61,3 +61,6 @@ with ExitStack() as clients:
         receiver.accept_selection(second, target["window_id"])
         assert source.receive("client.key")["handled"]
         receiver.check_focus(second, target["window_id"], target["block_id"])
+
+cli(remote, "window", "rename", "-s", second, "new-name")
+wait_for(lambda: {row["tab"] for row in rows() if row["session_id"] == second}, {"new-name"})

@@ -57,6 +57,8 @@
                 bash tests/registration.sh
                 lua tests/discovery.lua
                 lua tests/state.lua
+                lua tests/live.lua
+                bash tests/jump.sh live
                 bash tests/jump.sh discovery
                 bash tests/jump.sh servers
                 bash tests/jump.sh render

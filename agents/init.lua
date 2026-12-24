@@ -1,44 +1,17 @@
 local notice = require("agents.notice")
-local discovery = require("agents.discovery")
+local live = require("agents.live")
 local state = require("agents.state")
-
-local function refresh(b)
-	local cache = b.cache
-	local generation = {}
-	cache.generation = generation
-	local rows, err = discovery.snapshot()
-	local servers = discovery.servers()
-	local snapshots = cache.snapshots or {}
-	cache.snapshots = snapshots
-	if not cache.notice_target then
-		cache.message = err
-	end
-	local function publish(block)
-		state.update(cache, discovery.combine(rows, servers, snapshots))
-		block:redraw()
-	end
-	publish(b)
-	for _, host in ipairs(servers) do
-		discovery.remote(b, host, function(block, result)
-			if cache.generation == generation then
-				snapshots[host.label] = result
-				publish(block)
-			end
-		end)
-	end
-end
 
 rex.block_type({
 	name = "com.junr03.agents",
 	title = "Agents",
-	create = function(b)
-		b:after(0.01, refresh)
-	end,
+	create = live.start,
+	close = live.stop,
 	key = function(b, event)
 		local cache = b.cache
 		local key = event.key
 		if key == "r" then
-			b:after(0.01, refresh)
+			live.refresh()
 		elseif key == "escape" or key == "esc" or event.text == "\27" then
 			notice.clear(cache)
 		elseif cache.rows then
