@@ -84,7 +84,11 @@ local function check()
 	assert(draw(80, 4)[1] == "No matches")
 	cache.filter = nil
 	cache.unreachable = { west = true }
+	cache.grace = { west = true }
+	assert(draw(80, 4)[1] == "No reporting agents")
+	cache.grace = nil
 	assert(draw(80, 4)[1] == "Unreachable: west")
+	row.group = "Unreachable"
 	row.unreachable = true
 	row.server = "west"
 	cache.rows = { row }

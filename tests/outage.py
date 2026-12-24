@@ -63,7 +63,7 @@ def rows():
     return method("list_agents")["rows"]
 
 
-wait_for(lambda: "Unreachable: owner" in screen(), True)
+wait_for(lambda: "Unreachable: owner" in screen(), True, attempts=120)
 with Endpoint(str(endpoint), Relay):
     wait_for(screen, "No reporting agents")
     report = ["--shell=none", "--", "bash", "-c",
@@ -79,6 +79,7 @@ def stale():
 
 
 wait_for(stale, [original["block_id"]])
+assert "Unreachable" not in screen()
 with ExitStack() as stack:
     source, receiver = Client(stack, local), Client(stack, remote)
     source.attach(origin)
@@ -102,6 +103,7 @@ with ExitStack() as stack:
         receiver.check_focus(second, original["window_id"], original["block_id"])
 
     wait_for(stale, [original["block_id"]])
+    wait_for(lambda: "Unreachable: owner" in screen(), True, attempts=120)
     healthy = cli(local, "new", "healthy", *report)
     wait_for(lambda: len(rows()), 2)
     first = rows()[0]

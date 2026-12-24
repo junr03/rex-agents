@@ -106,7 +106,7 @@ local function layout(cache, cells)
 	local now = os.time()
 	for _, row in ipairs(cache.rows) do
 		local name = row.group
-		if row.unreachable then
+		if name == "Unreachable" then
 			local server = row.server or "local"
 			seen[server] = true
 			name = "Unreachable: " .. server
@@ -148,7 +148,7 @@ local function layout(cache, cells)
 	end
 	local unavailable = {}
 	for server, offline in pairs(cache.unreachable or {}) do
-		if offline and not seen[server] then
+		if offline and not seen[server] and not (cache.grace and cache.grace[server]) then
 			table.insert(unavailable, server)
 		end
 	end

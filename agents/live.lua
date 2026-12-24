@@ -5,31 +5,48 @@ local live = {}
 
 -- One subscription per server for the plugin, independent selections per block.
 local blocks, servers, snapshots = {}, {}, {}
-local unreachable = {}
+local unreachable, grace = {}, {}
+local outage_grace_seconds = 2
 local rows, err
 local delay_local = 0.5
 local generation, pending, subscription = 0, false, nil
 
-local function mark_offline(label, snapshot)
-	unreachable[label] = true
-	for _, row in ipairs(snapshot or {}) do
-		row.unreachable = true
-	end
-end
-
 local function publish(recovered)
+	if recovered then
+		grace[recovered] = nil
+	end
 	for _, b in pairs(blocks) do
 		local cache = b.cache
 		if recovered and cache.reason == "unreachable" and (cache.notice_target.server or "local") == recovered then
 			notice.clear(cache)
 		end
 		if not cache.notice_target then
-			cache.message = err
+			cache.message = not grace["local"] and err or nil
 		end
 		cache.unreachable = unreachable
+		cache.grace = grace
 		state.update(cache, discovery.combine(rows, servers, snapshots))
 		b:redraw()
 	end
+end
+
+local function mark_offline(label, snapshot)
+	if unreachable[label] then
+		return
+	end
+	-- Block jumps immediately. Only delay the visual change, once per outage.
+	unreachable[label] = true
+	for _, row in ipairs(snapshot or {}) do
+		row.unreachable = true
+	end
+	local token = {}
+	grace[label] = token
+	rex.after(outage_grace_seconds, function()
+		if grace[label] == token then
+			grace[label] = nil
+			publish()
+		end
+	end)
 end
 
 local function invalidate()
@@ -144,6 +161,7 @@ function live.refresh()
 		end
 		for _, host in ipairs(previous) do
 			if not registered[host.label] then
+				grace[host.label] = nil
 				discovery.stop(host)
 			end
 		end
@@ -167,6 +185,7 @@ function live.stop(b)
 	blocks[b.id] = nil
 	if not next(blocks) then
 		generation = generation + 1
+		grace = {}
 		rows, snapshots, unreachable, err, delay_local = nil, {}, {}, nil, 0.5
 		subscription = nil
 		rex.after(0.01, function()
