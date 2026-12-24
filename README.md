@@ -1,15 +1,109 @@
 # Agents for Rex
 
-**Agents** is a custom Rex block in development for finding coding agents
-across servers. The goal is to press Enter on a row and start typing in
-the agent's existing pane, even when another server owns its session.
+**Agents** lists coding agents reporting status to Rex. Choose a row
+with j or k and press Enter to focus the existing terminal pane. The
+machine in brackets runs the agent. A different server may own its tab.
 
-**Navigation prototype** — The [one-row experiment](docs/navigation.md)
-targets a configured terminal block. The Linux tests exercise the real
-Rex control API with disposable clients. On Mac, Enter moved focus to another
-pane in the same tab and the next keystroke reached that pane.
-Automatic agent discovery and the full list are planned.
-See the [design](DESIGN.md) and [glossary](GLOSSARY.md).
+See [keyboard controls and filtering](docs/input.md), [Return](docs/return.md)
+and [block methods](docs/methods.md). Use the keyboard on Rex Server
+1.1.0-preview.3 and preview.4. Neither delivered wheel events or clicks
+to the tested Lua callbacks, so wheel scrolling and double-click jumps
+remain open in [#10](https://github.com/junr03/rex-agents/issues/10).
+
+## Install
+
+Use Rex Server 1.1.0-preview.3 with the Mac app. See the
+[verification record](docs/validation.md) for tested versions and limits.
+The server needs its Rex CLI on PATH for remote operations. No separate
+Lua runtime or build tools are needed.
+
+Download and unpack the repository. From its root, set `dist=.` in your
+shell. Alternatively, with Nix flakes, use
+`dist="$(nix build .#default --no-link --print-out-paths)/share/rex-agents"`.
+Run the following on the server that will host Agents. For a custom
+server configuration, set `config` to the actual file path instead.
+
+```sh
+config="${REX_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/rex/init.lua}"
+dir=$(dirname "$config")
+mkdir -p "$dir" &&
+  mkdir "$dir/agents" &&
+  cp "$dist"/agents/*.lua "$dir/agents/" &&
+  chmod u+w "$dir"/agents/*.lua
+```
+
+If the directory already exists, stop and check whether it's an earlier
+installation. Keep a backup of any existing configuration. Add these
+lines from [the example](examples/init.lua) to your configuration,
+creating the file if needed. Leave existing settings in place. Check
+for another plain Enter binding first. Agents passes Enter through
+outside its own panes.
+
+```lua
+rex.plugin({ name = "com.junr03.agents", module = "agents" })
+require("agents.bindings")
+require("agents.return").setup()
+rex.bind("cmd+shift+a", "return_to_agents")
+```
+
+The last line is optional. Choose an unused shortcut or use **Return
+to Agents** in the command palette. Review [discovery settings](#configure-discovery)
+before reloading. The default includes all directly registered hosts.
+
+Run `rex config check "$config"` and resolve any diagnostics. Confirm
+that the module path ends in your new `agents/init.lua`. Run
+`rex config reload`, then `rex block types`. Wait until
+`com.junr03.agents` is available. Reloading starts the plugin
+asynchronously, so `plugin_restarting` can appear briefly.
+
+From a terminal inside the desired Rex session, run this once.
+
+```sh
+rex block new com.junr03.agents
+```
+
+Rex creates a split. You can float the pane like any other block.
+Start a [supported agent](#agent-compatibility) in another pane, select
+its row in Agents and press Enter. Use your shortcut to return.
+
+### Jump across machines
+
+1. Register the remote session owner on the server hosting Agents.
+   Connect the same Mac app to both servers. Verify the app appears in
+   `rex -S HOST client ls --json` on both sides, replacing HOST with
+   each server's label or endpoint.
+2. [Pair the two app identities](docs/methods.md#pair-remote-apps) in
+   the installed `agents/routes.lua`. Use the session owner's label,
+   even for a shell executing on a third machine. Keep the file private.
+3. For [Return across servers](docs/return.md#return-across-servers),
+   install Agents and the shortcut on the destination too. Register
+   the original server there and reverse the pair's source and
+   destination in the route back. Check and reload each configuration.
+4. Open a reporting agent on the remote server. In Agents press /
+   and type the machine name, select the row and press Enter. Try
+   Return from that session.
+
+For an unreachable server, verify its registration, access and CLI
+path. Agents retains stale rows while reconnecting. Press r to refresh.
+If a jump fails, check that the pair matches one connected app per
+server. Give duplicate apps distinct labels. Place detached panes in
+a tab first. If the app refuses selection, check its permissions.
+**The Remote Control requirement is unverified.** Agents leaves that
+setting unchanged.
+
+### Upgrade or remove
+
+Close Agents panes first. Keep a private backup of the installed
+`agents/` directory and the Rex configuration. For an upgrade, move the
+old module aside, repeat the copy step from the new distribution, and
+restore your `settings.lua` and `routes.lua` into the new directory.
+Compare the registration with the new example and avoid duplicate
+bindings. Check, reload, wait for availability and open a fresh pane.
+
+To remove Agents, delete only its registration, bindings and setup
+calls from your configuration. Check and reload. Confirm the block is
+gone from `rex block types`, then move its module directory aside.
+Keep shared host registrations and unrelated configuration intact.
 
 ## Development
 
@@ -22,14 +116,9 @@ nix develop
 ```
 
 The shell includes Rex Server 1.1.0-preview.3, Lua, Busted, StyLua,
-Luacheck, ShellCheck, jq, nixfmt and Python with WebSockets. The checks
-cover formatting, linting, registration and routing. To run them separately
-inside the shell, use `bash tests/registration.sh` and `bash tests/jump.sh`.
-
-The navigation test starts two disposable Rex servers on private Unix
-sockets with temporary configuration and state. It exercises Enter and
-checks exactly which client receives the selection request. Python is
-only needed by the test client.
+Luacheck, ShellCheck, jq, nixfmt and Python with WebSockets. See
+[validation](docs/validation.md), [design](DESIGN.md) and the
+[glossary](GLOSSARY.md).
 
 ## Agent compatibility
 

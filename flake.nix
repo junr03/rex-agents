@@ -7,7 +7,11 @@
   };
 
   outputs =
-    { rex, nixpkgs, ... }:
+    {
+      self,
+      rex,
+      nixpkgs,
+    }:
     let
       forEachSystem = nixpkgs.lib.genAttrs (builtins.attrNames rex.packages);
       checkTools = pkgs: [
@@ -22,6 +26,22 @@
       ];
     in
     {
+      packages = forEachSystem (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.runCommand "rex-agents" { } ''
+            root="$out/share/rex-agents"
+            mkdir -p "$root/agents" "$root/examples"
+            cp ${./agents}/*.lua "$root/agents/"
+            cp ${./examples/init.lua} "$root/examples/init.lua"
+            cp ${./LICENSE} "$root/LICENSE"
+          '';
+        }
+      );
+
       devShells = forEachSystem (
         system:
         let
@@ -55,6 +75,7 @@
                 luacheck examples agents --globals rex
                 shellcheck tests/*.sh
                 bash tests/registration.sh
+                REX_AGENTS_DIST=${self.packages.${system}.default}/share/rex-agents bash tests/jump.sh install
                 lua tests/discovery.lua
                 lua tests/state.lua
                 lua tests/live.lua
