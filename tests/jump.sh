@@ -49,4 +49,4 @@ for name in server remote; do
         sleep .05
     done
 done
-python3 tests/client.py "$work"
+python3 "${1:-tests/client.py}" "$work"

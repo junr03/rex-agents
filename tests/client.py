@@ -169,6 +169,20 @@ def run_case(stack, name, server=local, execution_host=None):
                 json.dumps(dict(columns=width, rows=2)))
             wait_for(lambda: cli(local, "capture", "-s", origin, "-b", agents, "--trim"), expected)
 
+    if name == "minimized":
+        layer = api(server, "session.float_block", session_id=owner, block_id=target,
+                    bounds=[0.1, 0.1, 0.6, 0.6])["layer_id"]
+        api(server, "session.set_layer_state", session_id=owner, layer_id=layer, state="minimized")
+    if name == "closed":
+        cli(server, "block", "close", "-s", owner, target)
+        before = inventory()
+        source.press(origin)
+        error = source.receive("client.key", expect_error=True)
+        assert "Pane closed" in error, error
+        assert inventory() == before
+        observer.check_focus(owner, tab, wrong)
+        print(f"{name} passed")
+        return
     if name == "detached":
         api(server, "session.detach_block", session_id=owner, block_id=target)
         before = inventory()
@@ -224,6 +238,11 @@ def run_case(stack, name, server=local, execution_host=None):
         receiver.attach(owner)
     receiver.check_focus(owner, tab, target)
     observer.check_focus(owner, tab, target)
+    if name == "minimized":
+        view = api(server, "session.view", session_id=owner)
+        restored = next(item for win in view["windows"] for item in win["layers"]
+                        if item["layer_id"] == layer)
+        assert restored.get("state", "normal") == "normal"
     assert inventory() == before
     receiver.press(owner, "x")
     assert not receiver.receive("client.key")["handled"]
@@ -283,14 +302,17 @@ def run_case(stack, name, server=local, execution_host=None):
     print(f"{name} passed")
 
 
-for case, destination, execution_host in [
-    ("detached", local, None),
-    ("pane", local, None),
-    ("tab", local, None),
-    ("session", local, None),
-    ("server", remote, None),
-    ("paired", remote, None),
-    ("execution host", remote, "execution"),
-]:
-    with ExitStack() as clients:
-        run_case(clients, case, destination, execution_host)
+if __name__ == "__main__":
+    for case, destination, execution_host in [
+        ("closed", local, None),
+        ("minimized", local, None),
+        ("detached", local, None),
+        ("pane", local, None),
+        ("tab", local, None),
+        ("session", local, None),
+        ("server", remote, None),
+        ("paired", remote, None),
+        ("execution host", remote, "execution"),
+    ]:
+        with ExitStack() as clients:
+            run_case(clients, case, destination, execution_host)
