@@ -5,7 +5,9 @@ which coding agents need your input across local and remote sessions.
 Split, resize or float it like any other Rex pane.
 Select a row and press **Enter** to jump to its terminal pane.
 
-![Agents groups three panes by status. A Codex pane awaiting input is selected above two working agents.](docs/assets/agents.svg)
+![Filter by atlas, jump to a remote checkout pane and return to Agents](docs/assets/demo.gif)
+
+*Demo with sample reports on two Rex servers. [Static preview](docs/assets/agents.svg).*
 
 ## Get started
 
@@ -22,6 +24,17 @@ directly registered servers.
 
 Use **j/k** to move, **/** to filter, and **Enter** to jump.
 Use your [Return shortcut](docs/return.md) to get back to the list.
+
+## Privacy
+
+Agents reads Rex status records, pane labels, working directories and
+connection details. Task titles and paths can be sensitive. Remote rows
+come back to the server hosting Agents and are available through
+[block methods](docs/methods.md). Agents keeps snapshots in memory,
+doesn’t scrape terminal output and sends no telemetry.
+
+To limit discovery to the local server, add `hosts = { include = { "local" } }`
+to the table returned by [`agents/settings.lua`](docs/discovery.md) before reloading.
 
 ## How it works
 

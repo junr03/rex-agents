@@ -37,9 +37,13 @@ printf '%s\n' "$@" >> "$HOME/arguments"
 exec "$REX_TEST_CLI" "$@"
 EOF
 chmod +x "$work/bin/rex"
-mkdir "$work/agents"
-cp "${REX_AGENTS_DIST:-.}"/agents/*.lua "$work/agents/"
 driver=${1:-client}
+if [[ "$driver" == install ]]; then
+    sh "${REX_AGENTS_DIST:-.}/install.sh" "$work/server.lua"
+else
+    mkdir "$work/agents"
+    cp "${REX_AGENTS_DIST:-.}"/agents/*.lua "$work/agents/"
+fi
 if [[ "$driver" == client ]]; then cp -f examples/prototype.lua "$work/agents/init.lua"; fi
 echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
 if [[ "$driver" == servers ]]; then
