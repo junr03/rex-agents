@@ -1,5 +1,48 @@
 local discovery = {}
-local applications = { codex = "Codex" }
+local defaults = { codex = "Codex", pi = "Pi", crush = "Crush", opencode = "OpenCode" }
+local applications = defaults
+local included, excluded = nil, {}
+
+local function check_keys(options, first, second)
+	for key, value in pairs(options) do
+		assert((key == first or key == second) and type(value) == "table", "Invalid Agents setting: " .. tostring(key))
+	end
+end
+
+local function names(list)
+	local set = {}
+	for key, name in pairs(list) do
+		assert(type(key) == "number" and key >= 1 and key <= #list and key % 1 == 0, "Expected an array of names")
+		assert(type(name) == "string" and name ~= "", "Expected a nonempty name")
+		set[name] = true
+	end
+	return set
+end
+
+function discovery.configure(settings)
+	check_keys(settings, "agents", "hosts")
+	local agents, hosts = settings.agents or {}, settings.hosts or {}
+	check_keys(agents, "include", "exclude")
+	check_keys(hosts, "include", "exclude")
+	local registry = {}
+	for id, label in pairs(agents.include or defaults) do
+		assert(
+			type(id) == "string" and id ~= "" and type(label) == "string" and label ~= "",
+			"Expected application ID to name mapping"
+		)
+		registry[id] = label
+	end
+	for id in pairs(names(agents.exclude or {})) do
+		registry[id] = nil
+	end
+	included, excluded = hosts.include and names(hosts.include), names(hosts.exclude or {})
+	applications = registry
+end
+
+function discovery.enabled(server)
+	local label = server or "local"
+	return not excluded[label] and (not included or included[label] == true)
+end
 
 local function summarize(session, tabs, block, hosts, server)
 	local records = {}
@@ -50,8 +93,12 @@ function discovery.rows(sessions, hosts, server)
 end
 
 function discovery.snapshot(server)
+	if not discovery.enabled(server) then
+		return {}
+	end
 	local hosts = {}
-	for _, host in ipairs(discovery.servers()) do
+	local registry = rex.call("hosts.list", {})
+	for _, host in ipairs(registry and registry.hosts or {}) do
 		hosts[host.id] = host.label
 	end
 	local sessions = rex.call("session.list", {})
@@ -90,27 +137,45 @@ end
 
 function discovery.servers()
 	local registry = rex.call("hosts.list", {})
-	return registry and registry.hosts or {}
-end
-
-function discovery.remote(b, host, callback)
-	local function poll(block, start)
-		local response = rex.call("client.action", {
-			action = "agents_snapshot",
-			args = { label = host.label, start = start },
-		})
-		local result = response and response.result
-		if result and result.pending then
-			block:after(0.05, function(current)
-				poll(current, false)
-			end)
-		elseif result and result.rows then
-			callback(block, result.rows)
-		else
-			callback(block, nil, "Server unavailable. Press r to retry.")
+	local servers = {}
+	for _, host in ipairs(registry and registry.hosts or {}) do
+		if discovery.enabled(host.label) then
+			table.insert(servers, host)
 		end
 	end
-	poll(b, true)
+	return servers
+end
+
+function discovery.stop(host)
+	rex.call("client.action", { action = "agents_snapshot", args = { label = host.label, stop = true } })
+end
+
+function discovery.remote(host, active, callback)
+	local revision = 0
+	local function poll(start)
+		if not active() then
+			return
+		end
+		local response = rex.call("client.action", {
+			action = "agents_snapshot",
+			args = { label = host.label, start = start, revision = revision },
+		})
+		if not active() then
+			return
+		end
+		local result = response and response.result
+		if result and result.rows then
+			revision = result.revision
+			callback(result.rows)
+		elseif not (result and result.pending) then
+			callback(nil, "Server unavailable. Press r to retry.")
+			return
+		end
+		rex.after(revision == 0 and 0.05 or 0.25, function()
+			poll(false)
+		end)
+	end
+	poll(true)
 end
 
 function discovery.combine(local_rows, servers, snapshots)

@@ -33,6 +33,7 @@ REX_TEST_CLI=$(command -v rex)
 printf '#!%s\n' "$SHELL" > "$work/bin/rex"
 cat >> "$work/bin/rex" <<'EOF'
 echo jump >> "$HOME/launches"
+printf '%s\n' "$@" >> "$HOME/arguments"
 exec "$REX_TEST_CLI" "$@"
 EOF
 chmod +x "$work/bin/rex"
