@@ -1,7 +1,6 @@
 """Exercise the public Agents methods over isolated CLI and app connections."""
 
 import json
-import os
 from contextlib import ExitStack
 from shutil import copyfile
 
@@ -73,11 +72,6 @@ with ExitStack() as stack:
 spec = json.loads(cli(local, "block", "inspect", "-s", origin, agents, "--json"))
 assert {"list_agents", "select", "get_selection", "refresh", "jump"} <= spec["api"]["methods"].keys()
 
-(work / "agents/routes.lua").chmod(0o600)
-(work / "agents/routes.lua").write_text(f"""
-local app = {{kind="peer",uid={os.getuid()},platform="macos",label="test Mac"}}
-return {{owner={{client_pairs={{{{source=app,destination=app}}}}}}}}
-""")
 with (work / "server.lua").open("a") as config:
     config.write(f'rex.host({{label="owner", endpoints={{"unix://{work}/missing.sock","unix://{remote}"}}}})\n')
 cli(local, "config", "reload")
@@ -97,7 +91,23 @@ with ExitStack() as stack:
     assert app.receive("block.method")["reason"] == "identity"
     receiver.check_focus(away, row["window_id"], wrong)
     duplicate.ws.close()
+    duplicate = Client(stack, local)
+    app.send("block.method", session_id=origin, block_id=agents, method="jump", args=destination)
+    assert app.receive("block.method")["reason"] == "identity"
+    receiver.check_focus(away, row["window_id"], wrong)
+    duplicate.ws.close()
     app.send("block.method", session_id=origin, block_id=agents, method="jump", args=destination)
     receiver.accept_selection(away, row["window_id"])
     assert app.receive("block.method")["ok"]
     receiver.check_focus(away, row["window_id"], row["block_id"])
+    app.send("client.action", session_id=away, action="return_to_agents",
+             server="owner", servers=[dict(name="owner", id="remote")])
+    assert app.receive("client.action")["client_actions"] == [
+        dict(action="session.select", args=dict(session_id=origin, window_id=tab))]
+    app.check_focus(origin, tab, agents)
+    receiver.ws.close()
+    receiver = Client(stack, remote)
+    receiver.attach(away)
+    app.send("block.method", session_id=origin, block_id=agents, method="jump", args=destination)
+    receiver.accept_selection(away, row["window_id"])
+    assert app.receive("block.method")["ok"]

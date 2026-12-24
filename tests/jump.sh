@@ -20,7 +20,7 @@ SHELL=$(command -v bash)
 socket="unix://$work/server.sock"
 function start_server() {
     local name=$1
-    "$REX_TEST_CLI" server run --listen "unix://$work/$name.sock" --state-dir "$work/$name-state" \
+    REX_SERVER="unix://$work/$name.sock" "$REX_TEST_CLI" server run --listen "unix://$work/$name.sock" --state-dir "$work/$name-state" \
         --restore=false --config "$work/$name.lua" --log-level error >"$work/$name.log" 2>&1 &
     server_pid=$!
 }

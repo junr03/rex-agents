@@ -11,39 +11,8 @@ function M.remember(ctx)
 	end
 end
 
-local function inventory(client_id, source_id)
-	local rows, source = {}, nil
-	for _, session in ipairs(assert(rex.call("session.list", {})).sessions or {}) do
-		local args = { session_id = session.session_id }
-		for _, block in ipairs(assert(rex.call("session.list_blocks", args)).blocks or {}) do
-			if block.block_id == source_id then
-				source = block.window_id
-			end
-			if block.flavor == flavor and block.window_id then
-				rows[#rows + 1] = {
-					session_id = session.session_id,
-					block_id = block.block_id,
-					session = session.label or session.session_id,
-					label = block.label or "Agents",
-					window_id = block.window_id,
-				}
-			end
-		end
-	end
-	local previous = last[client_id]
-	if rows[1] then
-		local result = rex.call("block.method", {
-			session_id = rows[1].session_id,
-			block_id = rows[1].block_id,
-			method = "last_jump",
-			args = { client_id = client_id },
-		})
-		if result and result.last and (not previous or result.last.at > previous.at) then
-			previous = result.last
-		end
-	end
-	return { rows = rows, last = previous }, source
-end
+local inventory = require("agents.inventory")
+local home_script = debug.getinfo(1).source:gsub("return.lua$", "home.lua")
 
 local function choose(rows, previous)
 	local items, by_id = {}, {}
@@ -121,9 +90,39 @@ local function collect(snapshot, routes, client_id)
 	end
 end
 
+-- For Mac actions with a remote session, rex.call targets the remote
+-- server. Ask the bundled server for its own panes using the local CLI.
+local function home(ctx, target)
+	local args = { client_id = ctx.client_id, last = last[ctx.client_id], target = target }
+	local result = rex.exec({
+		require("agents.settings").rex_executable or "rex",
+		"--autostart=false",
+		"--timeout=3s",
+		"do",
+		home_script,
+		"--all",
+		"--json",
+		"--args",
+		rex.json.encode(args),
+	}, { timeout = 4, stderr = false })
+	assert(result and result.code == 0, "Could not reach the local Agents pane. Check the local Rex server.")
+	return rex.json.decode(result.stdout)
+end
+
 local function run(ctx, routes)
-	assert(not ctx.server and ctx.client_id and ctx.session_id, "Run Return from a Rex session.")
-	local snapshot, source = inventory(ctx.client_id, ctx.block_id)
+	assert(ctx.client_id and ctx.session_id, "Run Return from a Rex session.")
+	if ctx.server then
+		local snapshot = home(ctx)
+		assert(snapshot.rows and snapshot.rows[1], "Open Agents on the local server first.")
+		local target = choose(snapshot.rows, snapshot.last)
+		if target then
+			local location = home(ctx, target)
+			rex.client.queue("session.select", location)
+			M.remember({ client_id = ctx.client_id, block_id = target.block_id })
+		end
+		return
+	end
+	local snapshot, source = inventory(ctx.client_id, ctx.block_id, last[ctx.client_id])
 	collect(snapshot, routes, ctx.client_id)
 	if #snapshot.rows == 0 then
 		-- Never create a duplicate just because a server could not be checked.
@@ -165,7 +164,7 @@ function M.setup(options)
 		title = "List Agents panes",
 		args = { client_id = "string" },
 		run = function(_, args)
-			local snapshot = inventory(args.client_id)
+			local snapshot = inventory(args.client_id, nil, last[args.client_id])
 			return snapshot
 		end,
 	})
@@ -174,6 +173,11 @@ function M.setup(options)
 		title = "Return to Agents",
 		run = return_to_agents,
 	})
+	if options.shortcut then
+		-- Prefer the bundled server's action when the Mac advertises it.
+		-- Remote keymaps without that action can still forward the key.
+		rex.bind(options.shortcut, "return_to_agents")
+	end
 end
 
 return M

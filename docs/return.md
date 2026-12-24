@@ -8,8 +8,9 @@ following and reload Rex. Choose a key that suits your setup.
 require("agents.return").setup({ shortcut = "cmd+shift+a" })
 ```
 
-The shortcut forwards the key directly to the handler with the invoking
-client ID. It works even when the Mac palette omits the remote action.
+The shortcut prefers the named action on the bundled server and also
+registers a forwarded key binding for clients without that action.
+Both handlers use the invoking app's client ID directly.
 
 Return remembers the Agents pane where this client last pressed Enter,
 successfully called `jump` or landed after Return. Closing that pane leaves the other panes
@@ -25,7 +26,18 @@ Only the invoking client receives a session selection request.
 
 ## Return across servers
 
-Install the module and register Return on both servers. On the server
+When the Mac invokes its bundled server's Return action while viewing a
+remote session, Agents looks up the original pane on the Mac through
+the local Rex CLI. It verifies that the invoking app is connected there,
+focuses the exact pane and queues session selection for that app. This
+path needs no reverse mapping or remote installation. A missing local
+pane or client stops the action.
+
+### Optional explicit routes
+
+If your client sends Return to the remote server itself, that server
+must have a handler for the shortcut. For a fixed reverse route,
+install the module and register Return on both servers. On the server
 where you press the shortcut, configure the route **back** to the server
 hosting Agents. Use its registered Rex host label as the key. For example,
 replace the example's setup call with this one for a host named `studio`.

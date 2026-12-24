@@ -16,10 +16,75 @@ local function identity(p, info)
 	return rex.json.encode(key)
 end
 
+local function connected(client)
+	return client.connection_state == "connected" and client.info and client.info.kind == "app"
+end
+
+local function same_device(a, b)
+	return a.kind == "tailscale"
+		and b.kind == a.kind
+		and a.user_id
+		and a.user_id ~= ""
+		and a.user_id == b.user_id
+		and a.node
+		and a.node ~= ""
+		and a.node == b.node
+end
+
+-- The worker runs on the block host. Its principal identifies the invoking
+-- machine only for a local peer. A remote caller must match its own node.
+local function same_origin(source, dest, worker)
+	if source.kind == "peer" then
+		if dest.kind == "peer" then
+			return worker.kind == "peer"
+				and source.uid
+				and source.uid == dest.uid
+				and source.pid
+				and source.pid > 0
+				and source.pid == dest.pid
+		end
+		return same_device(worker, dest)
+	end
+	return same_device(source, dest)
+end
+
+local function automatic(id, apps, peers)
+	local source
+	for _, app in ipairs(apps.clients or {}) do
+		if app.client_id == id and connected(app) then
+			source = app
+		end
+	end
+	assert(source and source.principal and source.info.platform and source.info.name, "Invoking app unavailable")
+	local function matches(app)
+		return connected(app)
+			and app.info.platform == source.info.platform
+			and app.info.name == source.info.name
+			and app.info.label == source.info.label
+	end
+	for _, app in ipairs(apps.clients or {}) do
+		if app ~= source and matches(app) then
+			local a, b = source.principal, app.principal or {}
+			if (a.kind == "peer" and b.kind == "peer") or same_device(a, b) then
+				error("Multiple matching source apps")
+			end
+		end
+	end
+	local found
+	for _, app in ipairs(peers.clients or {}) do
+		if matches(app) and same_origin(source.principal, app.principal or {}, peers.worker or {}) then
+			assert(not found, "Multiple matching destination apps")
+			found = app.client_id
+		end
+	end
+	assert(found, "Connect this app to the destination server")
+	return found
+end
+
 local function index(clients)
 	local by_id, unique = {}, {}
 	for _, client in ipairs(clients) do
-		if client.connection_state == "connected" and client.info and client.info.kind == "app" then
+		if connected(client) then
 			local id, key = client.client_id, identity(client.principal or {}, client.info)
 			by_id[id] = key or false
 			if key then
@@ -31,6 +96,9 @@ local function index(clients)
 end
 
 return function(target, id, apps, peers, learned)
+	if not target.client_pairs and not target.clients then
+		return automatic(id, apps, peers)
+	end
 	learned = learned or {}
 	local configured = {}
 	if target.client_pairs then
