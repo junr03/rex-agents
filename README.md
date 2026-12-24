@@ -58,6 +58,45 @@ lists Cursor CLI and Aider as notification-only for this purpose. See the
 An additional agent's reported application ID must be in the block's
 configured list before it appears.
 
+### Configure discovery
+
+By default, Agents recognizes these exact application IDs. The links
+point to the upstream reporters.
+
+| Agent | Application ID |
+| --- | --- |
+| [Codex](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/terminal_program_status.rs) | `codex` |
+| [OpenCode](https://github.com/anomalyco/opencode/blob/dev/packages/tui/src/context/program-status.ts) | `opencode` |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/modes/interactive/program-status-reporter.ts) | [`pi` by default](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/config.ts) |
+| [Crush](https://github.com/charmbracelet/crush/blob/main/internal/ui/model/program_status.go) | `crush` |
+
+For another reporter, including Claude Code, check its actual ID below
+before adding it. Protocol support alone does not establish the ID.
+
+The installed `agents/settings.lua` returns `{}` by default. Edit that
+copy and run `rex config reload`. Preserve your settings when upgrading.
+For example, to list only Codex and a custom reporter on two servers:
+
+```lua
+return {
+    agents = { include = { codex = "Codex", ["my-agent"] = "My Agent" } },
+    hosts = { include = { "local", "studio" } },
+}
+```
+
+- Each `include` replaces that category's defaults. An empty include
+  selects none. Each `exclude` removes exact, case-sensitive names
+  after inclusion. For example, `agents = { exclude = { "pi" } }` keeps
+  the other defaults. Custom agents use the same status and jump rules.
+- By default, Agents monitors the local Rex server and every directly
+  registered server. Use `local` for the block's server and Rex host
+  labels for other session owners. Exclude every alias of a server to
+  skip it. For example, `hosts = { exclude = { "studio", "backup" } }`
+  skips both registrations. Rex itself can still probe registered hosts.
+- The machine pill names the execution host. A pane running on an
+  excluded machine can still appear when a monitored server owns its
+  session and reports its status.
+
 ### Check a missing agent
 
 Run these commands from a second pane on the Rex server that owns the

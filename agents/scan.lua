@@ -1,6 +1,7 @@
 -- Subscribe before the first read. rex do serializes event handlers, so
 -- changes queued during a read trigger a fresh snapshot after it finishes.
 local discovery = require("discovery")
+discovery.configure(require("settings"))
 local pending
 local function emit()
 	pending = false

@@ -1,10 +1,12 @@
 -- Only a configuration action can keep a command alive between callbacks.
 -- Resolve the registered host here so callers cannot supply an arbitrary
 -- connection string or script. Keep one bounded job per server.
+local discovery = require("agents.discovery")
+discovery.configure(require("agents.settings"))
 local jobs = {}
 local script = debug.getinfo(1).source:gsub("remote.lua$", "scan.lua")
 local function find(label)
-	for _, host in ipairs(require("agents.discovery").servers()) do
+	for _, host in ipairs(discovery.servers()) do
 		if host.label == label then
 			return host
 		end

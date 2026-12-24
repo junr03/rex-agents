@@ -1,4 +1,6 @@
 local notice = require("agents.notice")
+local discovery = require("agents.discovery")
+discovery.configure(require("agents.settings"))
 local live = require("agents.live")
 local state = require("agents.state")
 
