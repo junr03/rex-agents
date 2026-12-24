@@ -5,6 +5,12 @@ Agents targets preview releases of Rex Server. Use the Mac app and
 Check the running server with `rex server status` or `rex -S HOST server status`.
 The CLI version alone doesn’t tell you which server is running.
 
+Starting with Agents 0.2.1, a banner above the list warns when the hosting
+server is too old for keyboard shortcuts. Upgrade and restart that server,
+then reopen the block. Remote servers reporting agents can stay as they are.
+
+![Agents warning on Rex Server 1.1.0-preview.2](assets/server-compatibility.png)
+
 Rex supplies Lua. Remote access needs the Rex CLI on the server’s PATH or
 [an absolute path](remote.md#troubleshooting).
 

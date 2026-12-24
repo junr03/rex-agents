@@ -136,12 +136,26 @@ end
 
 function render.draw(b, frame)
 	local cache, cells, height = b.cache, frame.width, frame.height
+	local offset = 0
 	local function print_line(y, text, style, x)
 		x = x or 1
 		if x <= cells then
 			local value = truncate(clean(text), cells - x + 1)
-			frame:print(x, y, style and style(value) or value)
+			frame:print(x, y + offset, style and style(value) or value)
 		end
+	end
+	if cache.incompatible and height > 0 then
+		local upgrade = "Upgrade Rex Server to 1.1.0-preview.4 or later"
+		if height == 1 then
+			print_line(1, upgrade, warning)
+			return
+		end
+		if cells < width(upgrade) then
+			upgrade = "Use 1.1.0-preview.4+"
+		end
+		print_line(1, "Shortcuts unavailable · Rex Server " .. cache.incompatible, warning)
+		print_line(2, upgrade, heading)
+		offset, height = 2, height - 2
 	end
 	if cache.help then
 		local shortcuts = {
@@ -173,7 +187,7 @@ function render.draw(b, frame)
 	local lines, first, gaps = layout(cache, cells)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
-		if height >= 5 and cells >= 12 and not cache.message then
+		if height >= 5 and cells >= 12 and not cache.message and not cache.incompatible then
 			footer(print_line, height, cells)
 			height = height - 1
 		end
