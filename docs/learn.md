@@ -5,7 +5,8 @@ you want to pick up the conversation. The shell is still there, but how
 would a newly opened pane know which conversation you meant?
 
 **Prototype status.** The [current installation](install.md) includes the
-live block. The standalone listener runs in the [experiment](development/parked.md#observation-without-a-block).
+live block. The [experiment](development/parked.md#observation-without-a-block) tests
+both a standalone process and a listener in the existing plugin.
 Tags and parking are planned features.
 
 ## The Agents block
@@ -21,15 +22,18 @@ them apart, Agents needs the coding agent’s conversation ID. A program
 can report how to resume a conversation while it runs. Rex may remove
 that report when the program exits, even if the shell stays open.
 
-## The standalone listener
+<a id="the-standalone-listener"></a>
+
+## The listener
 
 Suppose you start and exit Claude Code while the Agents block is closed.
 By the time you open the block, Rex may have removed the only report
 containing the ID. The listener watches Rex events independently of the
 block so it can remember that ID in time.
 
-The design uses one listener per monitored Rex server. Closing the block
-leaves the listener running. A listener that starts late can discover
+The design uses one listener per monitored Rex server. The [plugin
+trial](development/parked.md#lifecycle-tests) shows that Rex can keep it
+running after the last pane closes. A listener that starts late can discover
 current reports, but it can miss a conversation that started and ended
 while it was offline.
 

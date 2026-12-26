@@ -35,3 +35,16 @@ rex.action({
 		return { rows = load_rows() }
 	end,
 })
+
+-- Keep duplicates visible across config reloads so the test can detect them.
+rex.action({
+	name = "probe_seen",
+	title = "Record a fixture observation",
+	args = { id = "string" },
+	run = function(_, args)
+		local file = assert(io.open(path .. ".seen", "a"))
+		assert(file:write(args.id .. "\n"))
+		assert(file:close())
+		return { ok = true }
+	end,
+})

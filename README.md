@@ -33,7 +33,7 @@ Use your [Return shortcut](docs/return.md) to get back to the list.
 
 ## Learn
 
-[Why the prototype pairs the Agents block with a standalone listener](docs/learn.md)
+[Why the prototype pairs the Agents block with a listener](docs/learn.md)
 
 ## Privacy
 

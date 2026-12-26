@@ -32,7 +32,7 @@ if sys.argv[1] == "fixture":
     fixture()
     sys.exit(0)
 
-from client import api, cli, local, remote, wait_for, work
+from client import api, cli, flavor, local, remote, wait_for, wait_for_agents, work
 
 
 def action(server, name, **args):
@@ -122,3 +122,37 @@ remote_tags = action(remote, "probe_list")["rows"]["fixture/other"]
 assert set(remote_tags) == {"future work", "research"}
 assert set(tags) | set(remote_tags) == set(tags) | {"research"}
 print("Concurrent tag calls persisted and two servers shared suggestions by name.")
+
+# Compare the standalone watcher with the existing plugin's own event loop.
+# Load the listener only in the test copy of Agents on the second server.
+
+entry = work / "agents/init.lua"
+entry.chmod(0o600)  # Nix copies the fixture from a read-only store.
+with entry.open("a") as module:
+    module.write("\n" + Path("tests/plugin-listener.lua").read_text())
+with (work / "remote.lua").open("a") as config:
+    config.write('\nrex.plugin({ name = "com.junr03.agents", module = "agents" })\n')
+seen = work / "remote-probe.json.seen"
+seen.touch()
+cli(remote, "config", "reload")
+wait_for_agents(remote)
+
+
+def expect_report(count):
+    session = cli(remote, "new", "--shell=none", "--", *command)
+    wait_for(lambda: seen.read_text().splitlines(), ["one"] * count)
+    cli(remote, "send", "-s", session, "--submit", "quit")
+
+
+expect_report(1)
+origin = cli(remote, "new", "--shell=none", "--", "cat")
+block = cli(remote, "block", "new", "-s", origin, flavor)
+expect_report(2)
+cli(remote, "block", "close", "-s", origin, block)
+wait_for(lambda: any(b["block_id"] == block for b in
+                     api(remote, "session.list_blocks", session_id=origin)["blocks"]), False)
+expect_report(3)
+cli(remote, "config", "reload")
+wait_for_agents(remote)
+expect_report(4)
+print("The plugin observed each fixture once before, during and after block use and after reload.")

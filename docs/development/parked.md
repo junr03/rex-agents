@@ -91,12 +91,52 @@ With no Agents block open, it received reports for a session created after
 subscription, queried the terminal for both fixture IDs and distinguished
 `clear` from `owner_exited`. The test driver handles persistence separately.
 
+### Where the listener can run
+
 [Rex Lua events](https://www.superlogical.com/rex/docs/automate/lua-events)
-are unavailable in `init.lua`. A configuration action can handle requests
-to persist data. The first release of conversation tracking will use a
-[standalone listener](../learn.md#the-standalone-listener) to update the
-index the block reads. How to start and restart that Rex CLI process
-remains an open deployment decision.
+are unavailable in the server configuration file. The custom block plugin
+has its own Lua runtime. Rex loads it before the first pane opens. The
+[existing event handlers](../../agents/live.lua) already register at module
+load, although live discovery stops when the last pane closes.
+
+**Recommendation for review.** Keep the listener independent of individual
+panes and register it once in the Agents plugin on each monitored server.
+This gives Rex responsibility for starting and restarting it. Keep remote
+scans and redraws tied to open panes. A server without the plugin cannot
+provide continuous local observation this way.
+
+### Lifecycle tests
+
+The [plugin listener](../../tests/plugin-listener.lua) subscribes at module
+load in the disposable plugin copy. It reads the synthetic conversation ID
+from the reporting terminal and calls a configuration action. The test
+counts observations before the first Agents block, with it open, after its
+closure and after an unchanged config reload. Each fixture produced one
+observation. Run the [same test as the storage experiment](#what-the-experiment-establishes).
+
+We also ran manual trials on disposable Linux servers with Rex 1.1.0-preview.4.
+The comparison used a top-level
+[`rex.exec.start`](https://www.superlogical.com/rex/docs/reference/lua#rexexecstartargv-opts)
+call with `detach = true` to launch `rex do --all`. The detached script
+counted session creation events. The plugin tracked OSC 7577 reports.
+
+| Test | Detached CLI process | Listener inside the plugin |
+| --- | --- | --- |
+| Cold start and last pane closed | Observed events | Observed events |
+| Unchanged config reload | Old and new workers both handled the same event | One observation per report |
+| Listener failure | Stopping the child left a gap until we invoked the start action again | After a forced crash Rex started a new plugin PID that handled the next report |
+| Server restart | Old worker disconnected, new worker started | New plugin observed reports before any Agents pane opened |
+
+A handle in a configuration action prevented duplicate starts within a
+single config generation. Reload discarded that handle. Even
+`rex config check` ran the top-level launch code in the test. Avoid
+starting detached listeners as a side effect of loading a config file.
+
+These results cover one crash and events after recovery. They do not
+establish replay during downtime, recovery from repeated crashes, or
+routing between a session owner and a separate execution host.
+
+### Recovery
 
 Subscribe before reading existing records on startup or reconnect. The
 [event payload](https://www.superlogical.com/rex/docs/reference/events)
@@ -126,4 +166,4 @@ conversation.
 
 ## Questions for Superlogical
 
-See the [draft request for server-scoped subscriptions](superlogical-api-feedback.md#observe-conversations-while-the-block-is-closed).
+See the [draft questions about plugin subscriptions](superlogical-api-feedback.md#observe-conversations-while-the-block-is-closed).
