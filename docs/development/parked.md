@@ -10,8 +10,8 @@ conversation appears under Parked. Search with `/` for `future work` or
 `tag:"future work"` to reveal it. Removing the tag leaves it in Parked.
 Tagging never saves a conversation or changes its archive state.
 
-Initially include only user conversations Agents has observed through
-Rex with a reliable identity. This misses earlier history and conversations
+Automatically remember each user conversation with a reliable identity
+observed through Rex, including untagged conversations. This misses earlier history and conversations
 that have never reported inside Rex. Exclude internal workers and subagents.
 Collapse Parked by default, show its count
 and list conversations by most recent activity first. Filtering reveals
@@ -42,9 +42,10 @@ asking the agent to quit through Rex. Preserve an existing interactive
 shell. Sending input does not confirm exit. Neither a lost connection nor
 a missing resume record alone establishes that a conversation is parked.
 
-Exclude archived conversations. Browsing archived history and unarchiving
-are out of scope. Preserve tags across archive changes. We still need a
-way to detect archival after exit and to request native archival through Rex.
+The coding agent owns archival. Exclude archived conversations and retain
+their tags. Do not add a separate Forget action or hidden flag. Users archive
+in the agent for now. A shortcut for native archival can follow later.
+Without an archive signal, remembered entries can become stale.
 
 ## What the experiment establishes
 
@@ -70,6 +71,47 @@ synthetic reporter. It never launches a real coding agent. On Rex Server
   ASCII tags, one writer per file and a private, preinitialized directory.
   It does not establish crash durability or coordination across server processes.
 
+## Observation without a block
+
+A [standalone Rex Lua script](../../tests/parked-watch.lua) registered
+`rex.on("terminal.program_resume_changed", ...)` under `rex do --all`.
+With no Agents block open, it received reports for a session created after
+subscription, queried the terminal for both fixture IDs and distinguished
+`clear` from `owner_exited`. The test driver handles persistence separately.
+
+[Rex Lua events](https://www.superlogical.com/rex/docs/automate/lua-events)
+are unavailable in `init.lua`. A configuration action can handle requests
+to persist data, but can't listen there. A continuously running observer
+would be a separate Rex CLI process per monitored server, with its own
+startup and restart policy. No such process is installed by this experiment.
+
+Start with block-lifetime observation unless continuous coverage is required.
+Subscribe before reading existing records on open or reconnect. The
+[event payload](https://www.superlogical.com/rex/docs/reference/events)
+omits command arguments. Read the record promptly and handle its disappearance.
+A conversation that reports and exits entirely between observations can be
+missed. Never infer an archive or an exit from a gap.
+
+## Manual trials with installed clients
+
+On Linux x86-64 with Rex 1.1.0-preview.4, use disposable homes, session
+restore enabled and a local model endpoint returning a fixed reply. Start
+each interactive client in Bash. Compare status and resume records before
+and after a completed turn, send `/exit` through Rex, then launch the
+agent's resume command with the observed ID in a new tab. These trials
+used real clients with synthetic replies and are separate from the CI test.
+
+| Client | Empty conversation | After a turn | Exit and resume |
+| --- | --- | --- | --- |
+| Codex 0.180.0 | Idle status only | Trusted resume record, even without Rex-installed Codex hooks | `clear`, returned to Bash, same ID and prior exchange in new tab |
+| Claude Code 2.1.347 with Rex hooks | Trusted record, but empty conversation failed to resume | Trusted resume record | `owner_exited`, returned to Bash, same ID in new tab |
+
+Both clients reported `done` after the reply. This differs from `idle`.
+The manual quit trial does not establish that arbitrary Done panes are safe
+to target. A trusted command does not guarantee a saved conversation.
+Handle resume failure without discarding tags or silently starting a new
+conversation.
+
 ## Questions for Superlogical
 
 Ask through [Rex Discord](https://www.superlogical.com/rex/docs/community/discord)
@@ -84,5 +126,5 @@ before adding independent integrations. Recheck these gaps on newer previews.
 - How should a configuration action reach the execution host when a different
   server owns the Rex session?
 
-Verify those cases with disposable real agents before enabling Park. Keep
+Verify those remaining cases before enabling Park. Keep
 ordinary live navigation available when identity or storage is unavailable.

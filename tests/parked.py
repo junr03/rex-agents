@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shlex
+import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -45,6 +46,21 @@ for name, server in (("server", local), ("remote", remote)):
     config.write_text(Path("tests/parked.lua").read_text().replace("parked-probe", name + "-probe"))
     cli(server, "config", "reload")
 
+# Observe future sessions without opening an Agents block.
+events = work / "resume-events"
+with events.open("w") as output:
+    watcher = subprocess.Popen(
+        ["rex", "--autostart=false", "-S", f"unix://{local}", "do",
+         "--all", "--fail-fast", "--for", "60s", "tests/parked-watch.lua"],
+        stdout=output,
+    )
+
+
+def observed(event):
+    wait_for(lambda: event in events.read_text().splitlines(), True)
+
+
+observed("ready")
 sid = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
 
 
@@ -73,14 +89,19 @@ assert records(pane)[0]["command"] == command
 assert records(pane, "program_status")[0]["state"] == "idle"
 identity = records(pane)[0]["command"][-1]
 action(local, "probe_remember", id=identity, tag="future work")
+observed("report one")
 send("quit")
 wait_for(lambda: records(pane), [])
+observed("clear")
 send(shlex.join([*command[:-1], "two"]))
 wait_for(lambda: [r["command"][-1] for r in records(pane)], ["two"])
 print("Explicit clear removed the first record. Same shell started a second conversation.")
 action(local, "probe_remember", id=records(pane)[0]["command"][-1], tag="")
+observed("report two")
 send("exit-without-clear")
 wait_for(lambda: records(pane), [], attempts=200)
+observed("owner_exited")
+assert watcher.wait(timeout=5) == 0
 assert blocks()[0]["block_id"] == pane
 print("Owner exit without clear removed the second record.")
 cli(local, "config", "reload")
