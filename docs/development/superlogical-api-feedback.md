@@ -60,3 +60,27 @@ The existing [cross-server agent list request](https://discord.com/channels/1546
 describes the user workflow. The [Mac trial](navigation.md#verification-record)
 found warm jumps acceptable. Whether native connection reuse would reduce
 cold jump latency remains an open question.
+
+## Observe conversations while the block is closed
+
+Draft for [Rex Discord](https://www.superlogical.com/rex/docs/community/discord).
+
+A user can start and exit a coding agent while our custom block is closed.
+On Rex 1.1.0-preview.4 a [standalone listener](parked.md#observation-without-a-block)
+can observe that conversation. Can Rex support a server-scoped Lua
+subscription so users don't have to supervise a separate CLI process?
+
+- Start the subscription with the server, keep it independent of panes
+  and clients, and replace it once on config reload. Can a listener read
+  current records and follow changes without a gap or duplicate handlers?
+- Can the event carry a stable conversation ID and agent type without
+  exposing command arguments or environment variables? Today the record
+  can disappear before a second call retrieves it.
+- Can Rex distinguish a conversation switch, exit and native archive?
+  Can we reconcile missed changes after a disconnect, including an
+  archive that happened after the last terminal closed?
+- Can a terminal accept a graceful quit request only if the expected
+  agent and conversation still own the prompt? A stale request could
+  otherwise type into a shell or a different conversation.
+- How should a configuration action reach the execution host when a
+  different server owns the Rex session?

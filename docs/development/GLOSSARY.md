@@ -5,8 +5,14 @@ This project helps a user find a coding agent and return to the exact place wher
 ## Language
 
 **Agents**:
-The Rex block that groups coding agents by **program status** and lets the user jump to their **terminal blocks**.
+The project that helps users find and return to **agent sessions**.
 _Avoid_: Agent Navigator, Command Center
+
+**Agents block**:
+The Rex pane where users browse **agent sessions** and **jump** to their **terminal blocks**.
+
+**Listener**:
+The part of **Agents** that observes conversation identities even while the **Agents block** is closed.
 
 **Agent session**:
 A conversation or run with a coding agent. A conversation can outlive its **terminal block** and resume in another one.
@@ -48,7 +54,7 @@ The app a person uses to view and interact with **Rex sessions**.
 A change of focus in the **Rex client** where the user pressed Enter. The destination is the existing **terminal block** in its own **tab** and **Rex session**.
 
 **Return**:
-A change of focus back to an existing **Agents** block from elsewhere in the **Rex client**.
+A change of focus back to an existing **Agents block** from elsewhere in the **Rex client**.
 
 **Detached block**:
 A block that belongs to a **Rex session** but has no **tab**. It has no destination for a **jump** until placed in a tab.

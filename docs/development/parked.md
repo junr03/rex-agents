@@ -1,21 +1,16 @@
-# Tags and Parked conversations
+<a id="tags-and-parked-conversations"></a>
+
+# Park and resume a conversation
 
 Design in progress. The [current block](DESIGN.md) lists live panes only.
 
 ## Follow a conversation
 
-Select an idle Codex conversation and press `t` to add `future work`.
-The row stays in Idle and shows the tag. After the agent exits, the
-conversation appears under Parked. Search with `/` for `future work` or
-`tag:"future work"` to reveal it. Removing the tag leaves it in Parked.
-Tagging never saves a conversation or changes its archive state.
-
-Automatically remember each user conversation with a reliable identity
-observed through Rex, including untagged conversations. This misses earlier history and conversations
-that have never reported inside Rex. Exclude internal workers and subagents.
-Collapse Parked by default, show its count
-and list conversations by most recent activity first. Filtering reveals
-matching rows even when the group was collapsed.
+Start with [the block and listener](../learn.md). Automatically remember
+each verified Codex or Claude Code conversation reported through Rex,
+including conversations without [tags](tags.md). Exclude internal workers
+and subagents. Collapse Parked by default, show its count and order rows
+by most recent activity. Reveal matches when filtering.
 
 ## Press Enter
 
@@ -27,20 +22,37 @@ Resume the same conversation with `codex resume <id>` or
 `claude --resume <id>`. Focus the new terminal in the invoking Rex client.
 The conversation keeps its [tags](adr/0003-store-tags-on-the-execution-host.md).
 
-## Tags across hosts
+<a id="tags-across-hosts"></a>
 
-Combine tag suggestions from reachable, configured execution hosts in
-memory. Match names case-insensitively and preserve spaces. Assigning a
-suggested tag writes only to the selected conversation's execution host.
-If a live pane lacks a verified conversation ID, keep Jump available and
-explain why tagging is unavailable.
+See [tag suggestions across hosts](tags.md#suggest-tags-across-hosts).
 
 ## Park and archive
 
-Offer Park for idle agents only. Check identity and resumability before
-asking the agent to quit through Rex. Preserve an existing interactive
-shell. Sending input does not confirm exit. Neither a lost connection nor
-a missing resume record alone establishes that a conversation is parked.
+Offer Park when an Idle or Done agent is still running and ready for input.
+Recheck the conversation ID, prompt ownership and resume information before
+requesting a graceful exit through Rex. Preserve the interactive shell.
+Wait for evidence of exit. A successful send, a missing record or a lost
+connection alone cannot confirm it.
+
+### When Park is unavailable
+
+Keep the selection and scroll position. Show a compact warning above the
+shortcut bar. Use a warning color and a text label so the message works in
+monochrome. Wrap at narrow widths and keep the reason visible until the
+user presses Escape or changes the selection. Send nothing to the terminal.
+
+```text
+╭─ ! Cannot park ────────────────────────────────╮
+│ Codex is waiting for your approval.            │
+│ Enter  Jump to the terminal       Esc  Dismiss │
+╰────────────────────────────────────────────────╯
+```
+
+For a working agent, say “Claude Code is still working. Try again when
+it finishes.” If the identity changed, say “The conversation changed.
+Refresh the list and try again.” Offer Jump only for a verified destination.
+
+### Native archival
 
 The coding agent owns archival. Exclude archived conversations and retain
 their tags. Do not add a separate Forget action or hidden flag. Users archive
@@ -81,12 +93,12 @@ subscription, queried the terminal for both fixture IDs and distinguished
 
 [Rex Lua events](https://www.superlogical.com/rex/docs/automate/lua-events)
 are unavailable in `init.lua`. A configuration action can handle requests
-to persist data, but can't listen there. A continuously running observer
-would be a separate Rex CLI process per monitored server, with its own
-startup and restart policy. No such process is installed by this experiment.
+to persist data. The first release of conversation tracking will use a
+[standalone listener](../learn.md#the-standalone-listener) to update the
+index the block reads. How to start and restart that Rex CLI process
+remains an open deployment decision.
 
-Start with block-lifetime observation unless continuous coverage is required.
-Subscribe before reading existing records on open or reconnect. The
+Subscribe before reading existing records on startup or reconnect. The
 [event payload](https://www.superlogical.com/rex/docs/reference/events)
 omits command arguments. Read the record promptly and handle its disappearance.
 A conversation that reports and exits entirely between observations can be
@@ -114,17 +126,4 @@ conversation.
 
 ## Questions for Superlogical
 
-Ask through [Rex Discord](https://www.superlogical.com/rex/docs/community/discord)
-before adding independent integrations. Recheck these gaps on newer previews.
-
-- Can Rex expose a stable conversation ID for Codex and Claude Code without
-  returning command arguments? How should a block distinguish exit, clear,
-  conversation switch, archive and temporary disconnect?
-- Can a terminal request graceful exit conditional on the same program still
-  owning the prompt? Sending text to a shell after the agent exits is unsafe.
-- Can Rex list previously reported conversations and subsequent archive changes?
-- How should a configuration action reach the execution host when a different
-  server owns the Rex session?
-
-Verify those remaining cases before enabling Park. Keep
-ordinary live navigation available when identity or storage is unavailable.
+See the [draft request for server-scoped subscriptions](superlogical-api-feedback.md#observe-conversations-while-the-block-is-closed).

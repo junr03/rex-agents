@@ -15,7 +15,8 @@ Luacheck, ShellCheck, jq, nixfmt and Python with WebSockets. See
 [validation](validation.md), [design](DESIGN.md) and the
 [glossary](GLOSSARY.md).
 
-The [Parked conversations design](parked.md) covers tags, history and resumption.
+Start with [the block and listener](../learn.md). Review the designs for
+[tags](tags.md) and [Parked conversations](parked.md) separately.
 
 Read the [architecture decisions](adr/) for the reasoning behind
 [status discovery](adr/0001-use-rex-as-the-source-of-agent-state.md) and

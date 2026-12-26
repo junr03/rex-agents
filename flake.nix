@@ -72,6 +72,7 @@
                 export HOME="$TMPDIR"
                 cd ${./.}
                 nixfmt --check flake.nix
+                python3 tests/docs.py
                 stylua --check examples agents
                 luacheck examples agents --globals rex
                 shellcheck install.sh tests/*.sh
