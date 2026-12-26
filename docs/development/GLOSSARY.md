@@ -9,8 +9,21 @@ The Rex block that groups coding agents by **program status** and lets the user 
 _Avoid_: Agent Navigator, Command Center
 
 **Agent session**:
-A conversation or run with a coding agent in a **terminal block**. A single **Rex session** can contain several agent sessions.
+A conversation or run with a coding agent. A conversation can outlive its **terminal block** and resume in another one.
 _Avoid_: Session alone
+
+**Tag**:
+A user-defined label on an **agent session**. A conversation can have several tags, and adding or removing one has no effect on whether the conversation is saved or archived.
+
+**Parked**:
+An **agent session** that is neither active nor archived. An idle agent still running in a **terminal block** is active.
+_Avoid_: Minimized, saved
+
+**Archived**:
+An **agent session** the coding agent has set aside from its ordinary history. Its **tags** remain associated with it if it returns to that history.
+
+**Resume**:
+Continue an existing **agent session** using the coding agent that owns the conversation. A **jump** focuses an existing **terminal block**.
 
 **Rex session**:
 A workspace on a **Rex server** that contains one or more **tabs**.

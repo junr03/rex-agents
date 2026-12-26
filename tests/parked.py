@@ -1,0 +1,103 @@
+"""Exercise Rex's resume protocol with a disposable interactive program."""
+
+import base64
+import hashlib
+import json
+import os
+import shlex
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+
+def report(fields):
+    body = f"pid={os.getpid()}:time={int(time.time())}:{fields}"
+    mac = hashlib.sha256(f"{body}:{os.environ['OSC7577_TOKEN']}".encode()).hexdigest()
+    print(f"\033]7577;{body}:mac={mac}\007", end="", flush=True)
+
+
+def fixture():
+    command = [sys.executable, __file__, "fixture", sys.argv[2]]
+    report("argv=" + ",".join(base64.b64encode(arg.encode()).decode() for arg in command))
+    print("\033]7501;state=idle:app=codex\007", flush=True)
+    action = input()
+    if action == "quit":
+        report("clear=1")
+    print("\033]7501;state=clear\007", flush=True)
+
+
+if sys.argv[1] == "fixture":
+    fixture()
+    sys.exit(0)
+
+from client import api, cli, local, remote, wait_for, work
+
+
+def action(server, name, **args):
+    return json.loads(cli(server, "do", name, "--json", "--args", json.dumps(args)))
+
+
+for name, server in (("server", local), ("remote", remote)):
+    (work / f"{name}-probe.json").write_text("{}")
+    config = work / f"{name}.lua"
+    # The two test servers share HOME, so give their stores different names.
+    config.write_text(Path("tests/parked.lua").read_text().replace("parked-probe", name + "-probe"))
+    cli(server, "config", "reload")
+
+sid = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+
+
+def blocks():
+    return api(local, "session.list_blocks", session_id=sid)["blocks"]
+
+
+pane = blocks()[0]["block_id"]
+
+
+def records(block, method="program_resume_records"):
+    return json.loads(cli(local, "block", "call", "-s", sid, "-b", block,
+                          method)).get("records") or []
+
+
+def send(text):
+    cli(local, "send", "-s", sid, "-b", pane, "--submit", text)
+
+
+script = str(Path(__file__).resolve())
+command = [sys.executable, script, "fixture", "one"]
+
+send(shlex.join(command))
+wait_for(lambda: len(records(pane)), 1)
+assert records(pane)[0]["command"] == command
+assert records(pane, "program_status")[0]["state"] == "idle"
+identity = records(pane)[0]["command"][-1]
+action(local, "probe_remember", id=identity, tag="future work")
+send("quit")
+wait_for(lambda: records(pane), [])
+send(shlex.join([*command[:-1], "two"]))
+wait_for(lambda: [r["command"][-1] for r in records(pane)], ["two"])
+print("Explicit clear removed the first record. Same shell started a second conversation.")
+action(local, "probe_remember", id=records(pane)[0]["command"][-1], tag="")
+send("exit-without-clear")
+wait_for(lambda: records(pane), [], attempts=200)
+assert blocks()[0]["block_id"] == pane
+print("Owner exit without clear removed the second record.")
+cli(local, "config", "reload")
+saved = action(local, "probe_list")["rows"]
+assert set(saved) == {"fixture/one", "fixture/two"} and not saved["fixture/two"]
+identity = next(key.split("/")[1] for key, tags in saved.items() if "future work" in tags)
+cli(local, "window", "new", "-s", sid, "--shell=none", "--", *command[:-1], identity)
+other = next(b["block_id"] for b in blocks() if b["block_id"] != pane)
+wait_for(lambda: [r["command"][-1] for r in records(other)], ["one"])
+print("Original conversation ID reported in a new tab after config reload.")
+action(remote, "probe_remember", id="other", tag="Future Work")
+action(remote, "probe_remember", id="other", tag="research")
+with ThreadPoolExecutor(max_workers=4) as pool:
+    list(pool.map(lambda i: action(local, "probe_remember", id="one", tag=str(i)), range(8)))
+tags = action(local, "probe_list")["rows"]["fixture/one"]
+assert set(tags) == {"future work", *map(str, range(8))}
+remote_tags = action(remote, "probe_list")["rows"]["fixture/other"]
+assert set(remote_tags) == {"future work", "research"}
+assert set(tags) | set(remote_tags) == set(tags) | {"research"}
+print("Concurrent tag calls persisted and two servers shared suggestions by name.")
