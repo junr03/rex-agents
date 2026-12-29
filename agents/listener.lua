@@ -2,15 +2,59 @@ local identity = require("agents.identity")
 local index = require("agents.index")
 local discovery = require("agents.discovery")
 local listener = {}
+local active = {}
 
-function listener.observe(ctx, event)
+-- A client may clear both records just before exit. A clear alone (including
+-- a switch in the same process) never establishes a return to the shell.
+local function returned(target, row, refresh, attempts)
+	rex.after(0.2, function()
+		if active[target.block_id] ~= row then
+			return
+		end
+		local process = rex.call("com.superlogical.terminal.process", target)
+		local status = rex.call("com.superlogical.terminal.program_status", target)
+		local reports = rex.call("com.superlogical.terminal.program_resume_records", target)
+		if not process or not status or not reports or active[target.block_id] ~= row then
+			return
+		end
+		if
+			process.child
+			and process.foreground
+			and process.child.pid == row.shell
+			and process.foreground.pid == row.shell
+			and not (status.records or {})[1]
+			and not (reports.records or {})[1]
+		then
+			active[target.block_id] = nil
+			index.exited(row)
+			refresh()
+		elseif attempts > 1 then
+			returned(target, row, refresh, attempts - 1)
+		end
+	end)
+end
+
+function listener.observe(ctx, event, name, refresh)
 	if not ctx.block_id or not event.session_id or not discovery.enabled() then
 		return
 	end
 	local target = { session_id = event.session_id, block_id = ctx.block_id, args = {} }
 	local reports = rex.call("com.superlogical.terminal.program_resume_records", target)
-	if not reports or not reports.records or not reports.records[1] then
+	if not reports then
 		return
+	end
+	if not reports.records or not reports.records[1] then
+		local row = active[ctx.block_id]
+		if name == "terminal.program_resume_changed" and event.reason == "owner_exited" and row then
+			active[ctx.block_id] = nil
+			index.exited(row)
+		elseif row and row.shell and event.reason == "clear" and refresh then
+			returned(target, row, refresh, 5)
+		end
+		return
+	end
+	if name == "terminal.program_resume_changed" then
+		active[ctx.block_id] = nil
 	end
 	local status = rex.call("com.superlogical.terminal.program_status", target)
 	local root = status and status.records and status.records[1]
@@ -27,7 +71,8 @@ function listener.observe(ctx, event)
 	if not server or not block or not server.host_id or block.host_id ~= server.host_id then
 		return
 	end
-	index.observe({
+	local process = rex.call("com.superlogical.terminal.process", target)
+	local row = {
 		application = root.effective_app or root.app,
 		conversation_id = id,
 		session_id = event.session_id,
@@ -36,7 +81,19 @@ function listener.observe(ctx, event)
 		server_id = server.instance_id,
 		cwd = reports.records[1].cwd,
 		records = status.records,
-	})
+	}
+	if
+		process
+		and process.child
+		and process.foreground
+		and process.foreground.pid == root.owner.pid
+		and process.child.pid ~= root.owner.pid
+	then
+		row.shell = process.child.pid
+	end
+	index.observe(row)
+	row.records = nil
+	active[ctx.block_id] = row
 end
 
 function listener.reconcile()

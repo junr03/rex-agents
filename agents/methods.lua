@@ -85,6 +85,9 @@ end
 
 local function jump(b, row, caller, interactive)
 	local cache = b.cache
+	if row.parked then
+		return failure("parked", "No live terminal for this conversation.")
+	end
 	local id = invoking_app(caller)
 	if not id then
 		return failure("identity", "Call jump from the connected Rex app.")
@@ -168,6 +171,9 @@ return {
 		return { rows = rex.json.array(b.cache.rows or {}), unreachable = b.cache.unreachable or {} }
 	end,
 	get_selection = function(b)
-		return { row = b.cache.selected, can_jump = b.cache.selected ~= nil and notice.allowed(b.cache) }
+		return {
+			row = b.cache.selected,
+			can_jump = b.cache.selected ~= nil and not b.cache.selected.parked and notice.allowed(b.cache),
+		}
 	end,
 }

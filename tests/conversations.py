@@ -7,6 +7,7 @@ import os
 import shlex
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from shutil import copyfile
 
@@ -20,6 +21,14 @@ def report(fields):
 def fixture(app, identity, suffix):
     print(f"\033]7501;state=idle:app={app}:title=U2FtZQ=={suffix}\007", flush=True)
     while identity != "exit":
+        if identity == "clear":
+            report("clear=1")
+            identity = input()
+            continue
+        if identity == "done":
+            print(f"\033]7501;state=done:app={app}\007", flush=True)
+            identity = input()
+            continue
         command = ["codex", "resume"] if app == "codex" else ["claude", "--resume"]
         command.append(identity)
         report("argv=" + ",".join(base64.b64encode(arg.encode()).decode() for arg in command))
@@ -31,7 +40,7 @@ if sys.argv[1] == "fixture":
     fixture(*sys.argv[2:])
     sys.exit(0)
 
-from client import api, cli, flavor, local, wait_for, wait_for_agents, work
+from client import Client, api, cli, flavor, local, wait_for, wait_for_agents, work
 
 one = "01932ae3-1cb4-7ac7-a444-ce3092084186"
 two = "01932ae3-1cb4-7ac7-a444-ce3092084187"
@@ -70,9 +79,16 @@ def saved():
     return sorted((row["application"], row["conversation_id"]) for row in method("list_conversations")["rows"])
 
 
+def parked():
+    return [(row["application"], row["conversation_id"])
+            for row in method("list_agents")["rows"] if row["group"] == "Parked"]
+
+
 if len(sys.argv) > 2:
     agents = cli(local, "block", "new", "-s", sid, flavor)
     assert saved() == [("claude-code", one), ("claude-code", two), ("codex", one), ("codex", two)]
+    method("toggle_parked")
+    wait_for(parked, [("claude-code", two), ("claude-code", one)])
     sys.exit(0)
 
 start("codex", one)
@@ -80,13 +96,36 @@ wait_for(reporting, True)
 finish()
 agents = cli(local, "block", "new", "-s", sid, flavor)
 wait_for(saved, [("codex", one)])
+cli(local, "block", "call", "-s", sid, "-b", agents, "resize", '{"columns":80,"rows":10}')
+wait_for(lambda: "Parked  1" in cli(local, "capture", "-s", sid, "-b", agents), True)
+assert method("list_agents")["rows"] == []
+method("toggle_parked")
+assert [(row["group"], row["conversation_id"]) for row in method("list_agents")["rows"]] == [("Parked", one)]
+assert not method("get_selection")["can_jump"]
+method("toggle_parked")
+with ExitStack() as stack:
+    app = Client(stack, local)
+    app.attach(sid)
+    app.send("client.key", session_id=sid, key=dict(
+        key="slash", action="press", text="/", mods="", consumed_mods="",
+        unshifted_codepoint=47, composing=False))
+    app.receive("client.key")
+    for char in "project\r":
+        app.press(sid, char)
+        app.receive("client.key")
+    wait_for(parked, [("codex", one)])
+    method("dismiss")
+    assert not parked()
 other = cli(local, "block", "new", "-s", sid, flavor)
 start("codex", one)
 wait_for(lambda: len(method("list_agents")["rows"]), 1)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), one)
+method("toggle_parked")
+assert not parked()
 send(two)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), two)
 wait_for(saved, [("codex", one), ("codex", two)])
+assert not parked()
 send("fixture-sensitive-argument")
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_error"), "Unverified resume ID")
 for name in ("list_agents", "list_conversations"):
@@ -106,7 +145,24 @@ start("claude-code", two)
 wait_for(lambda: len(method("list_agents")["rows"]), 1)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), two)
 wait_for(lambda: len(saved()), 4)
+method("toggle_parked")
+wait_for(parked, [("claude-code", one)])
+layer = api(local, "session.float_block", session_id=sid, block_id=pane,
+            bounds=[0.1, 0.1, 0.6, 0.6])["layer_id"]
+api(local, "session.set_layer_state", session_id=sid, layer_id=layer, state="minimized")
+assert method("list_agents")["rows"][0]["group"] == "Idle"
+api(local, "session.detach_block", session_id=sid, block_id=pane)
+wait_for(lambda: method("list_agents")["rows"][0]["tab"], "Detached")
+assert parked() == [("claude-code", one)]
+send("done")
+wait_for(lambda: method("list_agents")["rows"][0]["group"], "Done")
+send("clear")
+wait_for(reporting, False)
+wait_for(lambda: method("list_agents")["rows"][0].get("conversation_error"), "No resume ID")
+assert parked() == [("claude-code", one)]
 finish()
+wait_for(parked, [("claude-code", two), ("claude-code", one)])
+method("toggle_parked")
 start("codex", "01932ae3-1cb4-7ac7-a444-ce3092084188", ":id=worker")
 wait_for(reporting, True)
 wait_for(lambda: len(method("list_agents")["rows"]), 1)

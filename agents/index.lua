@@ -61,8 +61,19 @@ function index.observe(row)
 		}) do
 			entry[name] = row[name]
 		end
+		entry.parked = nil
 		entry.updated_at = row.records[1].updated_at
 		return true
+	end)
+end
+
+function index.exited(row)
+	return index.update(function(rows)
+		local entry = rows[row.application .. "/" .. row.conversation_id]
+		if entry and entry.block_id == row.block_id and entry.server_id == row.server_id then
+			entry.parked = true
+			return true
+		end
 	end)
 end
 
