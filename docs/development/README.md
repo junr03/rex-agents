@@ -23,3 +23,6 @@ for details on cross-server navigation.
 
 [Project instructions](../../AGENTS.md) cover domain terminology, issue
 tracking and triage. Keep user guides in `docs/` and development notes here.
+
+[Run the isolated demo](demo.md) to try Agents with synthetic conversations
+or record a feature walkthrough without using your own sessions.
