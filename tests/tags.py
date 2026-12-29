@@ -63,6 +63,30 @@ with ExitStack() as stack:
     wait_for(lambda: selected().get("tags"), ["future work"])
     assert selected()["group"] == "Idle"
     assert "future work" in cli(local, "capture", "-s", sid, "-b", block)
+
+    def keys(text):
+        for char in text:
+            if char == "\x1b":
+                client.send("client.key", session_id=sid, key=dict(
+                    key="escape", action="press", text=char, mods="", consumed_mods="",
+                    unshifted_codepoint=27, composing=False,
+                ))
+            else:
+                client.press(sid, char)
+            client.receive("client.key")
+
+    def matches():
+        return [row["conversation_id"] for row in method("list_agents")["rows"]]
+
+    keys("/Future Work\r")
+    assert matches() == [one]
+    assert selected()["conversation_id"] == one
+    keys('/tag:"FUTURE work"\r')
+    assert matches() == [one]
+    keys("/junk\x1b")
+    assert matches() == [one]
+    assert '/tag:"FUTURE work"' in cli(local, "capture", "-s", sid, "-b", block)
+    keys("\x1b")
     edit(client, "urgent")
     wait_for(lambda: selected().get("tags"), ["future work", "urgent"])
     send(two)
@@ -73,6 +97,23 @@ with ExitStack() as stack:
     edit(client, "urgent")
     wait_for(lambda: selected().get("tags"), None)
     assert selected()["conversation_id"] == two
+    edit(client, "future workload")
+    wait_for(lambda: selected().get("tags"), ["future workload"])
+    keys("/future work\r")
+    assert two in matches()
+    keys('/tag:"future work"\r')
+    assert two not in matches()
+    assert not selected()
+    keys("\x1b")
+    assert matches() == [two]
+    assert not selected()
+    keys("j")
+    assert selected()["conversation_id"] == two
+    for query in ("local", "Same", "project"):
+        keys("/" + query + "\r")
+        assert two in matches()
+        assert selected()["conversation_id"] == two
+    keys("\x1b")
     assert len(method("list_conversations")["rows"]) == 2
     send(one)
     wait_for(lambda: selected().get("tags"), ["future work", "urgent"])

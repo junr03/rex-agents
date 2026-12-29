@@ -117,7 +117,15 @@ end
 
 local fields = { "host", "agent", "application", "title", "session", "tab", "agent_session_name", "label", "cwd" }
 
-local function matches(row, query)
+local function matches(row, query, exact)
+	for _, tag in ipairs(row.tags or {}) do
+		if exact and tag:lower() == exact or not exact and tag:lower():find(query, 1, true) then
+			return true
+		end
+	end
+	if exact then
+		return false
+	end
 	for _, field in ipairs(fields) do
 		if row[field] and row[field]:lower():find(query, 1, true) then
 			return true
@@ -133,9 +141,10 @@ function state.filter(cache, value)
 	cache.rows = cache.all_rows
 	if value ~= "" or (not cache.show_parked and cache.parked_count > 0) then
 		local query = value:lower()
+		local exact = query:match('^tag:"(.*)"$')
 		cache.rows = {}
 		for _, row in ipairs(cache.all_rows) do
-			if (value == "" and not row.parked) or (value ~= "" and matches(row, query)) then
+			if (value == "" and not row.parked) or (value ~= "" and matches(row, query, exact)) then
 				table.insert(cache.rows, row)
 			end
 		end
