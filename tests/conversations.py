@@ -21,6 +21,9 @@ def report(fields):
 def fixture(app, identity, suffix):
     print(f"\033]7501;state=idle:app={app}:title=U2FtZQ=={suffix}\007", flush=True)
     while identity != "exit":
+        if identity == "clear-exit":
+            report("clear=1")
+            break
         if identity == "clear":
             report("clear=1")
             identity = input()
