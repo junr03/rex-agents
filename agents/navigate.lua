@@ -57,7 +57,7 @@ local function verify(call, destination, expected_window)
 	return nil, "Pane closed. Select another agent.", "closed"
 end
 
-local function jump(ctx, source_window_id, target)
+local function jump(ctx, source_window_id, target, new_tab)
 	if target.unreachable then
 		return nil, "Server offline. Wait for reconnection or press r to refresh.", "unreachable"
 	end
@@ -77,7 +77,9 @@ local function jump(ctx, source_window_id, target)
 		return verify(call, destination)
 	end
 	-- Rex restores minimized layers as part of focusing this exact block.
-	if not call("session.focus_block", destination) then
+	-- A newly resumed tab already focuses its only block. Activating it
+	-- session-wide would also change tabs for another attached app.
+	if not new_tab and not call("session.focus_block", destination) then
 		return verify(call, destination)
 	end
 	local window = info.block.window_id
@@ -105,8 +107,8 @@ local function jump(ctx, source_window_id, target)
 	return true
 end
 
-return function(ctx, source_window_id, target)
-	local ok, result, message, reason = pcall(jump, ctx, source_window_id, target)
+return function(ctx, source_window_id, target, new_tab)
+	local ok, result, message, reason = pcall(jump, ctx, source_window_id, target, new_tab)
 	if not ok then
 		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
 	end

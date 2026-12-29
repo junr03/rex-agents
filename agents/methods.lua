@@ -66,11 +66,12 @@ local function source_window(b, session_id)
 	end
 end
 
-local function remote_jump(row, id)
+local function remote_jump(row, id, new_tab)
 	local response = rex.call("client.action", {
 		action = "agents_remote_jump",
 		args = {
 			client_id = id,
+			new_tab = new_tab,
 			server = row.server,
 			server_id = row.server_id,
 			session_id = row.session_id,
@@ -100,9 +101,14 @@ local function jump(b, row, caller, interactive)
 		return failure("stale", "Selection changed. Select the destination again.")
 	end
 	if row.parked then
-		return require("agents.resume")(b, row, function(target)
+		return require("agents.resume")(b, row, function(target, new_tab)
 			last_jump[id] = { block_id = b.id, at = rex.time.now() }
-			local ok, message, reason = navigate(ctx, window, target)
+			local ok, message, reason
+			if target.server then
+				ok, message, reason = remote_jump(target, id, new_tab)
+			else
+				ok, message, reason = navigate(ctx, window, target, new_tab)
+			end
 			notice.set(cache, row, message, reason)
 			b:redraw()
 			return { ok = ok, message = message }

@@ -27,7 +27,7 @@ If a filter or refresh hides the selection, choose a row to enable jumping again
 
 ## Parked
 
-Press `o` to show local conversations in order of most recent activity.
+Press `o` to show remembered conversations in order of most recent activity.
 Parked starts collapsed and shows a count. A filter reveals matches even
 when collapsed. Clear the filter to return to the previous view.
 
@@ -45,10 +45,17 @@ so stale entries can remain.
 
 Press **Enter** on a Parked row to resume by native ID. Agents checks
 for a live copy first and jumps there if it finds one. Otherwise it opens
-a tab in the original local Rex session, creating a session only if the
-original is gone. Return brings you back to Agents.
+a tab in the original Rex session. If the owner confirms the session is
+gone, Agents creates a session on that same server. Only the invoking app
+receives the request to select the new tab. Return brings you back to Agents.
 
-The Rex server needs Bash and the agent executable on its PATH. A missing
+For a [remote conversation](install.md#tag-a-live-conversation-on-another-host),
+connect the app to the session owner and keep both the owner and execution
+host reachable. The owner needs its own registration for the execution host.
+If the plugin missed the original tab location or cannot verify the route,
+resume stops. A detached backing block cannot replace the original tab.
+
+The execution host needs Bash and the agent executable on its PATH. A missing
 directory stops launch. Restore the directory and press Enter to retry.
 If the agent exits or fails to confirm its ID, inspect the new tab before
 retrying. The Parked row and tags remain available. After a successful

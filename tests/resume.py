@@ -79,13 +79,19 @@ with ExitStack() as stack:
     assert "local" in screen() and str(project) in screen()
     assert len(blocks(owner)) == 1
     renamed.rename(project)
+    viewer = Client(stack, local, "other Mac")
+    viewer.attach(owner)
+    old_tab = api(local, "session.view", session_id=owner)["active_window_id"]
     client.press(origin)
     wait_for(lambda: len(blocks(owner)), 2, attempts=15)
     target = next(b for b in blocks(owner) if b["block_id"] != shell)
     client.accept_selection(owner, target["window_id"])
     client.receive("client.key")
     client.attach(owner)
-    client.check_focus(owner, target["window_id"], target["block_id"])
+    viewer.send("session.view", session_id=owner)
+    view = viewer.receive("session.view")
+    assert view["active_window_id"] == old_tab
+    assert next(w for w in view["windows"] if w["window_id"] == target["window_id"])["focused_block_id"] == target["block_id"]
     wait_for(lambda: [(r["group"], r.get("conversation_id")) for r in rows()], [("Idle", key)])
     client.send("client.action", session_id=owner, action="return_to_agents")
     client.accept_selection(origin, blocks(origin)[0]["window_id"])

@@ -16,7 +16,7 @@ local function verify(target, row, finish, attempts)
 			and (root.effective_app or root.app) == row.application
 			and identity(root, reports) == row.conversation_id
 		then
-			finish(target)
+			finish(target, nil, true)
 		elseif attempts > 1 and status and reports then
 			verify(target, row, finish, attempts - 1)
 		else
@@ -27,19 +27,22 @@ end
 
 return function(b, row, focus)
 	local key = row.application .. "/" .. row.conversation_id
-	if pending[key] then
+	if pending[row.host_id .. key] then
 		return { ok = false, message = "Already resuming." }
 	end
-	pending[key] = true
-	local function finish(target, message)
-		pending[key] = nil
+	pending[row.host_id .. key] = true
+	local function finish(target, message, new_tab)
+		pending[row.host_id .. key] = nil
 		if target then
-			return focus(target)
+			return focus(target, new_tab)
 		else
 			notice.warn(b.cache, row, "Cannot resume", message, "retry")
 			b:redraw()
 			return { ok = false, message = message }
 		end
+	end
+	if row.server or row.detached then
+		return require("agents.remote_resume").resume(b, row, finish)
 	end
 	local server = rex.call("server.status", {})
 	if not server or not server.host_id or server.host_id ~= row.host_id or row.server or row.unreachable then
@@ -62,45 +65,6 @@ return function(b, row, focus)
 	if not result or result.code ~= 0 then
 		return finish(nil, "Directory unavailable on " .. row.host .. ": " .. (row.cwd or "unknown"))
 	end
-	local codex = row.application == "codex"
-	if
-		(not codex and row.application ~= "claude-code")
-		or not row.conversation_id:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$")
-	then
-		return finish(nil, "Unverified conversation ID.")
-	end
-	-- Claude's Rex hooks need an interactive shell. Keep the same shell PID
-	-- on success so the listener can confirm exit. Rex can fall back to HOME
-	-- if cwd disappears, so check again in the child before starting the agent.
-	local command = {
-		"bash",
-		"--noprofile",
-		"--norc",
-		"-ic",
-		'cd "$1" && shift && "$@" && exec bash --noprofile --norc -i',
-		"resume",
-		row.cwd,
-		codex and "codex" or "claude",
-		codex and "resume" or "--resume",
-		row.conversation_id,
-	}
-	local layout = {
-		block = {
-			flavor = "com.superlogical.terminal.shell",
-			options = { exit = { on_completion = false }, shell = "none", cwd = row.cwd, command = command },
-		},
-	}
-	local snapshot = rex.call("session.list", {})
-	if not snapshot or not snapshot.sessions then
-		return finish(nil, "Cannot verify the original Rex session.")
-	end
-	local session_id, created
-	for _, session in ipairs(snapshot.sessions) do
-		if session.session_id == row.session_id then
-			session_id = row.session_id
-			break
-		end
-	end
 	local entries = require("agents.index").read()
 	local saved = entries and entries[key]
 	if
@@ -114,17 +78,11 @@ return function(b, row, focus)
 	then
 		return finish(nil, "Conversation changed. Refresh and try again.")
 	end
-	if session_id then
-		created = rex.call("session.new_window", { session_id = session_id, focus = false, layout = layout })
-	else
-		local new = rex.call("session.create", { initial_windows = { { layout = layout } } })
-		if new then
-			session_id, created = new.session_id, new.initial_windows[1]
-		end
+	local target, message = require("agents.launch")(row, row.session_id)
+	if not target then
+		return finish(nil, message)
 	end
-	if not created then
-		return finish(nil, "Could not open a terminal.")
-	end
-	verify({ session_id = session_id, block_id = created.block_ids[1], args = {} }, row, finish, 80)
+	target.args = {}
+	verify(target, row, finish, 80)
 	return { ok = true, pending = true }
 end
