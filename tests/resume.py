@@ -89,6 +89,7 @@ with ExitStack() as stack:
         client.accept_selection(owner, target["window_id"])
     except TimeoutError:
         print(screen())
+        print(cli(local, "capture", "-s", owner, "-b", target["block_id"], "--trim"))
         for method_name in ("process", "program_status", "program_resume_records"):
             print(method_name, api(local, "com.superlogical.terminal." + method_name,
                                    session_id=owner, block_id=target["block_id"], args={}))

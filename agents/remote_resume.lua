@@ -47,7 +47,7 @@ local function prepare(_, args)
 	if not result or result.code ~= 0 then
 		return { missing = true }
 	end
-	return { cwd = row.cwd }
+	return { cwd = row.cwd, executable = require("agents.native").executable(row.application) }
 end
 
 local function send(host, args, launch)
@@ -88,7 +88,7 @@ local function launch(_, args)
 		return reply
 	end
 	args.cwd = reply.cwd
-	local target, message = require("agents.launch")(args, args.owner_session_id, registration)
+	local target, message = require("agents.launch")(args, args.owner_session_id, registration, reply.executable)
 	return { target = target, message = message }
 end
 
