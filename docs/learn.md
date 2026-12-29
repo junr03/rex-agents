@@ -33,7 +33,11 @@ block so it can remember that ID in time.
 
 The [design](development/parked.md#where-the-listener-can-run) puts the
 listener inside the existing Agents plugin. You won’t need to manage a
-separate service. A listener that starts late can discover
+separate service. Install the plugin on each monitored Rex server where
+you want persistent tags and Parked conversations. Servers without the
+plugin still support live discovery and Jump.
+
+A listener that starts late can discover
 current reports, but it can miss a conversation that started and ended
 while it was offline.
 

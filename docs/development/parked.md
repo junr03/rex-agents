@@ -2,7 +2,7 @@
 
 # Park and resume a conversation
 
-Design in progress. The [current block](DESIGN.md) lists live panes only.
+Agreed design. The [current block](DESIGN.md) lists live panes only.
 
 ## Follow a conversation
 
@@ -25,6 +25,17 @@ The conversation keeps its [tags](adr/0003-store-tags-on-the-execution-host.md).
 <a id="tags-across-hosts"></a>
 
 See [tag suggestions across hosts](tags.md#suggest-tags-across-hosts).
+
+### When resume fails
+
+Check the original working directory on the execution host before launch.
+If it is missing, show a warning banner naming the host and directory.
+Stop there. Never substitute another directory.
+
+If the agent cannot resume the conversation, show the failure and offer
+Retry. In either case, keep the Parked row, conversation ID, original
+location and tags intact. Never infer archival or start a replacement
+conversation.
 
 ## Park and archive
 
@@ -58,6 +69,16 @@ The coding agent owns archival. Exclude archived conversations and retain
 their tags. Do not add a separate Forget action or hidden flag. Users archive
 in the agent for now. A shortcut for native archival can follow later.
 Without an archive signal, remembered entries can become stale.
+
+## Implementation sequence
+
+1. Register the listener in the plugin and index verified conversation IDs.
+   Test [mixed installations](../learn.md#the-listener) with a live-only server.
+2. Ship [tagging and search](tags.md) for identifiable live conversations.
+3. Add the Parked list. Reconcile live IDs on reconnect to avoid duplicates.
+4. Add [resume](#press-enter) and test both [failure paths](#when-resume-fails).
+5. Enable [Park](#park-and-archive) once the agent can safely receive the
+   quit request. Test restricted actions without sending terminal input.
 
 ## What the experiment establishes
 
@@ -161,8 +182,7 @@ used real clients with synthetic replies and are separate from the CI test.
 Both clients reported `done` after the reply. This differs from `idle`.
 The manual quit trial does not establish that arbitrary Done panes are safe
 to target. A trusted command does not guarantee a saved conversation.
-Handle resume failure without discarding tags or silently starting a new
-conversation.
+See [how to handle resume failures](#when-resume-fails).
 
 ## Questions for Superlogical
 
