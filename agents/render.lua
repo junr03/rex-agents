@@ -170,7 +170,7 @@ function render.draw(b, frame)
 		}
 		if cache.selected then
 			local reason = cache.selected.conversation_error
-			table.insert(shortcuts, 2, reason and ("Jump only · " .. reason) or "Conversation identified")
+			table.insert(shortcuts, 2, reason and (reason .. " · Jump only") or "Conversation identified")
 		end
 		for y = 1, math.min(height, #shortcuts) do
 			print_line(y, shortcuts[y])
