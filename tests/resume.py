@@ -51,9 +51,9 @@ def park(name, app, verb):
     command = shlex.join([str(fixture), str(reporter), "fixture", app, key, ""])
     binary.write_text(f"""#!{os.environ['SHELL']}
 [ "$#" = 2 ] && [ "$1" = "{verb}" ] && [ "$2" = "{key}" ] || exit 2
-[ "$PWD" = {shlex.quote(str(project))} ] || exit 3
+[ . -ef {shlex.quote(str(project))} ] || exit 3
 [ ! -e "$HOME/empty" ] || exit 1
-exec {command}
+PATH={shlex.quote(str(fixture.parent))}:$PATH exec {command}
 """)
     binary.chmod(0o700)
     send(shell, "PATH=" + shlex.quote(str(fixture.parent)) + ":$PATH " + command)
@@ -85,7 +85,14 @@ with ExitStack() as stack:
     client.press(origin)
     wait_for(lambda: len(blocks(owner)), 2, attempts=15)
     target = next(b for b in blocks(owner) if b["block_id"] != shell)
-    client.accept_selection(owner, target["window_id"])
+    try:
+        client.accept_selection(owner, target["window_id"])
+    except TimeoutError:
+        print(screen())
+        for method_name in ("process", "program_status", "program_resume_records"):
+            print(method_name, api(local, "com.superlogical.terminal." + method_name,
+                                   session_id=owner, block_id=target["block_id"], args={}))
+        raise
     client.receive("client.key")
     client.attach(owner)
     viewer.send("session.view", session_id=owner)

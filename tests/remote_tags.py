@@ -210,13 +210,13 @@ with ExitStack() as stack:
     observer = Client(stack, remote, "other Mac")
     observer.attach(owner)
     original_tab = api(remote, "session.view", session_id=owner)["active_window_id"]
-    assert Path(call("get_selection")["row"]["cwd"]) == remote_project
+    assert Path(call("get_selection")["row"]["cwd"]).samefile(remote_project)
     native = home / "codex"
     native.write_text(f"""#!{os.environ['SHELL']}
-[ "$PWD" = {shlex.quote(str(remote_project))} ] && [ "$HOME" = "{home}" ] || exit 2
+[ . -ef {shlex.quote(str(remote_project))} ] && [ "$HOME" -ef "{home}" ] || exit 2
 [ "$#" = 2 ] && [ "$1" = resume ] && [ "$2" = "{one}" ] || exit 3
 [ ! -e "$HOME/empty" ] || exit 1
-exec {shlex.join(command)}
+PATH={shlex.quote(str(binary.parent))}:$PATH exec {shlex.join(command)}
 """)
     native.chmod(0o700)
 
@@ -224,11 +224,12 @@ exec {shlex.join(command)}
     backing = Client(stack, execution)
     backing.attach(execution_sid)
     stored("toggle_parked")
+    wait_for(lambda: [r["group"] for r in stored("list_agents")["rows"]], ["Parked"])
     backing.press(execution_sid, "g")
     backing.receive("client.key")
     backing.press(execution_sid)
     backing.receive("client.key")
-    assert "Cannot verify owner" in cli(execution, "capture", "-s", execution_sid, "-b", execution_block)
+    wait_for(lambda: "Cannot verify owner" in cli(execution, "capture", "-s", execution_sid, "-b", execution_block), True)
 
     def screen():
         return cli(local, "capture", "-s", sid, "-b", panel_id)
