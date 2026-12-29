@@ -10,7 +10,9 @@ function notice.allowed(cache)
 	if cache.help then
 		return false
 	end
-	return not cache.notice_target or (retry[cache.reason] and same(cache.selected, cache.notice_target)) or false
+	return not cache.notice_target
+		or ((retry[cache.reason] or cache.reason == "tags") and same(cache.selected, cache.notice_target))
+		or false
 end
 
 local function remove(rows, row)

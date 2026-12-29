@@ -83,6 +83,7 @@
                 lua tests/live.lua
                 bash tests/jump.sh live
                 bash tests/jump.sh conversations
+                bash tests/jump.sh tags
                 bash tests/jump.sh discovery
                 bash tests/jump.sh servers
                 bash tests/jump.sh latency

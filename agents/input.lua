@@ -25,6 +25,42 @@ return {
 	select_previous = move("Previous agent", { "k", "up" }, "previous"),
 	select_first = move("First agent", "g", "first"),
 	select_last = move("Last agent", "G", "last"),
+	edit_tag = {
+		title = "Edit conversation tag",
+		keys = "t",
+		run = function(b)
+			local cache = b.cache
+			local row = cache.selected
+			if not row or cache.help then
+				return {}
+			end
+			local server = rex.call("server.status", {})
+			if
+				row.server
+				or row.unreachable
+				or not server
+				or not server.host_id
+				or row.host_id ~= server.host_id
+				or not row.conversation_id
+			then
+				notice.set(cache, row, row.conversation_error or "Tagging unavailable on this host.", "tags")
+				b:redraw()
+				return {}
+			end
+			local name = b:input({ title = "Add or remove tag" })
+			name = name and name:match("^%s*(.-)%s*$")
+			if name and name ~= "" and not name:find("%c") then
+				if require("agents.index").toggle_tag(row, name) then
+					notice.clear(cache)
+					require("agents.live").invalidate()
+				else
+					notice.set(cache, row, "Could not save tag. Check storage and retry.", "tags")
+					b:redraw()
+				end
+			end
+			return {}
+		end,
+	},
 	filter = {
 		title = "Filter agents",
 		keys = "/",

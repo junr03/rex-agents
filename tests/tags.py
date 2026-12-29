@@ -1,0 +1,116 @@
+"""Edit conversation tags through the installed block on disposable Rex servers."""
+
+import json
+import shlex
+import sys
+from contextlib import ExitStack
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from shutil import copyfile
+
+from client import Client, api, cli, flavor, local, wait_for, wait_for_agents, work
+
+one = "01932ae3-1cb4-7ac7-a444-ce3092084186"
+two = "01932ae3-1cb4-7ac7-a444-ce3092084187"
+copyfile("examples/init.lua", work / "server.lua")
+cli(local, "config", "reload")
+wait_for_agents(local)
+project = work / "project"
+project.mkdir(exist_ok=True)
+sid = cli(local, "new", "--cwd", str(project), "--shell=none", "--", "bash", "--norc", "--noprofile")
+pane = api(local, "session.list_blocks", session_id=sid)["blocks"][0]["block_id"]
+block = cli(local, "block", "new", "-s", sid, flavor)
+
+
+def send(text):
+    cli(local, "send", "-s", sid, "-b", pane, "--submit", text)
+
+
+def start(app):
+    binary = work / "bin" / ("codex" if app == "codex" else "claude")
+    reporter = Path(__file__).resolve().with_name("conversations.py")
+    send("PATH=" + shlex.quote(str(binary.parent)) + ":$PATH " + shlex.join([str(binary), str(reporter), "fixture", app, one, ""]))
+    wait_for(lambda: len(method("list_agents")["rows"]), 1)
+    method("select_first")
+    wait_for(lambda: selected().get("conversation_id"), one)
+
+
+def method(name):
+    return json.loads(cli(local, "block", "call", "-s", sid, "-b", block, name))
+
+
+def selected():
+    return method("get_selection").get("row") or {}
+
+
+def edit(client, name, session=sid):
+    for char in "t" + name + "\r":
+        client.press(session, char)
+        client.receive("client.key")
+
+
+if len(sys.argv) > 2:
+    start("codex")
+    wait_for(lambda: selected().get("tags"), ["future work"])
+    sys.exit(0)
+
+
+with ExitStack() as stack:
+    client = Client(stack, local)
+    client.attach(sid)
+    start("codex")
+    edit(client, "future work")
+    wait_for(lambda: selected().get("tags"), ["future work"])
+    assert selected()["group"] == "Idle"
+    assert "future work" in cli(local, "capture", "-s", sid, "-b", block)
+    edit(client, "urgent")
+    wait_for(lambda: selected().get("tags"), ["future work", "urgent"])
+    send(two)
+    wait_for(lambda: selected().get("conversation_id"), two)
+    assert not selected().get("tags")
+    edit(client, "urgent")
+    wait_for(lambda: selected().get("tags"), ["urgent"])
+    edit(client, "urgent")
+    wait_for(lambda: selected().get("tags"), None)
+    assert selected()["conversation_id"] == two
+    assert len(method("list_conversations")["rows"]) == 2
+    send(one)
+    wait_for(lambda: selected().get("tags"), ["future work", "urgent"])
+    edit(client, "urgent")
+    wait_for(lambda: selected().get("tags"), ["future work"])
+    other = Client(stack, local)
+    other_sid = cli(local, "new", "--shell=none", "--", "cat")
+    other_block = cli(local, "block", "new", "-s", other_sid, flavor)
+    other.attach(other_sid)
+
+    def other_tags():
+        result = cli(local, "block", "call", "-s", other_sid, "-b", other_block, "get_selection")
+        return (json.loads(result).get("row") or {}).get("tags")
+
+    wait_for(other_tags, ["future work"])
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(edit, client, "local")
+        second = pool.submit(edit, other, "shared", other_sid)
+        first.result()
+        second.result()
+    expected = ["future work", "local", "shared"]
+    wait_for(lambda: sorted(other_tags()), expected)
+    wait_for(lambda: sorted(selected()["tags"]), expected)
+    edit(client, "local")
+    edit(other, "shared", other_sid)
+    wait_for(other_tags, ["future work"])
+    store = work / ".rex-agents"
+    store.chmod(0o500)
+    try:
+        edit(client, "discard")
+        wait_for(lambda: "Could not save tag" in cli(local, "capture", "-s", sid, "-b", block), True)
+        assert selected()["tags"] == ["future work"]
+        assert method("get_selection")["can_jump"]
+    finally:
+        store.chmod(0o700)
+    send("exit")
+    wait_for(lambda: method("list_agents")["rows"], [])
+    start("claude-code")
+    assert not selected().get("tags")
+    send("exit")
+    wait_for(lambda: method("list_agents")["rows"], [])

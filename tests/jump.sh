@@ -39,7 +39,7 @@ EOF
 chmod +x "$work/bin/rex"
 driver=${1:-client}
 restore=false
-if [[ "$driver" == conversations ]]; then
+if [[ "$driver" == conversations || "$driver" == tags ]]; then
     restore=true
     for agent in codex claude; do
         cp -L "$(python3 -c 'import sys; print(sys.executable)')" "$work/bin/$agent"
@@ -74,7 +74,7 @@ for name in server remote; do
     done
 done
 python3 -B "tests/$driver.py" "$work"
-if [[ "$driver" == conversations ]]; then
+if [[ "$driver" == conversations || "$driver" == tags ]]; then
     kill "$pid"
     wait "$pid" || true
     PATH="$work/bin:$PATH" start_server server
@@ -83,5 +83,5 @@ if [[ "$driver" == conversations ]]; then
         if rex --autostart=false -S "$socket" session ls -q >/dev/null 2>&1; then break; fi
         sleep .05
     done
-    python3 -B tests/conversations.py "$work" restarted
+    python3 -B "tests/$driver.py" "$work" restarted
 fi

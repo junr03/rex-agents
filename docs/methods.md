@@ -27,6 +27,7 @@ The actions take no arguments. Use the creator prefix `com.junr03.` in
 | Method | Effect |
 | --- | --- |
 | `select_next`, `select_previous`, `select_first`, `select_last` | Move within the filtered list |
+| `edit_tag` | Open the prompt to add or remove a tag on the selected conversation. |
 | `filter` | Open the interactive prompt. Other calls to this block can wait until the prompt closes. |
 | `toggle_help`, `dismiss` | Toggle help or dismiss help, filters and notices |
 | `toggle_parked` | Show or hide local Parked rows outside a search. Their saved block IDs are historical and cannot be used for Jump. |
@@ -58,6 +59,7 @@ again before jumping.
 
 Rows report execution `host`, session and tab labels, status `records`,
 aggregate `state`, `group`, `children` and `child_states` counts.
+Tagged conversations include a `tags` array of names.
 Use `unreachable` for availability. It becomes true immediately on retained
 rows, two seconds before their group changes.
 

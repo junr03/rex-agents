@@ -30,8 +30,8 @@ def run(stack):
     assert defaults == {
         "j": "select_next", "down": "select_next", "k": "select_previous", "up": "select_previous",
         "g": "select_first", "G": "select_last", "/": "filter", "?": "toggle_help",
-        "esc": "dismiss", "enter": "jump_selected", "r": "refresh",
         "o": "toggle_parked",
+        "esc": "dismiss", "enter": "jump_selected", "r": "refresh", "t": "edit_tag",
     }, defaults
     source.send("client.keymap", server_actions="configured")
     bindings = source.receive("client.keymap")["bindings"]

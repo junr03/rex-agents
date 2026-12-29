@@ -2,6 +2,7 @@ local discovery = require("agents.discovery")
 local state = require("agents.state")
 local notice = require("agents.notice")
 local live = {}
+local index = require("agents.index")
 
 -- One subscription per server for the plugin, independent selections per block.
 local blocks, servers, snapshots = {}, {}, {}
@@ -95,7 +96,14 @@ local function invalidate()
 			err = failure
 			if current then
 				local_host = host_id
-				history = host_id and require("agents.index").read()
+				history = host_id and index.read()
+				local entries = history or {}
+				for _, row in ipairs(current) do
+					local entry = row.conversation_id and entries[row.application .. "/" .. row.conversation_id]
+					if entry and entry.host_id == row.host_id then
+						row.tags = entry.tags
+					end
+				end
 				local recovered = unreachable["local"]
 				rows, unreachable["local"], delay_local = current, nil, 0.5
 				publish(recovered and "local")
@@ -112,6 +120,8 @@ local function invalidate()
 		end
 	end)
 end
+
+live.invalidate = invalidate
 
 local function stop()
 	subscription = nil
