@@ -160,11 +160,42 @@ rex.action({
 	run = jump,
 })
 
-require("agents.metadata")
+local owner_args = { registration = "string" }
+for key, kind in pairs(require("agents.metadata")) do
+	owner_args[key] = kind
+end
+rex.action({
+	name = "agents_route_owner",
+	title = "Record the session owner on the execution host",
+	args = owner_args,
+	run = function(ctx, args)
+		if not from_plugin(ctx) then
+			return {}
+		end
+		for _, host in ipairs(discovery.servers()) do
+			if host.id == args.registration and host.endpoints[1] then
+				local send, close = connect({ endpoint = host.endpoints[1] })
+				args.registration = nil
+				local ok, reply = pcall(send, { owner = args })
+				close()
+				return ok and reply or {}
+			end
+		end
+		return {}
+	end,
+})
+
 rex.action({
 	name = "agents_route_tag",
 	title = "Edit a tag from the Agents block",
-	args = { label = "string", host_id = "string", application = "string", conversation_id = "string", tag = "string" },
+	args = {
+		label = "string",
+		host_id = "string",
+		application = "string",
+		conversation_id = "string",
+		tag = "string",
+		parked = "boolean",
+	},
 	run = function(ctx, args)
 		if not from_plugin(ctx) then
 			return {}

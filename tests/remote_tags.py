@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from pathlib import Path
 
-from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents, work
+from client import Client, api, cli, flavor, local, remote, wait_for, wait_for_agents, work
 
 one = "01932ae3-1cb4-7ac7-a444-ce3092084186"
 execution = work / "execution.sock"
@@ -96,13 +96,15 @@ with ExitStack() as stack:
     wait_for_agents(execution)
     host = f'rex.host({{label="execution",endpoint="{endpoint}"}})\n'
     (work / "remote.lua").write_text(host + init)
+    owner_route = work / "owner.sock"
+    owner_route.symlink_to(remote)
     direct = work / "direct.sock"
     direct.symlink_to(execution)
     settings = work / "agents/settings.lua"
     settings.chmod(0o600)
     settings.write_text('return { hosts = { exclude = { "skip" } } }')
     host = host.replace("execution", "skip", 1) + host.replace(endpoint, f"unix://{direct}")
-    (work / "server.lua").write_text(f'rex.host({{label="owner",endpoint="unix://{remote}"}})\n' + host + init)
+    (work / "server.lua").write_text(f'rex.host({{label="owner",endpoint="unix://{owner_route}"}})\n' + host + init)
     for sock in remote, local:
         cli(sock, "config", "reload")
         wait_for_agents(sock)
@@ -131,6 +133,10 @@ with ExitStack() as stack:
 
     wait_for(lambda: (select() or {}).get("conversation_id"), one)
     wait_for(lambda: len(stored("list_conversations")["rows"]), 1)
+    wait_for(lambda: [row.get("server") for row in call("list_agents")["rows"]], ["owner"])
+    owner_host = api(remote, "server.status")["host_id"]
+    wait_for(lambda: stored("list_conversations")["rows"][0].get("owner_host_id"), owner_host)
+    assert stored("list_conversations")["rows"][0]["owner_session_id"] == owner
     edit(client, sid, "future work")
     wait_for(lambda: call("get_selection")["row"].get("tags"), ["future work"])
     assert stored("list_conversations")["rows"][0]["tags"] == ["future work"]
@@ -169,6 +175,48 @@ with ExitStack() as stack:
     assert not call("list_conversations")["rows"]
     assert "future work" not in (work / "arguments").read_text()
 
+    def send(text):
+        cli(remote, "send", "-s", owner, "-b", tab["block_ids"][0], "--submit", text)
+
+    owner_route.unlink()
+    call("refresh")
+    wait_for(lambda: call("list_agents")["unreachable"].get("owner"), True)
+    call("toggle_parked")
+    rows = call("list_agents")["rows"]
+    assert len(rows) == 1 and rows[0]["server"] == "owner" and rows[0]["unreachable"]
+    assert rows[0]["conversation_id"] == one and rows[0]["block_id"] == tab["block_ids"][0]
+    owner_route.symlink_to(remote)
+    wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
+    send("clear")
+    send("exit")
+    wait_for(lambda: stored("list_conversations")["rows"][0].get("parked"), True)
+    wait_for(lambda: [(row["group"], row["host"]) for row in call("list_agents")["rows"]], [("Parked", "execution")])
+    client.press(sid, "g")
+    client.receive("client.key")
+    edit(client, sid, "parked tag")
+    wait_for(lambda: sorted(stored("list_conversations")["rows"][0]["tags"]), ["future work", "parked tag", "second"])
+    wait_for(lambda: call("get_selection")["row"].get("owner_session_id"), owner)
+    edit(client, sid, "parked tag")
+    wait_for(lambda: sorted(call("get_selection")["row"]["tags"]), ["future work", "second"])
+
+    # The same ID on the client machine is a separate conversation.
+    shell = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+    report = "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command)
+    cli(local, "send", "-s", shell, "--submit", report)
+    wait_for(lambda: [(row["host"], row["group"]) for row in call("list_agents")["rows"]],
+             [("local", "Idle"), ("execution", "Parked")])
+    cli(local, "send", "-s", shell, "--submit", "exit")
+    wait_for(lambda: sorted(row["host"] for row in call("list_agents")["rows"] if row.get("parked")),
+             ["execution", "local"])
+    assert not call("list_conversations")["rows"][0].get("tags")
+    # Native resume in another tab replaces only the execution host's row.
+    tab = json.loads(cli(remote, "window", "new", "-s", owner, "--host", "execution", "--focus=false",
+        "--json", "--shell=none", "--", "bash", "--norc", "--noprofile"))
+    send(report)
+    wait_for(lambda: [(row["host"], row["group"]) for row in call("list_agents")["rows"]],
+             [("execution", "Idle"), ("local", "Parked")])
+    call("toggle_parked")
+    wait_for(lambda: (select() or {}).get("conversation_id"), one)
     reuse_suggestion()
     wait_for(lambda: (select() or {}).get("conversation_id"), one)
 

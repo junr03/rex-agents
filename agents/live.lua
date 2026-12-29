@@ -80,33 +80,68 @@ function live.toggle_tag(row, name)
 			application = row.application,
 			conversation_id = row.conversation_id,
 			tag = name,
+			parked = row.parked,
 		},
 	})
 	live.refresh()
 	return result and result.result and result.result.ok
 end
 
-local function append_history(combined)
-	if not history or not local_host then
-		return
+local function identity(row)
+	if row.conversation_id and row.host_id then
+		return row.host_id .. "/" .. row.application .. "/" .. row.conversation_id
 	end
-	local live_ids = {}
-	for _, row in ipairs(combined) do
-		if row.conversation_id and local_host == row.host_id then
-			live_ids[row.application .. "/" .. row.conversation_id] = true
+end
+
+-- A remote terminal also has a detached backing block on its execution host.
+local function reconcile(sources)
+	local combined, positions = {}, {}
+	for _, row in ipairs(sources) do
+		local id = identity(row)
+		local position = positions[id]
+		if not position then
+			table.insert(combined, row)
+			if id then
+				positions[id] = #combined
+			end
+		elseif row.window_id and (not combined[position].window_id or combined[position].unreachable) then
+			combined[position] = row
 		end
 	end
-	for key, row in pairs(history) do
-		if
-			row.parked
-			and not live_ids[key]
-			and not row.archived
-			and local_host == row.host_id
-			and discovery.tracks(row.application)
-		then
-			row.host, row.agent = "local", discovery.agent(row.application)
-			row.label = row.conversation_id
-			table.insert(combined, row)
+	return combined, positions
+end
+
+local function append_history(combined, positions)
+	local seen = {}
+	local function add(label, host_id, entries)
+		if not host_id or not entries or seen[host_id] then
+			return
+		end
+		seen[host_id] = true
+		for _, row in pairs(entries) do
+			if
+				row.parked
+				and not row.archived
+				and row.host_id == host_id
+				and discovery.tracks(row.application)
+				and not positions[identity(row)]
+			then
+				row.server, row.host = label, label or "local"
+				row.unreachable = unreachable[row.host]
+				row.agent, row.label = discovery.agent(row.application), row.conversation_id
+				table.insert(combined, row)
+			end
+		end
+	end
+	add(nil, local_host, history)
+	for _, host in ipairs(servers) do
+		if not unreachable[host.label] then
+			add(host.label, host_ids[host.label], histories[host.label])
+		end
+	end
+	for _, host in ipairs(servers) do
+		if unreachable[host.label] then
+			add(host.label, host_ids[host.label], histories[host.label])
 		end
 	end
 end
@@ -115,16 +150,18 @@ local function publish(recovered)
 	if recovered then
 		grace[recovered] = nil
 	end
-	local combined = discovery.combine(rows, servers, snapshots)
+	local combined, positions = reconcile(discovery.combine(rows, servers, snapshots))
 	for _, row in ipairs(combined) do
 		local entries = route(row)
 		local entry = entries and entries[row.application .. "/" .. row.conversation_id]
-		row.tags = nil
+		if not row.unreachable and not unreachable[row.host] then
+			row.tags = nil
+		end
 		if entry and entry.host_id == row.host_id then
 			row.tags = entry.tags
 		end
 	end
-	append_history(combined)
+	append_history(combined, positions)
 	for _, b in pairs(blocks) do
 		local cache = b.cache
 		if recovered and cache.reason == "unreachable" and (cache.notice_target.server or "local") == recovered then

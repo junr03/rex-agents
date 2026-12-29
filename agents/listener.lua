@@ -2,7 +2,7 @@ local identity = require("agents.identity")
 local index = require("agents.index")
 local discovery = require("agents.discovery")
 local listener = {}
-local active = {}
+local active, located = {}, {}
 
 -- A client may clear both records just before exit. A clear alone (including
 -- a switch in the same process) never establishes a return to the shell.
@@ -44,6 +44,7 @@ function listener.observe(ctx, event, name, refresh)
 		return
 	end
 	if not reports.records or not reports.records[1] then
+		located[ctx.block_id] = nil
 		local row = active[ctx.block_id]
 		if name == "terminal.program_resume_changed" and event.reason == "owner_exited" and row then
 			active[ctx.block_id] = nil
@@ -68,7 +69,30 @@ function listener.observe(ctx, event, name, refresh)
 	local server = rex.call("server.status", {})
 	local result = rex.call("session.describe_block", target)
 	local block = result and result.block
-	if not server or not block or not server.host_id or block.host_id ~= server.host_id then
+	if not server or not block or not server.host_id or not block.host_id then
+		return
+	end
+	if block.host_id ~= server.host_id then
+		local key = block.host_id .. "/" .. (root.effective_app or root.app) .. "/" .. id
+		if block.host and block.window_id and located[ctx.block_id] ~= key then
+			local reply = rex.call("client.action", {
+				action = "agents_route_owner",
+				args = {
+					registration = block.host,
+					host_id = block.host_id,
+					application = root.effective_app or root.app,
+					conversation_id = id,
+					owner_host_id = server.host_id,
+					owner_server_id = server.instance_id,
+					owner_session_id = event.session_id,
+					owner_block_id = ctx.block_id,
+					updated_at = root.updated_at,
+				},
+			})
+			if reply and reply.result and reply.result.ok then
+				located[ctx.block_id] = key
+			end
+		end
 		return
 	end
 	local process = rex.call("com.superlogical.terminal.process", target)
@@ -81,6 +105,7 @@ function listener.observe(ctx, event, name, refresh)
 		server_id = server.instance_id,
 		cwd = reports.records[1].cwd,
 		records = status.records,
+		placed = block.window_id ~= nil,
 	}
 	if
 		process
