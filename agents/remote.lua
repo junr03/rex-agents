@@ -54,7 +54,7 @@ local function snapshot(_, args)
 				local remote, close = connect({ endpoint = job.host.endpoints[job.index] })
 				job.connection = { remote = remote, close = close, learned = {} }
 			end
-			return { rows = job.rows, revision = job.revision }
+			return { rows = job.rows, revision = job.revision, host_id = job.host_id, history = job.history }
 		end
 		return { pending = true }
 	end
@@ -90,7 +90,7 @@ local function snapshot(_, args)
 					buffer = buffer:sub(newline + 1)
 					local ok, data = pcall(rex.json.decode, line)
 					if ok and data.rows then
-						job.rows = data.rows
+						job.rows, job.host_id, job.history = data.rows, data.host_id, data.history
 						job.revision = job.revision + 1
 					end
 				end
@@ -158,4 +158,30 @@ rex.action({
 	title = "Jump from Agents to a registered server",
 	args = { server = "string", server_id = "string", session_id = "string", block_id = "string", client_id = "string" },
 	run = jump,
+})
+
+require("agents.metadata")
+rex.action({
+	name = "agents_route_tag",
+	title = "Edit a tag from the Agents block",
+	args = { label = "string", host_id = "string", application = "string", conversation_id = "string", tag = "string" },
+	run = function(ctx, args)
+		if not from_plugin(ctx) then
+			return {}
+		end
+		local host = find(args.label)
+		local job = jobs[args.label]
+		if not host or not job or not job.history or job.host_id ~= args.host_id or not job.handle:running() then
+			return {}
+		end
+		local endpoint = host.endpoints[job.index]
+		if not endpoint or endpoint ~= job.host.endpoints[job.index] then
+			return {}
+		end
+		local send, close = connect({ endpoint = endpoint })
+		args.label = nil
+		local ok, reply = pcall(send, { edit_tag = args })
+		close()
+		return ok and reply or {}
+	end,
 })

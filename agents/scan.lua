@@ -5,9 +5,11 @@ discovery.configure(require("settings"))
 local pending
 local function emit()
 	pending = false
-	local rows = assert(discovery.snapshot(rex.args.label))
-	-- Rex 1.0.1 lacks json.array and encodes an empty table as {}.
-	print(#rows == 0 and '{"rows":[]}' or rex.json.encode({ rows = rows }))
+	local rows, _, host_id = discovery.snapshot(rex.args.label)
+	assert(rows)
+	local result = host_id and rex.call("client.action", { action = "agents_history", args = { host_id = host_id } })
+	local history = result and result.result and result.result.history
+	print(rex.json.encode({ rows = rows, host_id = host_id, history = history }))
 	io.stdout:flush()
 end
 

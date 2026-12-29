@@ -11,6 +11,12 @@ if not rex.args.session_id then
 end
 local session
 local function request(input)
+    if input.edit_tag then
+        local status = rex.call("server.status", {})
+        if not status or not status.host_id or status.host_id ~= input.edit_tag.host_id then return {} end
+        local reply = rex.call("client.action", { action = "agents_toggle_tag", args = input.edit_tag })
+        return reply and reply.result or {}
+    end
     if input.list then
         session = rex.args.session_id or input.session_id
         assert(session and session == input.session_id)
