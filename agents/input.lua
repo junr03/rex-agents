@@ -54,6 +54,8 @@ return {
 				message = "Still working. Wait until it finishes."
 			elseif not action then
 				message = "Cannot verify the pane. Refresh the list."
+			elseif row.conversation_id then
+				message = "Cannot verify prompt ownership. Quit manually after checking the prompt."
 			elseif row.state == "done" then
 				message = "Done does not prove readiness. Check the prompt."
 			else

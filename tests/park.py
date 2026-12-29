@@ -1,7 +1,9 @@
 """Exercise Park from a connected app. Reporters echo every unexpected key."""
 
 import json
+import shlex
 from contextlib import ExitStack
+from pathlib import Path
 from shutil import copyfile
 
 from client import Client, api, cli, flavor, local, terminal, wait_for, wait_for_agents, work
@@ -30,10 +32,54 @@ def reporter(state):
     return dict(session_id=sid, block_id=pane)
 
 
+def verified_prompt(app):
+    sid = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+    pane = api(local, "session.list_blocks", session_id=sid)["blocks"][0]["block_id"]
+    identity = "01932ae3-1cb4-7ac7-a444-ce3092084186"
+    binary = work / "bin" / ("codex" if app == "codex" else "claude")
+    fixture = Path(__file__).resolve().with_name("conversations.py")
+
+    def send(text):
+        cli(local, "send", "-s", sid, "-b", pane, "--submit", text)
+
+    def capture():
+        return cli(local, "capture", "-s", sid, "-b", pane, "--trim")
+
+    send("original=$$; " + shlex.join([str(binary), str(fixture), "fixture", app, identity, ""]))
+    wait_for(lambda: [r.get("conversation_id") for r in call("list_agents")["rows"]], [identity])
+    call("select", session_id=sid, block_id=pane)
+    for group in ("Idle", "Done"):
+        if group == "Done":
+            send("done")
+        wait_for(lambda: call("get_selection")["row"]["group"], group)
+        before = capture()
+        result = call("park_selected")
+        assert not result["ok"] and "Quit manually" in result["message"], result
+        assert "Quit manually" in " ".join(screen().split()), screen()
+        assert capture() == before
+        assert call("get_selection")["row"]["conversation_id"] == identity
+        call("dismiss")
+
+    send("clear-exit" if app == "codex" else "exit")
+    wait_for(lambda: call("list_agents")["rows"], [])
+    send('[[ $$ == "$original" ]] && echo shell-"survived"')
+    wait_for(lambda: "shell-survived" in capture(), True)
+    call("toggle_parked")
+    wait_for(lambda: [(row["group"], row["conversation_id"]) for row in call("list_agents")["rows"]
+                      if row["application"] == app], [("Parked", identity)])
+    call("toggle_parked")
+
+
+call("resize", columns=70, rows=12)
+for application in ("codex", "claude-code"):
+    verified_prompt(application)
+
+
 with ExitStack() as stack:
     call("resize", columns=26, rows=10)
     working = reporter("working")
     wait_for(lambda: len(call("list_agents")["rows"]), 1)
+    call("select", **working)
     others = [reporter(state) for state in ("blocked", "done", "idle")]
     wait_for(lambda: len(call("list_agents")["rows"]), 4)
     app = Client(stack, local)

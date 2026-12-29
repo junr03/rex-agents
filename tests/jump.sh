@@ -40,7 +40,7 @@ chmod +x "$work/bin/rex"
 driver=${1:-client}
 restore=false
 if [[ "$driver" == resume ]]; then restore=true; fi
-if [[ "$driver" == conversations || "$driver" == tags || "$driver" == remote_tags ]]; then
+if [[ "$driver" == conversations || "$driver" == tags || "$driver" == remote_tags || "$driver" == park ]]; then
     restore=true
     for agent in codex claude; do
         cp -L "$(python3 -c 'import sys; print(sys.executable)')" "$work/bin/$agent"
