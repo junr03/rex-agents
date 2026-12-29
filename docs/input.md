@@ -91,7 +91,8 @@ has not been verified.
 Press `p` to see why Agents cannot safely quit the selected agent. Park
 never sends terminal input or closes a pane. Even Idle or Done can be
 stale. Rex cannot guarantee that the same conversation still owns the
-prompt and is ready to quit when input arrives.
+prompt and is ready to quit when input arrives. See the
+[Rex API limitation](development/park.md).
 
 If Agents verifies the local tab and pane, the warning offers **Enter**
 to jump there. Check the prompt before quitting manually. Otherwise
