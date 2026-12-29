@@ -28,7 +28,13 @@ return function(row, original, registration, executable)
 		block = {
 			host = registration,
 			flavor = "com.superlogical.terminal.shell",
-			options = { exit = { on_completion = false }, shell = "none", cwd = row.cwd, command = command },
+			options = {
+				exit = { on_completion = false },
+				login = false,
+				shell = "none",
+				cwd = row.cwd,
+				command = command,
+			},
 		},
 	}
 	local snapshot = rex.call("session.list", {})

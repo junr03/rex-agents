@@ -106,3 +106,21 @@ back to the local session and tab. See [Return](../return.md) for setup.
 
 See [the API feedback](superlogical-api-feedback.md) for the Rex capabilities
 that could simplify remote subscriptions and focus routing.
+
+## Conversation metadata
+
+The plugin listens for terminal reports even when every Agents block is
+closed. A failed owner registration retries that block with fresh reports
+and exponential backoff up to 30 seconds. An exit can park all the verified
+IDs seen from one process. A plugin restart loses the in-memory set of
+superseded IDs. Rex can only replay the current report.
+
+Tag edits and owner registrations increment a revision on the execution
+host. Open blocks and their scanners check that revision once a second so
+quiet terminals can receive edits. They stop checking when discovery stops.
+
+Before launching, the owner reserves the conversation in the execution
+host's index under the same lock as tag changes. A verified observation
+clears the reservation. On failure Agents requests release with the same
+token. If the client or connection disappears, the reservation expires
+after 30 seconds. Check the destination before retrying a timed-out launch.

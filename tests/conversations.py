@@ -181,8 +181,8 @@ wait_for(lambda: method("list_agents")["rows"][0].get("conversation_error"), "Un
 assert "conversation_id" not in method("list_agents")["rows"][0]
 finish()
 assert len(saved()) == 4
-second_pane = cli(local, "split", "-s", sid, "--shell=none", "--", "bash", "--norc", "--noprofile")
-third_pane = cli(local, "split", "-s", sid, "--shell=none", "--", "bash", "--norc", "--noprofile")
+second_pane = cli(local, "split", "-s", sid, "--cwd", str(work / "project"), "--shell=none", "--", "bash", "--norc", "--noprofile")
+third_pane = cli(local, "split", "-s", sid, "--cwd", str(work / "project"), "--shell=none", "--", "bash", "--norc", "--noprofile")
 for pane in second_pane, third_pane:
     start("codex", one)
     wait_for(reporting, True)

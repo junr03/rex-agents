@@ -232,7 +232,7 @@ local function invalidate()
 			err = failure
 			if current then
 				local_host = host_id
-				history = host_id and index.read()
+				history = host_id and index.visible(index.read() or {}, host_id)
 				local recovered = unreachable["local"]
 				rows, unreachable["local"], delay_local = current, nil, 0.5
 				publish(recovered and "local")
@@ -306,7 +306,7 @@ local function watch_tags(token, previous)
 			return
 		end
 		if revision ~= previous then
-			history = index.read()
+			history = index.visible(index.read() or {}, local_host)
 			publish()
 		end
 		watch_tags(token, revision)

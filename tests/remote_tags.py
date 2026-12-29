@@ -282,10 +282,15 @@ PATH={shlex.quote(str(binary.parent))}:$PATH exec {shlex.join(command)}
     (home / "delay").touch()
     client.press(sid)
     client.receive("client.key")
+    try:
+        wait_for(lambda: len(api(remote, "session.list_blocks", session_id=owner)["blocks"]), before + 1)
+    except AssertionError:
+        print(screen())
+        raise
     competing.press(owner_sid)
     competing.receive("client.key")
+    wait_for(lambda: "Already resuming" in cli(remote, "capture", "-s", owner_sid, "-b", owner_panel), True)
     assert len(api(remote, "session.list_blocks", session_id=owner)["blocks"]) == before + 1
-    assert "Already resuming" in cli(remote, "capture", "-s", owner_sid, "-b", owner_panel)
     owned("dismiss")
     owned("toggle_parked")
     (home / "delay").unlink()
