@@ -30,6 +30,34 @@ local function route(row)
 	end
 end
 
+function live.suggestions()
+	local names, seen = {}, {}
+	local function collect(label, host_id, entries)
+		if not host_id or unreachable[label] or not discovery.enabled(label) then
+			return
+		end
+		for _, entry in pairs(entries or {}) do
+			if entry.host_id == host_id and discovery.tracks(entry.application) then
+				for _, name in ipairs(entry.tags or {}) do
+					local key = name:lower()
+					if not seen[key] then
+						seen[key] = true
+						table.insert(names, name)
+					end
+				end
+			end
+		end
+	end
+	collect("local", local_host, history)
+	for _, host in ipairs(servers) do
+		collect(host.label, host_ids[host.label], histories[host.label])
+	end
+	table.sort(names, function(a, b)
+		return a:lower() < b:lower()
+	end)
+	return names
+end
+
 function live.can_tag(row)
 	return route(row) ~= nil
 end
