@@ -13,7 +13,19 @@ local function emit()
 	io.stdout:flush()
 end
 
-require("events")(function()
+local settled
+require("events")(function(_, event, name)
+	-- The listener may confirm a shell return after the last terminal
+	-- event. Reread once after its bounded checks, even on a quiet host.
+	if name == "terminal.program_resume_changed" and (event.reason == "clear" or event.reason == "owner_exited") then
+		local token = {}
+		settled = token
+		rex.after(1.25, function()
+			if settled == token then
+				emit()
+			end
+		end)
+	end
 	if not pending then
 		pending = true
 		rex.after(0.02, emit)

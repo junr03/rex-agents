@@ -57,6 +57,11 @@ function index.observe(row)
 		local key = row.application .. "/" .. row.conversation_id
 		local entry = rows[key] or {}
 		rows[key] = entry
+		if entry.block_id ~= row.block_id or row.placed then
+			entry.owner_host_id, entry.owner_server_id = nil, nil
+			entry.owner_session_id, entry.owner_block_id = nil, nil
+		end
+		entry.detached = not row.placed or nil
 		for _, name in ipairs({
 			"application",
 			"conversation_id",
@@ -88,6 +93,8 @@ function index.toggle_tag(row, name)
 	return index.update(function(rows)
 		local entry = assert(rows[row.application .. "/" .. row.conversation_id])
 		assert(entry.host_id == row.host_id)
+		assert(entry.application == row.application and entry.conversation_id == row.conversation_id)
+		assert(not row.parked or (entry.parked and not entry.archived))
 		entry.tags = entry.tags or {}
 		for i, tag in ipairs(entry.tags) do
 			if tag:lower() == name:lower() then
