@@ -33,7 +33,10 @@ def reporter(state):
 
 
 def verified_prompt(app):
-    sid = cli(local, "new", "--cwd", str(work), "--shell=none", "--", "bash", "--norc", "--noprofile")
+    # Rex rejects resume programs installed beneath the working directory.
+    project = work / "project"
+    project.mkdir(exist_ok=True)
+    sid = cli(local, "new", "--cwd", str(project), "--shell=none", "--", "bash", "--norc", "--noprofile")
     pane = api(local, "session.list_blocks", session_id=sid)["blocks"][0]["block_id"]
     identity = "01932ae3-1cb4-7ac7-a444-ce3092084186"
     binary = work / "bin" / ("codex" if app == "codex" else "claude")

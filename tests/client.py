@@ -69,7 +69,10 @@ class Client:
     def __init__(self, stack, server, label="test Mac"):
         self.key_reply = None
         self.ws = stack.enter_context(unix_connect(
-            str(server), uri="ws://localhost/api/control", subprotocols=["rex.control.v1"]
+            str(server), uri="ws://localhost/api/control", subprotocols=["rex.control.v1"],
+            # Bystanders keep events queued until the next assertion. Leave
+            # room for Rex events so ping replies still reach the reader.
+            max_queue=256,
         ))
         self.ws.send(json.dumps(dict(
             type="hello", api_revision=69, api_min_revision=0,
