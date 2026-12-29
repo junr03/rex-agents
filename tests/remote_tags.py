@@ -199,6 +199,38 @@ with ExitStack() as stack:
     edit(client, sid, "parked tag")
     wait_for(lambda: sorted(call("get_selection")["row"]["tags"]), ["future work", "second"])
 
+    # Enter on an execution-host row should select the placed tab in the
+    # invoking app. Another app on the owner must receive no session.select.
+    receiver = Client(stack, remote)
+    receiver.attach(owner)
+    observer = Client(stack, remote, "other Mac")
+    observer.attach(owner)
+    remote_project = Path(call("get_selection")["row"]["cwd"])
+    native = home / "codex"
+    native.write_text(f"""#!{os.environ['SHELL']}
+[ "$PWD" = {shlex.quote(str(remote_project))} ] && [ "$HOME" = "{home}" ] || exit 2
+[ "$#" = 2 ] && [ "$1" = resume ] && [ "$2" = "{one}" ] || exit 3
+exec {shlex.join(command)}
+""")
+    native.chmod(0o700)
+    client.press(sid)
+    client.receive("client.key")
+    wait_for(lambda: (call("list_agents")["rows"] or [{}])[0].get("server"), "owner", attempts=12)
+    resumed = call("list_agents")["rows"][0]
+    assert resumed["session_id"] == owner and resumed["conversation_id"] == one
+    receiver.accept_selection(owner, resumed["window_id"])
+    receiver.check_focus(owner, resumed["window_id"], resumed["block_id"])
+    observer.send("session.view", session_id=owner)
+    observer.receive("session.view")
+    client.send("client.action", session_id=owner, action="return_to_agents",
+                server="owner", servers=[dict(name="owner", id="remote")])
+    result = client.receive("client.action")
+    origin = api(local, "session.describe_block", session_id=sid, block_id=panel_id)["block"]
+    assert result["client_actions"] == [
+        dict(action="session.select", args=dict(session_id=sid, window_id=origin["window_id"]))]
+    cli(remote, "send", "-s", owner, "-b", resumed["block_id"], "--submit", "exit")
+    wait_for(lambda: [r["group"] for r in call("list_agents")["rows"]], ["Parked"])
+
     # The same ID on the client machine is a separate conversation.
     shell = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
     report = "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command)
@@ -226,8 +258,6 @@ with ExitStack() as stack:
     call("refresh")
     wait_for(lambda: call("get_selection")["row"].get("tags"), None)
     refused()
-    receiver = Client(stack, remote)
-    receiver.attach(owner)
     client.press(sid)
     receiver.accept_selection(owner, tab["window_id"])
     client.receive("client.key")

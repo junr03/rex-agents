@@ -102,7 +102,12 @@ local function jump(b, row, caller, interactive)
 	if row.parked then
 		return require("agents.resume")(b, row, function(target)
 			last_jump[id] = { block_id = b.id, at = rex.time.now() }
-			local ok, message, reason = navigate(ctx, window, target)
+			local ok, message, reason
+			if target.server then
+				ok, message, reason = remote_jump(target, id)
+			else
+				ok, message, reason = navigate(ctx, window, target)
+			end
 			notice.set(cache, row, message, reason)
 			b:redraw()
 			return { ok = ok, message = message }

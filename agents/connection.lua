@@ -11,6 +11,13 @@ if not rex.args.session_id then
 end
 local session
 local function request(input)
+    if input.resume then
+        local status = rex.call("server.status", {})
+        if not status or not status.host_id or status.host_id ~= input.expected then return {} end
+        local action = input.launch and "agents_launch" or "agents_prepare"
+        local reply = rex.call("client.action", { action = action, args = input.resume })
+        return reply and reply.result or {}
+    end
     if input.edit_tag or input.owner then
         local args = input.edit_tag or input.owner
         local status = rex.call("server.status", {})

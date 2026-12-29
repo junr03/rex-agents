@@ -216,3 +216,5 @@ rex.action({
 		return ok and reply or {}
 	end,
 })
+
+require("agents.remote_resume").setup(from_plugin)

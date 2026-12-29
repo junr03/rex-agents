@@ -30,6 +30,17 @@ local function route(row)
 	end
 end
 
+function live.owner(id)
+	if id and local_host == id and discovery.enabled() then
+		return { local_server = true }
+	end
+	for _, host in ipairs(discovery.servers()) do
+		if id and host_ids[host.label] == id and not unreachable[host.label] then
+			return host
+		end
+	end
+end
+
 function live.suggestions()
 	local names, seen = {}, {}
 	local function collect(label, host_id, entries)
