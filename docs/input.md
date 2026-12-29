@@ -5,7 +5,7 @@
 | ↓ / ↑ or `j` / `k` | Next / previous pane |
 | `g` / `G` | First / last pane |
 | `p` | Check why Park is unavailable |
-| Enter | Jump to the selection |
+| Enter | Jump to a live pane or resume a Parked conversation |
 | `t` | Add or remove one conversation tag |
 | `/` | Filter by machine, agent, title, session, tab, label, directory or tag |
 | Escape | Close help, dismiss a warning or clear the filter |
@@ -42,6 +42,17 @@ change or return to the shell can also go unrecorded. Agents does not
 import native history. Archive in the coding agent. Known archives keep
 their metadata but stay out of Parked. Rex may supply no archive signal,
 so stale entries can remain.
+
+Press **Enter** on a Parked row to resume by native ID. Agents checks
+for a live copy first and jumps there if it finds one. Otherwise it opens
+a tab in the original local Rex session, creating a session only if the
+original is gone. Return brings you back to Agents.
+
+The Rex server needs Bash and the agent executable on its PATH. A missing
+directory stops launch. Restore the directory and press Enter to retry.
+If the agent exits or fails to confirm its ID, inspect the new tab before
+retrying. The Parked row and tags remain available. After a successful
+resume, quitting the agent normally leaves an interactive Bash prompt.
 
 ## Tag a conversation
 
