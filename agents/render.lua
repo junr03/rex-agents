@@ -1,4 +1,5 @@
 local render = {}
+local notice = require("agents.notice")
 local format = require("agents.layout")(require("agents.settings").layout)
 local width, truncate = rex.text.width, rex.text.truncate
 local heading = rex.tui.style({ bold = true })
@@ -134,6 +135,35 @@ local function footer(print_line, height, cells)
 	hint("Enter", "Jump")
 end
 
+local function banner(cache, print_line, height, cells)
+	local warning_text = cache.warning
+	local lines = { "! " .. warning_text.title }
+	for word in clean(warning_text.message):gmatch("%S+") do
+		local next_line = lines[#lines] .. " " .. word
+		if width(next_line) > cells then
+			table.insert(lines, word)
+		else
+			lines[#lines] = next_line
+		end
+	end
+	if height > 1 then
+		local action = notice.allowed(cache) and warning_text.action
+		local hint = action and (action == "retry" and "Enter Retry" or "Enter Jump")
+		if hint and cells >= #hint then
+			print_line(height, hint, accent, cells - #hint + 1)
+		end
+		if not hint or cells < #hint or cells >= #hint + 12 then
+			print_line(height, "Esc Dismiss", muted)
+		end
+		height = height - 1
+	end
+	local count = math.min(#lines, math.max(1, height - 1))
+	for index = 1, count do
+		print_line(height - count + index, lines[index], warning)
+	end
+	return height - count
+end
+
 function render.draw(b, frame)
 	local cache, cells, height = b.cache, frame.width, frame.height
 	local offset = 0
@@ -166,6 +196,7 @@ function render.draw(b, frame)
 			"/ Filter",
 			"Esc Clear",
 			"r Refresh",
+			"p Check Park",
 			"See rex keymap for overrides",
 		}
 		if cache.selected then
@@ -177,7 +208,9 @@ function render.draw(b, frame)
 		end
 		return
 	end
-	if cache.message and height > 0 then
+	if cache.warning and height > 0 and cells > 0 then
+		height = banner(cache, print_line, height, cells)
+	elseif cache.message and height > 0 then
 		print_line(height, cache.message, warning)
 		height = height - 1
 	end
@@ -191,7 +224,7 @@ function render.draw(b, frame)
 	local lines, first, gaps = layout(cache, cells)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
-		if height >= 5 and cells >= 12 and not cache.message and not cache.incompatible then
+		if height >= 5 and cells >= 12 and not cache.message and not cache.warning and not cache.incompatible then
 			footer(print_line, height, cells)
 			height = height - 1
 		end

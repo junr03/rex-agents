@@ -84,8 +84,14 @@ other = cli(local, "block", "new", "-s", sid, flavor)
 start("codex", one)
 wait_for(lambda: len(method("list_agents")["rows"]), 1)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), one)
+method("select_first")
+assert "prompt ownership" in method("park_selected")["message"]
+method("dismiss")
 send(two)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), two)
+assert "Conversation changed" in method("park_selected")["message"]
+assert not method("get_selection")["can_jump"]
+method("dismiss")
 wait_for(saved, [("codex", one), ("codex", two)])
 send("fixture-sensitive-argument")
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_error"), "Unverified resume ID")

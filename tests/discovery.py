@@ -31,6 +31,7 @@ def run(stack):
         "j": "select_next", "down": "select_next", "k": "select_previous", "up": "select_previous",
         "g": "select_first", "G": "select_last", "/": "filter", "?": "toggle_help",
         "esc": "dismiss", "enter": "jump_selected", "r": "refresh",
+        "p": "park_selected",
     }, defaults
     source.send("client.keymap", server_actions="configured")
     bindings = source.receive("client.keymap")["bindings"]
@@ -129,6 +130,10 @@ def run(stack):
     wait_for(lambda: "Filter  n" in capture(), True)
     key("escape", "\x1b")
     wait_for(lambda: "/widget" in capture() and "Filter  n" not in capture(), True)
+    key("key_p", "p")
+    wait_for(lambda: "! Cannot park" in capture(), True)
+    key("escape", "\x1b")
+    wait_for(lambda: "/widget" in capture() and "! Cannot park" not in capture(), True)
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("escape", "\x1b")
     source.press(origin, "j")
