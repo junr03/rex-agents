@@ -205,6 +205,7 @@ with ExitStack() as stack:
     cli(local, "send", "-s", shell, "--submit", report)
     wait_for(lambda: [(row["host"], row["group"]) for row in call("list_agents")["rows"]],
              [("local", "Idle"), ("execution", "Parked")])
+    wait_for(lambda: [row["conversation_id"] for row in call("list_conversations")["rows"]], [one])
     cli(local, "send", "-s", shell, "--submit", "exit")
     wait_for(lambda: sorted(row["host"] for row in call("list_agents")["rows"] if row.get("parked")),
              ["execution", "local"])
