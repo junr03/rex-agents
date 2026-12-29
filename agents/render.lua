@@ -14,6 +14,7 @@ local groups = {
 	Done = { "✓", accent },
 	Working = { "●", rex.tui.style({ bold = true, fg = "blue" }) },
 	Idle = { "○", muted },
+	Parked = { "▾", muted },
 }
 
 local function clean(value)
@@ -92,6 +93,9 @@ local function layout(cache, cells)
 			})
 		end
 	end
+	if (cache.parked_count or 0) > 0 and not cache.show_parked and cache.filter == "" then
+		table.insert(lines, { text = "▸ Parked  " .. cache.parked_count .. "  [o]", style = muted })
+	end
 	local unavailable = {}
 	for server, offline in pairs(cache.unreachable or {}) do
 		if offline and not seen[server] and not (cache.grace and cache.grace[server]) then
@@ -113,7 +117,7 @@ local function layout(cache, cells)
 	return lines, first, gaps
 end
 
-local function footer(print_line, height, cells)
+local function footer(print_line, height, cells, cache)
 	local x = 1
 	local function hint(key, label)
 		print_line(height, key, accent, x)
@@ -131,7 +135,15 @@ local function footer(print_line, height, cells)
 		hint("?", "Help")
 	end
 	x = cells - 9
-	hint("Enter", "Jump")
+	if cache.selected and cache.selected.parked then
+		if cache.filter ~= "" then
+			hint("Esc", "Clear")
+		else
+			hint("o", "Collapse")
+		end
+	else
+		hint("Enter", "Jump")
+	end
 end
 
 function render.draw(b, frame)
@@ -165,6 +177,7 @@ function render.draw(b, frame)
 			"Enter Jump",
 			"/ Filter",
 			"Esc Clear",
+			"o Toggle Parked",
 			"r Refresh",
 			"See rex keymap for overrides",
 		}
@@ -192,12 +205,13 @@ function render.draw(b, frame)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
 		if height >= 5 and cells >= 12 and not cache.message and not cache.incompatible then
-			footer(print_line, height, cells)
+			footer(print_line, height, cells, cache)
 			height = height - 1
 		end
 		if height >= 5 and cells >= 20 then
 			local count = #cache.rows
-			local info = " · " .. count .. (count == 1 and " pane" or " panes")
+			local unit = cache.rows[count].parked and " row" or " pane"
+			local info = " · " .. count .. unit .. (count == 1 and "" or "s")
 			print_line(1, "Agents", accent)
 			print_line(1, info, muted, 7)
 			start = 2

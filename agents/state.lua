@@ -1,6 +1,6 @@
 local same = require("agents.destination")
 local state = {}
-local rank = { blocked = 1, error = 2, done = 3, working = 4, idle = 5 }
+local rank = { blocked = 1, error = 2, done = 3, working = 4, idle = 5, parked = 6 }
 local groups = { "Awaiting input", "Error", "Done", "Working", "Idle" }
 
 -- Rex reports RFC 3339 timestamps in the owning server's time zone.
@@ -77,15 +77,24 @@ end
 function state.update(cache, rows)
 	local times = {}
 	cache.all_rows = {}
+	cache.parked_count = 0
 	for _, row in ipairs(rows) do
-		times[row] = summarize(row, cache.grace)
+		if row.parked then
+			cache.parked_count = cache.parked_count + 1
+			row.state, row.group = "parked", "Parked"
+			times[row] = instant(row.updated_at)
+		else
+			times[row] = summarize(row, cache.grace)
+		end
 		if row.group then
 			table.insert(cache.all_rows, row)
 		end
 	end
 	table.sort(cache.all_rows, function(a, b)
 		local a_offline, b_offline = a.group == "Unreachable", b.group == "Unreachable"
-		if a_offline ~= b_offline then
+		if (a.group == "Parked") ~= (b.group == "Parked") then
+			return not a.parked
+		elseif a_offline ~= b_offline then
 			return b_offline
 		elseif a_offline and a.server ~= b.server then
 			return (a.server or "") < (b.server or "")
@@ -93,6 +102,8 @@ function state.update(cache, rows)
 			return rank[a.state] < rank[b.state]
 		elseif times[a] ~= times[b] then
 			return times[a] > times[b]
+		elseif a.parked then
+			return a.application .. a.conversation_id < b.application .. b.conversation_id
 		elseif a.server ~= b.server then
 			return (a.server or "") < (b.server or "")
 		elseif a.session_id ~= b.session_id then
@@ -119,11 +130,11 @@ function state.filter(cache, value)
 		return
 	end
 	cache.rows = cache.all_rows
-	if value ~= "" then
+	if value ~= "" or (not cache.show_parked and cache.parked_count > 0) then
 		local query = value:lower()
 		cache.rows = {}
 		for _, row in ipairs(cache.all_rows) do
-			if matches(row, query) then
+			if (value == "" and not row.parked) or (value ~= "" and matches(row, query)) then
 				table.insert(cache.rows, row)
 			end
 		end

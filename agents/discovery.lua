@@ -48,6 +48,10 @@ function discovery.tracks(app)
 	return applications[app] ~= nil
 end
 
+function discovery.agent(app)
+	return applications[app]
+end
+
 function discovery.enabled(server)
 	local label = server or "local"
 	return not excluded[label] and (not included or included[label] == true)
@@ -155,7 +159,7 @@ function discovery.snapshot(server)
 	for _, row in ipairs(rows) do
 		row.server_id = status and status.instance_id
 	end
-	return rows
+	return rows, nil, status and status.host_id
 end
 
 function discovery.servers()

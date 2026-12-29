@@ -55,6 +55,20 @@ return {
 			return {}
 		end,
 	},
+	toggle_parked = {
+		title = "Toggle Parked",
+		keys = "o",
+		run = function(b)
+			local cache = b.cache
+			if not cache.help and (cache.filter or "") == "" then
+				cache.show_parked = not cache.show_parked
+				state.filter(cache, "")
+				notice.clear(cache)
+				b:redraw()
+			end
+			return {}
+		end,
+	},
 	toggle_help = {
 		title = "Toggle Agents help",
 		keys = "?",

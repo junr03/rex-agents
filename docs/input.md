@@ -8,6 +8,7 @@
 | `/` | Filter by machine, agent, title, session, tab, label or directory |
 | Escape | Clear the filter or close help |
 | `r` | Refresh |
+| `o` | Expand or collapse Parked outside a search |
 | `?` | Toggle help |
 
 Press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
@@ -17,6 +18,24 @@ help or clears the filter.
 
 Use the movement keys to choose a match, then **press Enter to jump**.
 If a filter or refresh hides the selection, choose a row to enable jumping again.
+
+## Parked
+
+Press `o` to show local conversations in order of most recent activity.
+Parked starts collapsed and shows a count. A filter reveals matches even
+when collapsed. Clear the filter to return to the previous view.
+
+The plugin remembers verified Codex and Claude Code conversations even
+with no Agents block open. It waits for Rex to report the resume owner’s
+exit or for both records to clear and the original shell to regain the
+foreground. An idle prompt, Done status or temporary outage leaves the
+conversation out of Parked. A resumed conversation leaves Parked too.
+
+Rex may miss reports during downtime. An exit with no observable owner
+change or return to the shell can also go unrecorded. Agents does not
+import native history. Archive in the coding agent. Known archives keep
+their metadata but stay out of Parked. Rex may supply no archive signal,
+so stale entries can remain.
 
 ## Rebind a shortcut
 

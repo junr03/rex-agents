@@ -11,10 +11,39 @@ local rows, err
 local delay_local = 0.5
 local generation, pending, subscription = 0, false, nil
 
+local history, local_host
+
+local function append_history(combined)
+	if not history or not local_host then
+		return
+	end
+	local live_ids = {}
+	for _, row in ipairs(combined) do
+		if row.conversation_id and local_host == row.host_id then
+			live_ids[row.application .. "/" .. row.conversation_id] = true
+		end
+	end
+	for key, row in pairs(history) do
+		if
+			row.parked
+			and not live_ids[key]
+			and not row.archived
+			and local_host == row.host_id
+			and discovery.tracks(row.application)
+		then
+			row.host, row.agent = "local", discovery.agent(row.application)
+			row.label = row.conversation_id
+			table.insert(combined, row)
+		end
+	end
+end
+
 local function publish(recovered)
 	if recovered then
 		grace[recovered] = nil
 	end
+	local combined = discovery.combine(rows, servers, snapshots)
+	append_history(combined)
 	for _, b in pairs(blocks) do
 		local cache = b.cache
 		if recovered and cache.reason == "unreachable" and (cache.notice_target.server or "local") == recovered then
@@ -25,7 +54,7 @@ local function publish(recovered)
 		end
 		cache.unreachable = unreachable
 		cache.grace = grace
-		state.update(cache, discovery.combine(rows, servers, snapshots))
+		state.update(cache, combined)
 		b:redraw()
 	end
 end
@@ -61,10 +90,12 @@ local function invalidate()
 			return
 		end
 		local version = generation
-		local current, failure = discovery.snapshot()
+		local current, failure, host_id = discovery.snapshot()
 		if version == generation then
 			err = failure
 			if current then
+				local_host = host_id
+				history = host_id and require("agents.index").read()
 				local recovered = unreachable["local"]
 				rows, unreachable["local"], delay_local = current, nil, 0.5
 				publish(recovered and "local")
@@ -175,6 +206,7 @@ function live.stop(b)
 	if not next(blocks) then
 		generation = generation + 1
 		grace = {}
+		history, local_host = nil, nil
 		rows, snapshots, unreachable, err, delay_local = nil, {}, {}, nil, 0.5
 		subscription = nil
 		rex.after(0.01, function()
@@ -188,8 +220,12 @@ end
 
 local listener = require("agents.listener")
 require("agents.events")(function(ctx, event, name)
-	if name == "terminal.program_resume_changed" or name == "terminal.program_status_changed" then
-		listener.observe(ctx, event)
+	if
+		name == "terminal.program_resume_changed"
+		or name == "terminal.program_status_changed"
+		or name == "terminal.program_status_removed"
+	then
+		listener.observe(ctx, event, name, invalidate)
 	end
 	if event.type == "block_closed" and blocks[event.block_id] then
 		live.stop(blocks[event.block_id])
