@@ -15,7 +15,9 @@ two = "01932ae3-1cb4-7ac7-a444-ce3092084187"
 copyfile("examples/init.lua", work / "server.lua")
 cli(local, "config", "reload")
 wait_for_agents(local)
-sid = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+project = work / "project"
+project.mkdir(exist_ok=True)
+sid = cli(local, "new", "--cwd", str(project), "--shell=none", "--", "bash", "--norc", "--noprofile")
 pane = api(local, "session.list_blocks", session_id=sid)["blocks"][0]["block_id"]
 block = cli(local, "block", "new", "-s", sid, flavor)
 
