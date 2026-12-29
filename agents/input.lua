@@ -83,8 +83,19 @@ return {
 				b:redraw()
 				return {}
 			end
+			-- Freeze the numbers while the editor is open, even if another host reconnects.
+			local names = live.suggestions()
+			cache.suggestions = names
+			b:redraw()
 			local name = b:input({ title = "Add or remove tag" })
+			cache.suggestions = nil
+			b:redraw()
 			name = name and name:match("^%s*(.-)%s*$")
+			if name and name:match("^#%d+$") then
+				name = names[tonumber(name:sub(2))]
+			elseif name then
+				name = name:gsub("^#(#+%d+)$", "%1")
+			end
 			if name and name ~= "" and not name:find("%c") then
 				local current = cache.selected
 				if
