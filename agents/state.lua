@@ -171,6 +171,9 @@ function state.filter(cache, value)
 				server = previous.server,
 				session_id = previous.session_id,
 				block_id = previous.block_id,
+				host_id = previous.host_id,
+				application = previous.application,
+				conversation_id = previous.conversation_id,
 			}
 	elseif not cache.selection_lost then
 		cache.selected = cache.rows[1]

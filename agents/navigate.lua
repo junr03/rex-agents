@@ -98,7 +98,7 @@ local function jump(ctx, source_window_id, target, new_tab)
 			if tostring(err):lower():find("remote control", 1, true) then
 				return nil, "Mac refused selection. Check Remote Control in Rex.", "permission"
 			end
-			return nil, "Selection unconfirmed. Check the Mac and its Remote Control setting.", "select"
+			return nil, "Selection unconfirmed. Check Remote Control on the Mac.", "select"
 		end
 	end
 	if remember then

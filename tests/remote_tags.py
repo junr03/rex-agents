@@ -300,7 +300,11 @@ PATH={shlex.quote(str(binary.parent))}:$PATH exec {shlex.join(command)}
     request = receiver.receive("client_perform_requested")
     receiver.send("client.reply", call_id=request["call_id"],
                   error=dict(code="refused", message="Remote Control disabled"))
-    wait_for(lambda: "Check Remote Control" in screen(), True)
+    try:
+        wait_for(lambda: "Check Remote Control" in screen(), True)
+    except AssertionError:
+        print(screen(), call("get_selection"))
+        raise
     # session.select is app-specific. A shared session.focus_block would
     # also change the active tab for observers viewing this session.
     observer.send("session.view", session_id=owner)

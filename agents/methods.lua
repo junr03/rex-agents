@@ -1,3 +1,4 @@
+local same_conversation = require("agents.conversation")
 local same = require("agents.destination")
 local notice = require("agents.notice")
 local live = require("agents.live")
@@ -85,6 +86,26 @@ local function remote_jump(row, id, new_tab)
 	return result.ok, result.message, result.reason
 end
 
+-- The backing block can appear and disappear before the placed tab
+-- reaches this client. Recover only the same conversation, in this filter.
+local function follow_resume(cache, row, target)
+	local previous = cache.selected or cache.selection_lost
+	if not previous or not same_conversation(previous, row) or previous.window_id then
+		return
+	end
+	for _, candidate in ipairs(cache.rows or {}) do
+		if
+			not candidate.parked
+			and same_conversation(candidate, row)
+			and candidate.session_id == target.session_id
+			and candidate.block_id == target.block_id
+		then
+			cache.selected, cache.selection_lost = candidate, nil
+			return
+		end
+	end
+end
+
 local function jump(b, row, caller, interactive)
 	local cache = b.cache
 	local id = invoking_app(caller)
@@ -109,6 +130,7 @@ local function jump(b, row, caller, interactive)
 			else
 				ok, message, reason = navigate(ctx, window, target, new_tab)
 			end
+			follow_resume(cache, row, target)
 			notice.set(cache, target, message, reason)
 			b:redraw()
 			return { ok = ok, message = message }
