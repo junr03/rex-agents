@@ -145,7 +145,7 @@ local function jump(ctx, args)
 					block_id = row.block_id,
 					client_pairs = route and route.client_pairs,
 					connection = job.connection,
-				})
+				}, args.new_tab)
 				return { ok = ok, message = message, reason = reason }
 			end
 		end
@@ -156,7 +156,14 @@ end
 rex.action({
 	name = "agents_remote_jump",
 	title = "Jump from Agents to a registered server",
-	args = { server = "string", server_id = "string", session_id = "string", block_id = "string", client_id = "string" },
+	args = {
+		server = "string",
+		server_id = "string",
+		session_id = "string",
+		block_id = "string",
+		client_id = "string",
+		new_tab = "boolean",
+	},
 	run = jump,
 })
 

@@ -8,6 +8,8 @@ local function matches(row, args)
 		and row.conversation_id == args.conversation_id
 end
 
+-- Only the execution host may supply cwd. Re-read its live records and
+-- require the same parked observation and owner before opening a tab.
 local function prepare(_, args)
 	local status = rex.call("server.status", {})
 	if
@@ -60,6 +62,8 @@ local function send(host, args, launch)
 	return ok and reply or {}
 end
 
+-- Resolve the owner's own registration. The connection verifies the
+-- expected host before sending identifiers. Never route by label alone.
 local function launch(_, args)
 	local status = rex.call("server.status", {})
 	if not status or not args.owner_host_id or status.host_id ~= args.owner_host_id or not discovery.enabled() then
@@ -125,7 +129,11 @@ end
 
 local function route(host, args, create)
 	if host.local_server then
-		return (create and launch or prepare)(nil, args)
+		if not create then
+			return prepare(nil, args)
+		end
+		local reply = rex.call("client.action", { action = "agents_launch", args = args })
+		return reply and reply.result or {}
 	end
 	args.label, args.launch = host.label, create
 	local reply = rex.call("client.action", { action = "agents_route_resume", args = args })
@@ -133,6 +141,8 @@ local function route(host, args, create)
 	return reply and reply.result or {}
 end
 
+-- The next scan must see the native ID on the placed block. A successful
+-- session.new_window only establishes that Rex created a terminal.
 local function wait(b, row, target, finish, attempts)
 	rex.after(0.15, function()
 		for _, live in ipairs(b.cache.all_rows or {}) do
@@ -142,7 +152,7 @@ local function wait(b, row, target, finish, attempts)
 				and matches(live, row)
 				and (not target or target.block_id == live.block_id and target.session_id == live.session_id)
 			then
-				return finish(live)
+				return finish(live, nil, target ~= nil)
 			end
 		end
 		if attempts > 1 then

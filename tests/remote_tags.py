@@ -1,4 +1,4 @@
-"""Edit a placed agent via its owner and a separately registered execution host."""
+"""Tag and resume a placed agent via its owner and a separate execution host."""
 import json
 import os
 import shutil
@@ -110,13 +110,15 @@ with ExitStack() as stack:
     for sock in remote, local:
         cli(sock, "config", "reload")
         wait_for_agents(sock)
+    remote_project = home / "workspace"
+    remote_project.mkdir()
     owner = cli(remote, "new", "--shell=none", "--", "cat")
-    tab = json.loads(cli(remote, "window", "new", "-s", owner, "--host", "execution", "--focus=false",
+    tab = json.loads(cli(remote, "window", "new", "-s", owner, "--host", "execution", "--focus=false", "--cwd", str(remote_project),
         "--json", "--shell=none", "--", "bash", "--norc", "--noprofile"))
     command = [str(binary), str(Path(__file__).resolve().with_name("conversations.py")), "fixture", "codex", one, ""]
     cli(remote, "send", "-s", owner, "-b", tab["block_ids"][0], "--submit", "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command))
-    _, stored, _ = panel(execution)
-    _, owned, _ = panel(remote)
+    execution_sid, stored, execution_block = panel(execution)
+    owner_sid, owned, _ = panel(remote)
     sid, call, panel_id = panel(local)
     client = Client(stack, local)
     client.attach(sid)
@@ -207,29 +209,109 @@ with ExitStack() as stack:
     receiver.attach(owner)
     observer = Client(stack, remote, "other Mac")
     observer.attach(owner)
-    remote_project = Path(call("get_selection")["row"]["cwd"])
+    original_tab = api(remote, "session.view", session_id=owner)["active_window_id"]
+    assert Path(call("get_selection")["row"]["cwd"]) == remote_project
     native = home / "codex"
     native.write_text(f"""#!{os.environ['SHELL']}
 [ "$PWD" = {shlex.quote(str(remote_project))} ] && [ "$HOME" = "{home}" ] || exit 2
 [ "$#" = 2 ] && [ "$1" = resume ] && [ "$2" = "{one}" ] || exit 3
+[ ! -e "$HOME/empty" ] || exit 1
 exec {shlex.join(command)}
 """)
     native.chmod(0o700)
+
+    # Even on the execution server, the detached session is not a fallback.
+    backing = Client(stack, execution)
+    backing.attach(execution_sid)
+    stored("toggle_parked")
+    backing.press(execution_sid, "g")
+    backing.receive("client.key")
+    backing.press(execution_sid)
+    backing.receive("client.key")
+    assert "Cannot verify owner" in cli(execution, "capture", "-s", execution_sid, "-b", execution_block)
+
+    def screen():
+        return cli(local, "capture", "-s", sid, "-b", panel_id)
+
+    def rejected(reason):
+        client.press(sid)
+        client.receive("client.key")
+        wait_for(lambda: reason in screen() and "Enter Retry" in screen(), True, attempts=330)
+        row = call("get_selection")["row"]
+        assert row["parked"] and sorted(row["tags"]) == ["future work", "second"]
+        assert row["owner_session_id"] == owner and row["conversation_id"] == one
+
+    initial = api(remote, "session.list_blocks", session_id=owner)["blocks"]
+    owner_route.unlink()
+    call("refresh")
+    wait_for(lambda: call("list_agents")["unreachable"].get("owner"), True)
+    rejected("owner")
+    owner_route.symlink_to(remote)
+    wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
+    moved = work / "moved"
+    remote_project.rename(moved)
+    rejected("Directory unavailable")
+    assert "execution" in screen() and str(remote_project) in screen().replace("\n", "")
+    moved.rename(remote_project)
+    assert api(remote, "session.list_blocks", session_id=owner)["blocks"] == initial
+    (home / "empty").touch()
+    rejected("confirm native resume")
+    (home / "empty").unlink()
+
     client.press(sid)
     client.receive("client.key")
-    wait_for(lambda: (call("list_agents")["rows"] or [{}])[0].get("server"), "owner", attempts=12)
+    wait_for(lambda: (call("list_agents")["rows"] or [{}])[0].get("server"), "owner")
     resumed = call("list_agents")["rows"][0]
     assert resumed["session_id"] == owner and resumed["conversation_id"] == one
     receiver.accept_selection(owner, resumed["window_id"])
-    receiver.check_focus(owner, resumed["window_id"], resumed["block_id"])
+    # session.select is app-specific. A shared session.focus_block would
+    # also change the active tab for observers viewing this session.
     observer.send("session.view", session_id=owner)
-    observer.receive("session.view")
+    view = observer.receive("session.view")
+    assert view["active_window_id"] == original_tab
+    assert next(w for w in view["windows"] if w["window_id"] == resumed["window_id"])["focused_block_id"] == resumed["block_id"]
     client.send("client.action", session_id=owner, action="return_to_agents",
                 server="owner", servers=[dict(name="owner", id="remote")])
     result = client.receive("client.action")
     origin = api(local, "session.describe_block", session_id=sid, block_id=panel_id)["block"]
     assert result["client_actions"] == [
         dict(action="session.select", args=dict(session_id=sid, window_id=origin["window_id"]))]
+    cli(remote, "send", "-s", owner, "-b", resumed["block_id"], "--submit", "exit")
+    wait_for(lambda: [r["group"] for r in call("list_agents")["rows"]], ["Parked"])
+
+    wait_for(lambda: call("list_agents")["rows"][0].get("owner_session_id"), owner)
+    cli(remote, "session", "kill", owner)
+    client.press(sid, "g")
+    client.receive("client.key")
+    client.press(sid)
+    client.receive("client.key")
+    wait_for(lambda: (call("list_agents")["rows"] or [{}])[0].get("server"), "owner")
+    resumed = call("list_agents")["rows"][0]
+    assert resumed["session_id"] != owner and resumed["conversation_id"] == one
+    owner = resumed["session_id"]
+    receiver.accept_selection(owner, resumed["window_id"])
+    receiver.attach(owner)
+    receiver.check_focus(owner, resumed["window_id"], resumed["block_id"])
+    assert len(api(remote, "session.list_blocks", session_id=owner)["blocks"]) == 1
+    wait_for(lambda: (select() or {}).get("conversation_id"), one)
+    client.press(sid)
+    receiver.accept_selection(owner, resumed["window_id"])
+    client.receive("client.key")
+    assert len(api(remote, "session.list_blocks", session_id=owner)["blocks"]) == 1
+    cli(remote, "send", "-s", owner, "-b", resumed["block_id"], "--submit", "exit")
+    wait_for(lambda: [r["group"] for r in call("list_agents")["rows"]], ["Parked"])
+
+    # With Agents on the owner itself, only execution is remote.
+    receiver.attach(owner_sid)
+    owned("toggle_parked")
+    wait_for(lambda: [r["group"] for r in owned("list_agents")["rows"]], ["Parked"])
+    receiver.press(owner_sid, "g")
+    receiver.receive("client.key")
+    receiver.press(owner_sid)
+    receiver.receive("client.key")
+    wait_for(lambda: [r["group"] for r in owned("list_agents")["rows"]], ["Idle"])
+    resumed = owned("list_agents")["rows"][0]
+    receiver.accept_selection(owner, resumed["window_id"])
     cli(remote, "send", "-s", owner, "-b", resumed["block_id"], "--submit", "exit")
     wait_for(lambda: [r["group"] for r in call("list_agents")["rows"]], ["Parked"])
 

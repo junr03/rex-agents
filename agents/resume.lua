@@ -16,7 +16,7 @@ local function verify(target, row, finish, attempts)
 			and (root.effective_app or root.app) == row.application
 			and identity(root, reports) == row.conversation_id
 		then
-			finish(target)
+			finish(target, nil, true)
 		elseif attempts > 1 and status and reports then
 			verify(target, row, finish, attempts - 1)
 		else
@@ -31,10 +31,10 @@ return function(b, row, focus)
 		return { ok = false, message = "Already resuming." }
 	end
 	pending[row.host_id .. key] = true
-	local function finish(target, message)
+	local function finish(target, message, new_tab)
 		pending[row.host_id .. key] = nil
 		if target then
-			return focus(target)
+			return focus(target, new_tab)
 		else
 			notice.warn(b.cache, row, "Cannot resume", message, "retry")
 			b:redraw()
