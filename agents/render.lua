@@ -137,6 +137,9 @@ local function footer(print_line, height, cells, cache)
 		hint("r", "Refresh")
 		hint("?", "Help")
 	end
+	if cache.selected and cache.selected.parked and cells >= 64 then
+		hint("t", "Edit tag")
+	end
 	x = cells - 9
 	if cache.selected and cache.selected.parked then
 		if cache.filter ~= "" then
