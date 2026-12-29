@@ -99,11 +99,11 @@ has its own Lua runtime. Rex loads it before the first pane opens. The
 [existing event handlers](../../agents/live.lua) already register at module
 load, although live discovery stops when the last pane closes.
 
-**Recommendation for review.** Keep the listener independent of individual
-panes and register it once in the Agents plugin on each monitored server.
-This gives Rex responsibility for starting and restarting it. Keep remote
-scans and redraws tied to open panes. A server without the plugin cannot
-provide continuous local observation this way.
+**Decision.** Register the conversation listener once when the Agents
+plugin loads on each monitored server. Rex manages the plugin process.
+Closing the last pane stops remote scans and redraws while the listener
+continues to observe local conversations. Continuous observation requires
+the plugin on that server.
 
 ### Lifecycle tests
 

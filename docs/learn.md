@@ -31,9 +31,9 @@ By the time you open the block, Rex may have removed the only report
 containing the ID. The listener watches Rex events independently of the
 block so it can remember that ID in time.
 
-The design uses one listener per monitored Rex server. The [plugin
-trial](development/parked.md#lifecycle-tests) shows that Rex can keep it
-running after the last pane closes. A listener that starts late can discover
+The [design](development/parked.md#where-the-listener-can-run) puts the
+listener inside the existing Agents plugin. You won’t need to manage a
+separate service. A listener that starts late can discover
 current reports, but it can miss a conversation that started and ended
 while it was offline.
 
