@@ -18,6 +18,8 @@ init = Path("examples/init.lua").read_text()
 (home / "init.lua").write_text(init)
 shutil.copytree(work / "agents", home / "agents")
 binary = work / "bin" / "codex"
+project = work / "project"
+project.mkdir()
 
 
 def panel(server):
@@ -38,7 +40,7 @@ def edit(client, sid, tag):
 
 def reuse_suggestion():
     # Reuse a name from the execution host on a different local conversation.
-    shell = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+    shell = cli(local, "new", "--cwd", str(project), "--shell=none", "--", "bash", "--norc", "--noprofile")
     cli(local, "send", "-s", shell, "--submit", "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command))
 
     def select_local():
@@ -232,11 +234,12 @@ exec {shlex.join(command)}
     wait_for(lambda: [r["group"] for r in call("list_agents")["rows"]], ["Parked"])
 
     # The same ID on the client machine is a separate conversation.
-    shell = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+    shell = cli(local, "new", "--cwd", str(project), "--shell=none", "--", "bash", "--norc", "--noprofile")
     report = "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command)
     cli(local, "send", "-s", shell, "--submit", report)
     wait_for(lambda: [(row["host"], row["group"]) for row in call("list_agents")["rows"]],
              [("local", "Idle"), ("execution", "Parked")])
+    wait_for(lambda: [row["conversation_id"] for row in call("list_conversations")["rows"]], [one])
     cli(local, "send", "-s", shell, "--submit", "exit")
     wait_for(lambda: sorted(row["host"] for row in call("list_agents")["rows"] if row.get("parked")),
              ["execution", "local"])
