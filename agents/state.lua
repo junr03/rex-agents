@@ -1,4 +1,5 @@
 local same = require("agents.destination")
+local notice = require("agents.notice")
 local state = {}
 local rank = { blocked = 1, error = 2, done = 3, working = 4, idle = 5, parked = 6 }
 local groups = { "Awaiting input", "Error", "Done", "Working", "Idle" }
@@ -145,6 +146,12 @@ function state.filter(cache, value)
 		for _, row in ipairs(cache.rows) do
 			if same(row, previous) then
 				cache.selected = row
+				if
+					previous.conversation_id
+					and (previous.conversation_id ~= row.conversation_id or previous.application ~= row.application)
+				then
+					cache.conversation_changed = true
+				end
 				break
 			end
 		end
@@ -157,6 +164,16 @@ function state.filter(cache, value)
 			}
 	elseif not cache.selection_lost then
 		cache.selected = cache.rows[1]
+	end
+	if
+		cache.warning
+		and (cache.selected or cache.notice_target)
+		and (
+			not same(cache.selected, cache.notice_target)
+			or cache.selected.conversation_id ~= cache.notice_target.conversation_id
+		)
+	then
+		notice.clear(cache)
 	end
 end
 
@@ -183,6 +200,7 @@ function state.move(cache, direction)
 	if rows[index] then
 		cache.selected = rows[index]
 		cache.selection_lost = false
+		cache.conversation_changed = nil
 	end
 end
 

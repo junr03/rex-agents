@@ -38,6 +38,7 @@ local function select_row(b, args)
 		return err
 	end
 	cache.selected, cache.selection_lost = row, false
+	cache.conversation_changed = nil
 	notice.clear(cache)
 	b:redraw()
 	return { ok = true, row = row }

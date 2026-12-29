@@ -4,10 +4,11 @@
 | --- | --- |
 | ↓ / ↑ or `j` / `k` | Next / previous pane |
 | `g` / `G` | First / last pane |
+| `p` | Check why Park is unavailable |
 | Enter | Jump to the selection |
 | `t` | Add or remove one conversation tag |
 | `/` | Filter by machine, agent, title, session, tab, label or directory |
-| Escape | Clear the filter or close help |
+| Escape | Close help, dismiss a warning or clear the filter |
 | `r` | Refresh |
 | `o` | Expand or collapse Parked outside a search |
 | `?` | Toggle help |
@@ -15,7 +16,7 @@
 Press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
 text there. **Enter applies the query** and closes the prompt. Escape cancels
 the edit and keeps the previous filter. Outside the prompt, Escape closes
-help or clears the filter.
+help, dismisses a warning or clears the filter, in that order.
 
 Use the movement keys to choose a match, then **press Enter to jump**.
 If a filter or refresh hides the selection, choose a row to enable jumping again.
@@ -62,6 +63,18 @@ fails, check permissions and available space before retrying. An interrupted
 writer can leave `~/.rex-agents/lock` behind. Only remove the empty lock
 directory after stopping all writers for that user. Power-loss durability
 has not been verified.
+
+## Park
+
+Press `p` to see why Agents cannot safely quit the selected agent. Park
+never sends terminal input or closes a pane. Even Idle or Done can be
+stale. Rex cannot guarantee that the same conversation still owns the
+prompt and is ready to quit when input arrives.
+
+If Agents verifies the local tab and pane, the warning offers **Enter**
+to jump there. Check the prompt before quitting manually. Otherwise
+dismiss the warning with Escape and use the normal navigation controls.
+Moving to another row also dismisses the warning.
 
 ## Rebind a shortcut
 

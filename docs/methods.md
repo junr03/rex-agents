@@ -31,6 +31,7 @@ The actions take no arguments. Use the creator prefix `com.junr03.` in
 | `filter` | Open the interactive prompt. Other calls to this block can wait until the prompt closes. |
 | `toggle_help`, `dismiss` | Toggle help or dismiss help, filters and notices |
 | `toggle_parked` | Show or hide local Parked rows outside a search. Their saved block IDs are historical and cannot be used for Jump. |
+| `park_selected` | Show a [Park warning](input.md#park) and return `ok: false` with a `message`. No terminal input is sent. |
 | `jump_selected` | Jump from the connected app using the current selection and Enter’s retry rules |
 
 Use `jump` with explicit IDs for automation that must check the destination.

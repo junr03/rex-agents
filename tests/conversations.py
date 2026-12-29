@@ -122,8 +122,14 @@ wait_for(lambda: len(method("list_agents")["rows"]), 1)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), one)
 method("toggle_parked")
 assert not parked()
+method("select_first")
+assert "prompt ownership" in method("park_selected")["message"]
+method("dismiss")
 send(two)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), two)
+assert "Conversation changed" in method("park_selected")["message"]
+assert not method("get_selection")["can_jump"]
+method("dismiss")
 wait_for(saved, [("codex", one), ("codex", two)])
 assert not parked()
 send("fixture-sensitive-argument")
