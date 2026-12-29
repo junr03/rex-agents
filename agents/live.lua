@@ -13,6 +13,50 @@ local delay_local = 0.5
 local generation, pending, subscription = 0, false, nil
 
 local history, local_host
+local histories, host_ids = {}, {}
+
+local function route(row)
+	if not row.host_id or not row.conversation_id or row.unreachable or not discovery.enabled(row.server) then
+		return
+	end
+	if row.host_id == local_host and history then
+		return history
+	end
+	for _, host in ipairs(servers) do
+		local label = host.label
+		if host_ids[label] == row.host_id and histories[label] and not unreachable[label] then
+			return histories[label], label
+		end
+	end
+end
+
+function live.can_tag(row)
+	return route(row) ~= nil
+end
+
+function live.toggle_tag(row, name)
+	local entries, label = route(row)
+	if not entries then
+		return false
+	end
+	if not label then
+		local ok = index.toggle_tag(row, name)
+		live.invalidate()
+		return ok
+	end
+	local result = rex.call("client.action", {
+		action = "agents_route_tag",
+		args = {
+			label = label,
+			host_id = row.host_id,
+			application = row.application,
+			conversation_id = row.conversation_id,
+			tag = name,
+		},
+	})
+	live.refresh()
+	return result and result.result and result.result.ok
+end
 
 local function append_history(combined)
 	if not history or not local_host then
@@ -44,6 +88,14 @@ local function publish(recovered)
 		grace[recovered] = nil
 	end
 	local combined = discovery.combine(rows, servers, snapshots)
+	for _, row in ipairs(combined) do
+		local entries = route(row)
+		local entry = entries and entries[row.application .. "/" .. row.conversation_id]
+		row.tags = nil
+		if entry and entry.host_id == row.host_id then
+			row.tags = entry.tags
+		end
+	end
 	append_history(combined)
 	for _, b in pairs(blocks) do
 		local cache = b.cache
@@ -97,13 +149,6 @@ local function invalidate()
 			if current then
 				local_host = host_id
 				history = host_id and index.read()
-				local entries = history or {}
-				for _, row in ipairs(current) do
-					local entry = row.conversation_id and entries[row.application .. "/" .. row.conversation_id]
-					if entry and entry.host_id == row.host_id then
-						row.tags = entry.tags
-					end
-				end
 				local recovered = unreachable["local"]
 				rows, unreachable["local"], delay_local = current, nil, 0.5
 				publish(recovered and "local")
@@ -136,10 +181,11 @@ local function subscribe(host, token)
 		return subscription == token
 	end
 	local function start()
-		discovery.remote(host, active, function(result)
+		discovery.remote(host, active, function(result, _, host_id, entries)
 			local recovered = result and unreachable[label] and label
 			if result then
 				snapshots[label], unreachable[label] = result, nil
+				host_ids[label], histories[label] = host_id, entries
 				delay = 0.5
 			else
 				mark_offline(label, snapshots[label])
@@ -217,6 +263,7 @@ function live.stop(b)
 		generation = generation + 1
 		grace = {}
 		history, local_host = nil, nil
+		histories, host_ids = {}, {}
 		rows, snapshots, unreachable, err, delay_local = nil, {}, {}, nil, 0.5
 		subscription = nil
 		rex.after(0.01, function()

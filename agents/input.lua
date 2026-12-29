@@ -77,15 +77,8 @@ return {
 			if not row or cache.help then
 				return {}
 			end
-			local server = rex.call("server.status", {})
-			if
-				row.server
-				or row.unreachable
-				or not server
-				or not server.host_id
-				or row.host_id ~= server.host_id
-				or not row.conversation_id
-			then
+			local live = require("agents.live")
+			if not live.can_tag(row) then
 				notice.set(cache, row, row.conversation_error or "Tagging unavailable on this host.", "tags")
 				b:redraw()
 				return {}
@@ -93,9 +86,15 @@ return {
 			local name = b:input({ title = "Add or remove tag" })
 			name = name and name:match("^%s*(.-)%s*$")
 			if name and name ~= "" and not name:find("%c") then
-				if require("agents.index").toggle_tag(row, name) then
+				local current = cache.selected
+				if
+					require("agents.destination")(current, row)
+					and current.application == row.application
+					and current.conversation_id == row.conversation_id
+					and current.host_id == row.host_id
+					and live.toggle_tag(current, name)
+				then
 					notice.clear(cache)
-					require("agents.live").invalidate()
 				else
 					notice.set(cache, row, "Could not save tag. Check storage and retry.", "tags")
 					b:redraw()

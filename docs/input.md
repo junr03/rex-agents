@@ -45,7 +45,7 @@ so stale entries can remain.
 
 ## Tag a conversation
 
-Select an identified local Codex or Claude Code conversation. Press **t**,
+Select an identified Codex or Claude Code conversation. Press **t**,
 type `future work` and press Enter. Repeat with another name to add a second
 tag. Enter an existing tag to remove it. Leading and trailing spaces are
 trimmed and ASCII letter case is ignored. Escape cancels the prompt.
@@ -53,7 +53,7 @@ trimmed and ASCII letter case is ignored. Escape cancels the prompt.
 Tags appear in brackets before the pane path. They stay with the conversation
 when the pane closes or the shell starts another agent. Removing the last
 tag keeps the conversation in the index and leaves its archive state alone.
-If Rex cannot verify the conversation or the local execution host, you can
+If Rex cannot verify the conversation or the execution host, you can
 still jump to the live pane.
 
 Agents stores tags in plain text in `~/.rex-agents/conversations.json` on
