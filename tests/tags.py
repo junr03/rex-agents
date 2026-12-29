@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from shutil import copyfile
 
-from client import Client, api, cli, flavor, local, wait_for, wait_for_agents, work
+from client import Client, api, cli, flavor, inventory, local, wait_for, wait_for_agents, work
 
 one = "01932ae3-1cb4-7ac7-a444-ce3092084186"
 two = "01932ae3-1cb4-7ac7-a444-ce3092084187"
@@ -22,14 +22,14 @@ pane = api(local, "session.list_blocks", session_id=sid)["blocks"][0]["block_id"
 block = cli(local, "block", "new", "-s", sid, flavor)
 
 
-def send(text):
-    cli(local, "send", "-s", sid, "-b", pane, "--submit", text)
+def send(text, session=sid, terminal=pane):
+    cli(local, "send", "-s", session, "-b", terminal, "--submit", text)
 
 
-def start(app):
+def start(app, session=sid, terminal=pane):
     binary = work / "bin" / ("codex" if app == "codex" else "claude")
     reporter = Path(__file__).resolve().with_name("conversations.py")
-    send("PATH=" + shlex.quote(str(binary.parent)) + ":$PATH " + shlex.join([str(binary), str(reporter), "fixture", app, one, ""]))
+    send("PATH=" + shlex.quote(str(binary.parent)) + ":$PATH " + shlex.join([str(binary), str(reporter), "fixture", app, one, ""]), session, terminal)
     wait_for(lambda: len(method("list_agents")["rows"]), 1)
     method("select_first")
     wait_for(lambda: selected().get("conversation_id"), one)
@@ -151,6 +151,41 @@ with ExitStack() as stack:
         store.chmod(0o700)
     send("exit")
     wait_for(lambda: method("list_agents")["rows"], [])
+    before = inventory()
+    keys("o")
+    wait_for(matches, [one])
+    keys("j")
+    assert selected()["group"] == "Parked"
+    assert selected()["tags"] == ["future work"]
+    cli(local, "block", "call", "-s", sid, "-b", block, "resize", '{"columns":80,"rows":10}')
+    assert "t Edit tag" in cli(local, "capture", "-s", sid, "-b", block)
+    edit(client, "future work")
+    wait_for(lambda: selected().get("tags"), None)
+    assert selected()["conversation_id"] == one
+    assert selected()["group"] == "Parked"
+    edit(client, "future work")
+    wait_for(lambda: selected().get("tags"), ["future work"])
+    assert inventory() == before
+    keys("o")
+    for query in ("FUTURE", 'tag:"future work"'):
+        assert matches() == []
+        keys("/" + query + "\r")
+        assert matches() == [one]
+        assert "[future work]" in cli(local, "capture", "-s", sid, "-b", block)
+        keys("\x1b")
+
+    # The same native resume record in a different Rex session owns the tags.
+    resumed = cli(local, "new", "--cwd", str(project), "--shell=none", "--", "bash", "--norc", "--noprofile")
+    terminal = api(local, "session.list_blocks", session_id=resumed)["blocks"][0]["block_id"]
+    start("codex", resumed, terminal)
+    wait_for(lambda: selected().get("tags"), ["future work"])
+    assert selected()["group"] == "Idle" and selected()["block_id"] == terminal
+    keys("o")
+    assert matches() == [one]
+    send("exit", resumed, terminal)
+    wait_for(lambda: [row["group"] for row in method("list_agents")["rows"]], ["Parked"])
+    assert method("list_agents")["rows"][0]["tags"] == ["future work"]
+    keys("o")
     start("claude-code")
     assert not selected().get("tags")
     send("exit")
