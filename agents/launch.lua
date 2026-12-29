@@ -1,10 +1,13 @@
-return function(row, original, registration)
-	local codex = row.application == "codex"
-	if
-		(not codex and row.application ~= "claude-code")
-		or not row.conversation_id:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$")
-	then
+local native = require("agents.native")
+return function(row, original, registration, executable)
+	if not native.valid(row.application, row.conversation_id) then
 		return nil, "Unverified conversation ID."
+	end
+	if not executable and not registration then
+		executable = native.executable(row.application)
+	end
+	if not executable then
+		return nil, "Agent unavailable on the execution host. Check PATH."
 	end
 	-- Claude's Rex hooks need an interactive shell. Keep the same shell PID
 	-- on success so the listener can confirm exit. Rex can fall back to HOME
@@ -17,8 +20,8 @@ return function(row, original, registration)
 		'cd "$1" && shift && "$@" && exec bash --noprofile --norc -i',
 		"resume",
 		row.cwd,
-		codex and "codex" or "claude",
-		codex and "resume" or "--resume",
+		executable,
+		native.verbs[row.application][2],
 		row.conversation_id,
 	}
 	local layout = {

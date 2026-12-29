@@ -45,7 +45,7 @@ def verified_prompt(app):
     def capture():
         return cli(local, "capture", "-s", sid, "-b", pane, "--trim")
 
-    send("original=$$; " + shlex.join([str(binary), str(fixture), "fixture", app, identity, ""]))
+    send("original=$$; PATH=" + shlex.quote(str(binary.parent)) + ":$PATH " + shlex.join([str(binary), str(fixture), "fixture", app, identity, ""]))
     wait_for(lambda: [r.get("conversation_id") for r in call("list_agents")["rows"]], [identity])
     call("select", session_id=sid, block_id=pane)
     for group in ("Idle", "Done"):

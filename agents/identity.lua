@@ -1,7 +1,8 @@
 -- Only associate a status root with a trusted report from its own process.
-local verbs = { codex = { "codex", "resume" }, ["claude-code"] = { "claude", "--resume" } }
+local native = require((... == "identity" and "" or "agents.") .. "native")
 return function(root, reports)
-	local verb = verbs[root.effective_app or root.app]
+	local app = root.effective_app or root.app
+	local verb = native.verbs[app]
 	if not verb or (root.id and root.id ~= "") then
 		return nil, "Unsupported agent or worker"
 	end
@@ -22,7 +23,7 @@ return function(root, reports)
 		and #argv == 3
 		and argv[1]:match("[^/]+$") == verb[1]
 		and argv[2] == verb[2]
-		and id:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$")
+		and native.valid(app, id)
 	then
 		return id
 	end
