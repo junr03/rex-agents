@@ -168,6 +168,10 @@ function render.draw(b, frame)
 			"r Refresh",
 			"See rex keymap for overrides",
 		}
+		if cache.selected then
+			local reason = cache.selected.conversation_error
+			table.insert(shortcuts, 2, reason and ("Jump only · " .. reason) or "Conversation identified")
+		end
 		for y = 1, math.min(height, #shortcuts) do
 			print_line(y, shortcuts[y])
 		end

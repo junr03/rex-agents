@@ -157,6 +157,13 @@ return {
 			return { scheduled = true }
 		end,
 	},
+	list_conversations = function()
+		local rows = {}
+		for _, row in pairs(require("agents.index").read() or {}) do
+			table.insert(rows, row)
+		end
+		return { rows = rex.json.array(rows) }
+	end,
 	list_agents = function(b)
 		return { rows = rex.json.array(b.cache.rows or {}), unreachable = b.cache.unreachable or {} }
 	end,
