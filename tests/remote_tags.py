@@ -36,6 +36,54 @@ def edit(client, sid, tag):
         client.receive("client.key")
 
 
+def reuse_suggestion():
+    # Reuse a name from the execution host on a different local conversation.
+    shell = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+    cli(local, "send", "-s", shell, "--submit", "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command))
+
+    def select_local():
+        rows = call("list_agents")["rows"]
+        for i, row in enumerate(rows):
+            if not row.get("server") and row.get("conversation_id") == one:
+                for char in "g" + "j" * i:
+                    client.press(sid, char)
+                    client.receive("client.key")
+                return call("get_selection")["row"].get("host") == "local"
+
+    wait_for(select_local, True)
+    edit(client, sid, "Future Work")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work"])
+
+    def suggestions():
+        client.press(sid, "t")
+        client.receive("client.key")
+        return cli(local, "capture", "-s", sid, "-b", panel_id)
+
+    def submit(text):
+        for char in text + "\r":
+            client.press(sid, char)
+            client.receive("client.key")
+
+    direct.unlink()
+    call("refresh")
+    wait_for(lambda: call("list_agents")["unreachable"].get("execution"), True)
+    # The skipped alias still reaches the execution host. Neither it nor the
+    # stale snapshot of the disconnected route should contribute names.
+    screen = suggestions()
+    assert "#1 Future Work" in screen and "second" not in screen, screen
+    submit("offline")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work", "offline"])
+    edit(client, sid, "offline")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work"])
+    direct.symlink_to(execution)
+    wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
+    screen = suggestions()
+    assert "#1 Future Work" in screen and "#2 second" in screen and screen.lower().count("future work") == 1, screen
+    submit("#2")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work", "second"])
+    assert sorted(stored("list_conversations")["rows"][0]["tags"]) == ["future work", "second"]
+
+
 with ExitStack() as stack:
     endpoint = f"unix://{execution}"
     server = stack.enter_context(subprocess.Popen(
@@ -120,6 +168,9 @@ with ExitStack() as stack:
     assert not owned("list_conversations")["rows"]
     assert not call("list_conversations")["rows"]
     assert "future work" not in (work / "arguments").read_text()
+
+    reuse_suggestion()
+    wait_for(lambda: (select() or {}).get("conversation_id"), one)
 
     # Remove only the execution plugin. Keep its terminal and the owner's tab.
     (home / "init.lua").write_text("")
