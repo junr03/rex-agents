@@ -7,7 +7,7 @@
 | `p` | Check why Park is unavailable |
 | Enter | Jump to the selection |
 | `t` | Add or remove one conversation tag |
-| `/` | Filter by machine, agent, title, session, tab, label or directory |
+| `/` | Filter by machine, agent, title, session, tab, label, directory or tag |
 | Escape | Close help, dismiss a warning or clear the filter |
 | `r` | Refresh |
 | `o` | Expand or collapse Parked outside a search |
@@ -17,6 +17,10 @@ Press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
 text there. **Enter applies the query** and closes the prompt. Escape cancels
 the edit and keeps the previous filter. Outside the prompt, Escape closes
 help, dismisses a warning or clears the filter, in that order.
+
+Search for `future work` to match that phrase anywhere in a field or tag,
+including `future workload`. Use `tag:"future work"` to match only the whole
+tag. Both searches ignore case.
 
 Use the movement keys to choose a match, then **press Enter to jump**.
 If a filter or refresh hides the selection, choose a row to enable jumping again.
