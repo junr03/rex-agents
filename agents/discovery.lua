@@ -193,7 +193,7 @@ function discovery.remote(host, active, callback)
 		local result = response and response.result
 		if result and result.rows then
 			revision = result.revision
-			callback(result.rows)
+			callback(result.rows, nil, result.host_id, result.history)
 		elseif not (result and result.pending) then
 			callback(nil, "Server unavailable. Press r to retry.")
 			return

@@ -137,6 +137,9 @@ local function footer(print_line, height, cells, cache)
 		hint("r", "Refresh")
 		hint("?", "Help")
 	end
+	if cache.selected and cache.selected.parked and cells >= 64 then
+		hint("t", "Edit tag")
+	end
 	x = cells - 9
 	if cache.selected and cache.selected.parked then
 		x = cells - 11
@@ -197,6 +200,13 @@ function render.draw(b, frame)
 		print_line(1, "Shortcuts unavailable · Rex Server " .. cache.incompatible, warning)
 		print_line(2, upgrade, heading)
 		offset, height = 2, height - 2
+	end
+	if cache.suggestions then
+		print_line(1, "Type a tag or #number · ##1 for literal #1", heading)
+		for i = 1, math.min(#cache.suggestions, height - 2) do
+			print_line(i + 1, "#" .. i .. " " .. cache.suggestions[i])
+		end
+		return
 	end
 	if cache.help then
 		local shortcuts = {

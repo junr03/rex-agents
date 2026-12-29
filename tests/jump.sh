@@ -40,7 +40,7 @@ chmod +x "$work/bin/rex"
 driver=${1:-client}
 restore=false
 if [[ "$driver" == resume ]]; then restore=true; fi
-if [[ "$driver" == conversations || "$driver" == tags ]]; then
+if [[ "$driver" == conversations || "$driver" == tags || "$driver" == remote_tags ]]; then
     restore=true
     for agent in codex claude; do
         cp -L "$(python3 -c 'import sys; print(sys.executable)')" "$work/bin/$agent"
@@ -54,7 +54,11 @@ else
     cp "${REX_AGENTS_DIST:-.}"/agents/*.lua "$work/agents/"
 fi
 if [[ "$driver" == client ]]; then cp -f examples/prototype.lua "$work/agents/init.lua"; fi
-echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
+if [[ "$driver" == remote_tags ]]; then
+    touch "$work/remote.lua"
+else
+    echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
+fi
 if [[ "$driver" == servers ]]; then
     # A GUI-launched server may have a PATH without the Rex CLI.
     mkdir "$work/limited"
@@ -66,7 +70,12 @@ else
     PATH="$work/bin:$PATH" start_server server
 fi
 pid=$server_pid
-start_server remote
+if [[ "$driver" == remote_tags ]]; then
+    mkdir "$work/owner"
+    HOME="$work/owner" start_server remote
+else
+    start_server remote
+fi
 second=$server_pid
 for name in server remote; do
     for _ in {1..100}; do

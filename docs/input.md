@@ -7,7 +7,7 @@
 | `p` | Check why Park is unavailable |
 | Enter | Jump to the selection |
 | `t` | Add or remove one conversation tag |
-| `/` | Filter by machine, agent, title, session, tab, label or directory |
+| `/` | Filter by machine, agent, title, session, tab, label, directory or tag |
 | Escape | Close help, dismiss a warning or clear the filter |
 | `r` | Refresh |
 | `o` | Expand or collapse Parked outside a search |
@@ -17,6 +17,10 @@ Press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
 text there. **Enter applies the query** and closes the prompt. Escape cancels
 the edit and keeps the previous filter. Outside the prompt, Escape closes
 help, dismisses a warning or clears the filter, in that order.
+
+Search for `future work` to match that phrase anywhere in a field or tag,
+including `future workload`. Use `tag:"future work"` to match only the whole
+tag. Both searches ignore case.
 
 Use the movement keys to choose a match, then **press Enter to jump**.
 If a filter or refresh hides the selection, choose a row to enable jumping again.
@@ -41,7 +45,7 @@ so stale entries can remain.
 
 ## Tag a conversation
 
-Select an identified local Codex or Claude Code conversation. Press **t**,
+Select an identified Codex or Claude Code conversation. Press **t**,
 type `future work` and press Enter. Repeat with another name to add a second
 tag. Enter an existing tag to remove it. Leading and trailing spaces are
 trimmed and ASCII letter case is ignored. Escape cancels the prompt.
@@ -49,7 +53,7 @@ trimmed and ASCII letter case is ignored. Escape cancels the prompt.
 Tags appear in brackets before the pane path. They stay with the conversation
 when the pane closes or the shell starts another agent. Removing the last
 tag keeps the conversation in the index and leaves its archive state alone.
-If Rex cannot verify the conversation or the local execution host, you can
+If Rex cannot verify the conversation or the execution host, you can
 still jump to the live pane.
 
 Agents stores tags in plain text in `~/.rex-agents/conversations.json` on

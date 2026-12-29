@@ -1,0 +1,186 @@
+"""Edit a placed agent via its owner and a separately registered execution host."""
+import json
+import os
+import shutil
+import subprocess
+import shlex
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from pathlib import Path
+
+from client import Client, cli, flavor, local, remote, wait_for, wait_for_agents, work
+
+one = "01932ae3-1cb4-7ac7-a444-ce3092084186"
+execution = work / "execution.sock"
+home = work / "execution"
+home.mkdir()
+init = Path("examples/init.lua").read_text()
+(home / "init.lua").write_text(init)
+shutil.copytree(work / "agents", home / "agents")
+binary = work / "bin" / "codex"
+
+
+def panel(server):
+    sid = cli(server, "new", "--shell=none", "--", "cat")
+    block = cli(server, "block", "new", "-s", sid, flavor)
+
+    def call(method):
+        return json.loads(cli(server, "block", "call", "-s", sid, "-b", block, method))
+
+    return sid, call, block
+
+
+def edit(client, sid, tag):
+    for char in "t" + tag + "\r":
+        client.press(sid, char)
+        client.receive("client.key")
+
+
+def reuse_suggestion():
+    # Reuse a name from the execution host on a different local conversation.
+    shell = cli(local, "new", "--shell=none", "--", "bash", "--norc", "--noprofile")
+    cli(local, "send", "-s", shell, "--submit", "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command))
+
+    def select_local():
+        rows = call("list_agents")["rows"]
+        for i, row in enumerate(rows):
+            if not row.get("server") and row.get("conversation_id") == one:
+                for char in "g" + "j" * i:
+                    client.press(sid, char)
+                    client.receive("client.key")
+                return call("get_selection")["row"].get("host") == "local"
+
+    wait_for(select_local, True)
+    edit(client, sid, "Future Work")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work"])
+
+    def suggestions():
+        client.press(sid, "t")
+        client.receive("client.key")
+        return cli(local, "capture", "-s", sid, "-b", panel_id)
+
+    def submit(text):
+        for char in text + "\r":
+            client.press(sid, char)
+            client.receive("client.key")
+
+    direct.unlink()
+    call("refresh")
+    wait_for(lambda: call("list_agents")["unreachable"].get("execution"), True)
+    # The skipped alias still reaches the execution host. Neither it nor the
+    # stale snapshot of the disconnected route should contribute names.
+    screen = suggestions()
+    assert "#1 Future Work" in screen and "second" not in screen, screen
+    submit("offline")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work", "offline"])
+    edit(client, sid, "offline")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work"])
+    direct.symlink_to(execution)
+    wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
+    screen = suggestions()
+    assert "#1 Future Work" in screen and "#2 second" in screen and screen.lower().count("future work") == 1, screen
+    submit("#2")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work", "second"])
+    assert sorted(stored("list_conversations")["rows"][0]["tags"]) == ["future work", "second"]
+
+
+with ExitStack() as stack:
+    endpoint = f"unix://{execution}"
+    server = stack.enter_context(subprocess.Popen(
+        ["rex", "server", "run", "--listen", endpoint, "--config", str(home / "init.lua"),
+         "--state-dir", str(home / "state"), "--restore=true", "--log-level", "error"],
+        env=dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home), XDG_STATE_HOME=str(home),
+                 XDG_RUNTIME_DIR=str(home), REX_SERVER=endpoint, PATH=f"{home}:{os.environ['PATH']}")))
+    stack.callback(server.terminate)
+    wait_for(execution.exists, True)
+    wait_for_agents(execution)
+    host = f'rex.host({{label="execution",endpoint="{endpoint}"}})\n'
+    (work / "remote.lua").write_text(host + init)
+    direct = work / "direct.sock"
+    direct.symlink_to(execution)
+    settings = work / "agents/settings.lua"
+    settings.chmod(0o600)
+    settings.write_text('return { hosts = { exclude = { "skip" } } }')
+    host = host.replace("execution", "skip", 1) + host.replace(endpoint, f"unix://{direct}")
+    (work / "server.lua").write_text(f'rex.host({{label="owner",endpoint="unix://{remote}"}})\n' + host + init)
+    for sock in remote, local:
+        cli(sock, "config", "reload")
+        wait_for_agents(sock)
+    owner = cli(remote, "new", "--shell=none", "--", "cat")
+    tab = json.loads(cli(remote, "window", "new", "-s", owner, "--host", "execution", "--focus=false",
+        "--json", "--shell=none", "--", "bash", "--norc", "--noprofile"))
+    command = [str(binary), str(Path(__file__).resolve().with_name("conversations.py")), "fixture", "codex", one, ""]
+    cli(remote, "send", "-s", owner, "-b", tab["block_ids"][0], "--submit", "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command))
+    _, stored, _ = panel(execution)
+    _, owned, _ = panel(remote)
+    sid, call, panel_id = panel(local)
+    client = Client(stack, local)
+    client.attach(sid)
+
+    def select(call=call, client=client, sid=sid):
+        rows = call("list_agents")["rows"]
+        if any(row.get("window_id") and row.get("server") == "owner" for row in rows):
+            client.press(sid, "g")
+            client.receive("client.key")
+            for row in rows:
+                if row.get("server") == "owner":
+                    break
+                client.press(sid, "j")
+                client.receive("client.key")
+            return call("get_selection")["row"]
+
+    wait_for(lambda: (select() or {}).get("conversation_id"), one)
+    wait_for(lambda: len(stored("list_conversations")["rows"]), 1)
+    edit(client, sid, "future work")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), ["future work"])
+    assert stored("list_conversations")["rows"][0]["tags"] == ["future work"]
+    assert not owned("list_conversations")["rows"]
+    assert not call("list_conversations")["rows"]
+    second_sid, other, _ = panel(local)
+    second = Client(stack, local, "other Mac")
+    second.attach(second_sid)
+    wait_for(lambda: (select(other, second, second_sid) or {}).get("tags"), ["future work"])
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(edit, client, sid, "first")
+        next_edit = pool.submit(edit, second, second_sid, "second")
+        first.result()
+        next_edit.result()
+    expected = ["first", "future work", "second"]
+    wait_for(lambda: sorted(stored("list_conversations")["rows"][0]["tags"]), expected)
+    for reader in call, other:
+        wait_for(lambda: sorted(reader("get_selection")["row"].get("tags", [])), expected)
+
+    def refused():
+        client.press(sid, "t")
+        client.receive("client.key")
+        wait_for(lambda: "Tagging unavailable" in cli(local, "capture", "-s", sid, "-b", panel_id), True)
+        assert call("get_selection")["can_jump"]
+
+    direct.unlink()
+    call("refresh")
+    wait_for(lambda: call("list_agents")["unreachable"].get("execution"), True)
+    refused()
+    assert sorted(stored("list_conversations")["rows"][0]["tags"]) == expected
+    direct.symlink_to(execution)
+    wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
+    edit(client, sid, "first")
+    wait_for(lambda: sorted(call("get_selection")["row"].get("tags", [])), ["future work", "second"])
+    assert not owned("list_conversations")["rows"]
+    assert not call("list_conversations")["rows"]
+    assert "future work" not in (work / "arguments").read_text()
+
+    reuse_suggestion()
+    wait_for(lambda: (select() or {}).get("conversation_id"), one)
+
+    # Remove only the execution plugin. Keep its terminal and the owner's tab.
+    (home / "init.lua").write_text("")
+    cli(execution, "config", "reload")
+    call("refresh")
+    wait_for(lambda: call("get_selection")["row"].get("tags"), None)
+    refused()
+    receiver = Client(stack, remote)
+    receiver.attach(owner)
+    client.press(sid)
+    receiver.accept_selection(owner, tab["window_id"])
+    client.receive("client.key")
+    receiver.check_focus(owner, tab["window_id"], tab["block_ids"][0])
