@@ -75,8 +75,10 @@ local function layout(cache, cells)
 			first = #lines + 1
 		end
 		local dot = format.dots and not selected and cells >= 6
+		local room = dot and cells - 2 or cells
+		local tags = row.tags and ("[" .. clean(table.concat(row.tags, "] [")) .. "] ") or ""
 		table.insert(lines, {
-			text = format.first(row, dot and cells - 2 or cells, now),
+			text = truncate(tags .. format.first(row, math.max(1, room - width(tags)), now), room),
 			style = selected and selection,
 			selected = selected,
 			group = group,
@@ -164,6 +166,7 @@ function render.draw(b, frame)
 			"g/G First/last",
 			"Enter Jump",
 			"/ Filter",
+			"t Edit tag",
 			"Esc Clear",
 			"r Refresh",
 			"See rex keymap for overrides",

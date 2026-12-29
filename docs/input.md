@@ -5,6 +5,7 @@
 | ↓ / ↑ or `j` / `k` | Next / previous pane |
 | `g` / `G` | First / last pane |
 | Enter | Jump to the selection |
+| `t` | Add or remove one conversation tag |
 | `/` | Filter by machine, agent, title, session, tab, label or directory |
 | Escape | Clear the filter or close help |
 | `r` | Refresh |
@@ -17,6 +18,31 @@ help or clears the filter.
 
 Use the movement keys to choose a match, then **press Enter to jump**.
 If a filter or refresh hides the selection, choose a row to enable jumping again.
+
+## Tag a conversation
+
+Select an identified local Codex or Claude Code conversation. Press **t**,
+type `future work` and press Enter. Repeat with another name to add a second
+tag. Enter an existing tag to remove it. Leading and trailing spaces are
+trimmed and ASCII letter case is ignored. Escape cancels the prompt.
+
+Tags appear in brackets before the pane path. They stay with the conversation
+when the pane closes or the shell starts another agent. Removing the last
+tag keeps the conversation in the index and leaves its archive state alone.
+If Rex cannot verify the conversation or the local execution host, you can
+still jump to the live pane.
+
+Agents stores tags in plain text in `~/.rex-agents/conversations.json` on
+the execution host. The index includes agent and conversation IDs, Rex
+location IDs, working directory and activity time. It omits resume commands,
+environment variables and transcripts. Keep secrets out of tag names.
+Other clients using that user’s Rex server can see the tags.
+
+Writes take a directory lock and replace the index by rename. If saving
+fails, check permissions and available space before retrying. An interrupted
+writer can leave `~/.rex-agents/lock` behind. Only remove the empty lock
+directory after stopping all writers for that user. Power-loss durability
+has not been verified.
 
 ## Rebind a shortcut
 

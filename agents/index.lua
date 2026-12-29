@@ -36,13 +36,20 @@ function index.update(change)
 	if not result or result.code ~= 0 then
 		return false
 	end
-	result = rex.exec({ "mkdir", lock })
-	if not result or result.code ~= 0 then
-		return false
+	-- Rex can interleave block actions and observations at rex.exec calls.
+	-- Re-read under the lock so concurrent edits merge with the latest entry.
+	for attempt = 1, 12 do
+		result = rex.exec({ "mkdir", lock })
+		if result and result.code == 0 then
+			local ok = pcall(write, change)
+			rex.exec({ "rmdir", lock })
+			return ok
+		end
+		if attempt < 12 then
+			rex.exec({ "sleep", "0.02" })
+		end
 	end
-	local ok = pcall(write, change)
-	rex.exec({ "rmdir", lock })
-	return ok
+	return false
 end
 
 function index.observe(row)
@@ -62,6 +69,25 @@ function index.observe(row)
 			entry[name] = row[name]
 		end
 		entry.updated_at = row.records[1].updated_at
+		return true
+	end)
+end
+
+function index.toggle_tag(row, name)
+	return index.update(function(rows)
+		local entry = assert(rows[row.application .. "/" .. row.conversation_id])
+		assert(entry.host_id == row.host_id)
+		entry.tags = entry.tags or {}
+		for i, tag in ipairs(entry.tags) do
+			if tag:lower() == name:lower() then
+				table.remove(entry.tags, i)
+				if #entry.tags == 0 then
+					entry.tags = nil
+				end
+				return true
+			end
+		end
+		table.insert(entry.tags, name)
 		return true
 	end)
 end
