@@ -103,6 +103,7 @@ def run(stack):
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("slash", "?", "shift")
     wait_for(lambda: "Close help" in capture(), True)
+    assert "No resume ID" in capture()
     source.press(origin)
     source.receive("client.key")
     key("slash", "?", "shift")

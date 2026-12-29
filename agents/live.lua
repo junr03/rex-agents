@@ -186,7 +186,11 @@ function live.stop(b)
 	end
 end
 
-require("agents.events")(function(_, event)
+local listener = require("agents.listener")
+require("agents.events")(function(ctx, event, name)
+	if name == "terminal.program_resume_changed" or name == "terminal.program_status_changed" then
+		listener.observe(ctx, event)
+	end
 	if event.type == "block_closed" and blocks[event.block_id] then
 		live.stop(blocks[event.block_id])
 	elseif event.type == "hosts_changed" and next(blocks) then
@@ -196,4 +200,5 @@ require("agents.events")(function(_, event)
 	end
 end)
 
+rex.after(0, listener.reconcile)
 return live

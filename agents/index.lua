@@ -1,0 +1,69 @@
+local index = {}
+local dir = os.getenv("HOME") .. "/.rex-agents"
+local path = dir .. "/conversations.json"
+
+function index.read()
+	local file, message = io.open(path, "r")
+	if not file then
+		if message and message:lower():find("no such file", 1, true) then
+			return {}
+		end
+		return nil
+	end
+	local data = file:read("*a")
+	file:close()
+	local ok, rows = pcall(rex.json.decode, data)
+	if ok and type(rows) == "table" then
+		return rows
+	end
+end
+
+local function write(change)
+	local rows = assert(index.read())
+	if not change(rows) then
+		return
+	end
+	local data = rex.json.encode(rows)
+	local file = assert(io.open(path .. ".tmp", "w"))
+	local written = file:write(data)
+	assert(file:close() and written)
+	assert(os.rename(path .. ".tmp", path))
+end
+
+function index.update(change)
+	local lock = dir .. "/lock"
+	local result = rex.exec({ "mkdir", "-p", "-m", "700", dir })
+	if not result or result.code ~= 0 then
+		return false
+	end
+	result = rex.exec({ "mkdir", lock })
+	if not result or result.code ~= 0 then
+		return false
+	end
+	local ok = pcall(write, change)
+	rex.exec({ "rmdir", lock })
+	return ok
+end
+
+function index.observe(row)
+	return index.update(function(rows)
+		local key = row.application .. "/" .. row.conversation_id
+		local entry = rows[key] or {}
+		rows[key] = entry
+		for _, name in ipairs({
+			"application",
+			"conversation_id",
+			"session_id",
+			"block_id",
+			"host_id",
+			"server_id",
+			"cwd",
+		}) do
+			entry[name] = row[name]
+		end
+		entry.updated_at = row.records[1].updated_at
+		return true
+	end)
+end
+
+return index

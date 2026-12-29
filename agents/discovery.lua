@@ -1,3 +1,4 @@
+local identity = require((... == "discovery" and "" or "agents.") .. "identity")
 local discovery = {}
 local defaults = { ["claude-code"] = "Claude Code", codex = "Codex", pi = "Pi", crush = "Crush", opencode = "OpenCode" }
 local applications = defaults
@@ -43,6 +44,10 @@ function discovery.configure(settings)
 	applications = registry
 end
 
+function discovery.tracks(app)
+	return applications[app] ~= nil
+end
+
 function discovery.enabled(server)
 	local label = server or "local"
 	return not excluded[label] and (not included or included[label] == true)
@@ -73,6 +78,8 @@ local function summarize(session, tabs, block, hosts, server)
 		host = hosts[block.host] or block.host or server or "local",
 		cwd = block.cwd,
 		application = app,
+		conversation_id = block.conversation_id,
+		conversation_error = block.conversation_error,
 		agent = applications[app],
 		title = first.title,
 		records = records,
@@ -131,6 +138,8 @@ function discovery.snapshot(server)
 				end
 				block.records = report.records
 				if block.records and #block.records > 0 then
+					block.conversation_id, block.conversation_error =
+						identity(block.records[1], rex.call("com.superlogical.terminal.program_resume_records", target))
 					local process = rex.call("com.superlogical.terminal.process", target)
 					block.cwd = process and process.foreground and process.foreground.cwd
 					if not block.cwd then
