@@ -2,6 +2,7 @@ local same_conversation = require("agents.conversation")
 local notice = require("agents.notice")
 local identity = require("agents.identity")
 local pending = {}
+local index = require("agents.index")
 
 local function verify(target, row, finish, attempts)
 	rex.after(0.15, function()
@@ -32,7 +33,11 @@ return function(b, row, focus)
 		return { ok = false, message = "Already resuming." }
 	end
 	pending[row.host_id .. key] = true
+	local reservation
 	local function finish(target, message, new_tab)
+		if reservation and not target then
+			index.release(row, reservation)
+		end
 		pending[row.host_id .. key] = nil
 		if target then
 			return focus(target, new_tab)
@@ -62,7 +67,7 @@ return function(b, row, focus)
 	if not result or result.code ~= 0 then
 		return finish(nil, "Directory unavailable on " .. row.host .. ": " .. (row.cwd or "unknown"))
 	end
-	local entries = require("agents.index").read()
+	local entries = index.read()
 	local saved = entries and entries[key]
 	if
 		not saved
@@ -74,6 +79,11 @@ return function(b, row, focus)
 		or not require("agents.destination")(b.cache.selected, row)
 	then
 		return finish(nil, "Conversation changed. Refresh and try again.")
+	end
+	local failure
+	reservation, failure = index.reserve(saved)
+	if not reservation then
+		return finish(nil, failure)
 	end
 	local target, message = require("agents.launch")(row, row.session_id)
 	if not target then

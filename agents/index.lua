@@ -73,7 +73,7 @@ function index.observe(row)
 		}) do
 			entry[name] = row[name]
 		end
-		entry.parked = nil
+		entry.parked, entry.reservation = nil, nil
 		entry.updated_at = row.records[1].updated_at
 		return true
 	end)
@@ -111,6 +111,39 @@ function index.toggle_tag(row, name)
 		end
 		table.insert(entry.tags, name)
 		return true
+	end)
+end
+
+-- The local plugin and remote owner actions use the same execution-host
+-- lock. A verified observation consumes the reservation. A lost client
+-- cannot hold a conversation forever if it disappears during launch.
+function index.reserve(row)
+	local token
+	local ok = index.update(function(rows)
+		local entry = assert(rows[row.application .. "/" .. row.conversation_id])
+		assert(entry.parked and not entry.archived and entry.host_id == row.host_id)
+		assert(entry.session_id == row.session_id and entry.updated_at == row.updated_at and entry.cwd == row.cwd)
+		assert(entry.owner_host_id == row.owner_host_id and entry.owner_session_id == row.owner_session_id)
+		if entry.reservation and entry.reservation.expires > os.time() then
+			return false
+		end
+		token = tostring(rex.time.now())
+		entry.reservation = { token = token, expires = os.time() + 30 }
+		return true
+	end)
+	if ok then
+		return token, "Already resuming. Check the new tab."
+	end
+	return nil, "Cannot reserve the conversation. Refresh and try again."
+end
+
+function index.release(row, token)
+	return index.update(function(rows)
+		local entry = rows[row.application .. "/" .. row.conversation_id]
+		if entry and entry.host_id == row.host_id and entry.reservation and entry.reservation.token == token then
+			entry.reservation = nil
+			return true
+		end
 	end)
 end
 

@@ -2,6 +2,7 @@ local same_conversation = require("agents.conversation")
 local discovery = require("agents.discovery")
 local connect = require("agents.connection")
 local M = {}
+local index = require("agents.index")
 
 -- Only the execution host may supply cwd. Re-read its live records and
 -- require the same parked observation and owner before opening a tab.
@@ -17,6 +18,9 @@ local function prepare(_, args)
 	then
 		return {}
 	end
+	if args.release then
+		return { ok = index.release(args, args.release) }
+	end
 	local rows = discovery.snapshot()
 	if not rows then
 		return {}
@@ -26,7 +30,7 @@ local function prepare(_, args)
 			return { live = true }
 		end
 	end
-	local entries = require("agents.index").read()
+	local entries = index.read()
 	local row = entries and entries[args.application .. "/" .. args.conversation_id]
 	if
 		not row
@@ -48,7 +52,18 @@ local function prepare(_, args)
 	if not result or result.code ~= 0 then
 		return { missing = true }
 	end
-	return { cwd = row.cwd, executable = require("agents.native").executable(row.application) }
+	if not args.reserve then
+		return { ready = true }
+	end
+	local executable = require("agents.native").executable(row.application)
+	if not executable then
+		return { message = "Agent unavailable on the execution host. Check PATH." }
+	end
+	local token, failure = index.reserve(row)
+	if not token then
+		return { message = failure }
+	end
+	return { cwd = row.cwd, executable = executable, reservation = token }
 end
 
 local function send(host, args, launch)
@@ -70,6 +85,7 @@ local function launch(_, args)
 	if not status or not args.owner_host_id or status.host_id ~= args.owner_host_id or not discovery.enabled() then
 		return {}
 	end
+	args.reserve = true
 	local registration, reply
 	if args.host_id == status.host_id then
 		reply = prepare(nil, args)
@@ -90,11 +106,13 @@ local function launch(_, args)
 	end
 	args.cwd = reply.cwd
 	local target, message = require("agents.launch")(args, args.owner_session_id, registration, reply.executable)
-	return { target = target, message = message }
+	return { target = target, message = message, reservation = reply.reservation }
 end
 
 function M.setup(from_plugin)
 	local fields = {
+		reserve = "boolean",
+		release = "string",
 		host_id = "string",
 		application = "string",
 		conversation_id = "string",
@@ -183,8 +201,18 @@ function M.resume(b, row, finish)
 		return finish(nil, "Cannot verify owner or execution host.")
 	end
 	local reply = route(execution, args, false)
-	if reply.cwd and require("agents.destination")(b.cache.selected, row) then
+	if reply.ready and require("agents.destination")(b.cache.selected, row) then
 		reply = route(owner, args, true)
+	end
+	if reply.reservation then
+		local complete = finish
+		finish = function(target, message, new_tab)
+			if not target then
+				args.release = reply.reservation
+				route(execution, args, false)
+			end
+			return complete(target, message, new_tab)
+		end
 	end
 	if reply.missing then
 		return finish(nil, "Directory unavailable on " .. row.host .. ": " .. (row.cwd or "unknown"))

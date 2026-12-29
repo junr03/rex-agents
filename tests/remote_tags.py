@@ -97,7 +97,9 @@ with ExitStack() as stack:
     wait_for(execution.exists, True)
     wait_for_agents(execution)
     host = f'rex.host({{label="execution",endpoint="{endpoint}"}})\n'
-    (work / "remote.lua").write_text(host + init)
+    owner_execution = work / "owner-execution.sock"
+    owner_execution.symlink_to(execution)
+    (work / "remote.lua").write_text(host.replace(endpoint, f"unix://{owner_execution}") + init)
     owner_route = work / "owner.sock"
     owner_route.symlink_to(remote)
     direct = work / "direct.sock"
@@ -116,9 +118,16 @@ with ExitStack() as stack:
     tab = json.loads(cli(remote, "window", "new", "-s", owner, "--host", "execution", "--focus=false", "--cwd", str(remote_project),
         "--json", "--shell=none", "--", "bash", "--norc", "--noprofile"))
     command = [str(binary), str(Path(__file__).resolve().with_name("conversations.py")), "fixture", "codex", one, ""]
+    owner_execution.unlink()
     cli(remote, "send", "-s", owner, "-b", tab["block_ids"][0], "--submit", "PATH=" + str(binary.parent) + ":$PATH " + shlex.join(command))
     execution_sid, stored, execution_block = panel(execution)
-    owner_sid, owned, _ = panel(remote)
+    wait_for(lambda: len(stored("list_conversations")["rows"]), 1)
+    assert not stored("list_conversations")["rows"][0].get("owner_host_id")
+    owner_execution.symlink_to(execution)
+    # No owner block is open. Recovery needs to retry without another report.
+    owner_host = api(remote, "server.status")["host_id"]
+    wait_for(lambda: stored("list_conversations")["rows"][0].get("owner_host_id"), owner_host, attempts=120)
+    owner_sid, owned, owner_panel = panel(remote)
     sid, call, panel_id = panel(local)
     client = Client(stack, local)
     client.attach(sid)
@@ -144,6 +153,8 @@ with ExitStack() as stack:
     edit(client, sid, "future work")
     wait_for(lambda: call("get_selection")["row"].get("tags"), ["future work"])
     assert stored("list_conversations")["rows"][0]["tags"] == ["future work"]
+    for observer_panel in stored, owned:
+        wait_for(lambda: (observer_panel("list_agents")["rows"] or [{}])[0].get("tags"), ["future work"])
     assert not owned("list_conversations")["rows"]
     assert not call("list_conversations")["rows"]
     second_sid, other, _ = panel(local)
@@ -200,6 +211,7 @@ with ExitStack() as stack:
     edit(client, sid, "parked tag")
     wait_for(lambda: sorted(stored("list_conversations")["rows"][0]["tags"]), ["future work", "parked tag", "second"])
     wait_for(lambda: call("get_selection")["row"].get("owner_session_id"), owner)
+    wait_for(lambda: sorted(call("get_selection")["row"]["tags"]), ["future work", "parked tag", "second"])
     edit(client, sid, "parked tag")
     wait_for(lambda: sorted(call("get_selection")["row"]["tags"]), ["future work", "second"])
 
@@ -216,6 +228,7 @@ with ExitStack() as stack:
 [ . -ef {shlex.quote(str(remote_project))} ] && [ "$HOME" -ef "{home}" ] || exit 2
 [ "$#" = 2 ] && [ "$1" = resume ] && [ "$2" = "{one}" ] || exit 3
 [ ! -e "$HOME/empty" ] || exit 1
+while [ -e "$HOME/delay" ]; do sleep 0.05; done
 PATH={shlex.quote(str(binary.parent))}:$PATH exec {shlex.join(command)}
 """)
     native.chmod(0o700)
@@ -259,18 +272,40 @@ PATH={shlex.quote(str(binary.parent))}:$PATH exec {shlex.join(command)}
     rejected("confirm native resume")
     (home / "empty").unlink()
 
+    # The new agent has not reported its ID when a second server resumes.
+    competing = Client(stack, remote, "other Rex")
+    competing.attach(owner_sid)
+    owned("toggle_parked")
+    wait_for(lambda: [r["group"] for r in owned("list_agents")["rows"]], ["Parked"])
+    owned("select_first")
+    before = len(api(remote, "session.list_blocks", session_id=owner)["blocks"])
+    (home / "delay").touch()
     client.press(sid)
     client.receive("client.key")
+    competing.press(owner_sid)
+    competing.receive("client.key")
+    assert len(api(remote, "session.list_blocks", session_id=owner)["blocks"]) == before + 1
+    assert "Already resuming" in cli(remote, "capture", "-s", owner_sid, "-b", owner_panel)
+    owned("dismiss")
+    owned("toggle_parked")
+    (home / "delay").unlink()
     wait_for(lambda: (call("list_agents")["rows"] or [{}])[0].get("server"), "owner")
     resumed = call("list_agents")["rows"][0]
     assert resumed["session_id"] == owner and resumed["conversation_id"] == one
-    receiver.accept_selection(owner, resumed["window_id"])
+    request = receiver.receive("client_perform_requested")
+    receiver.send("client.reply", call_id=request["call_id"],
+                  error=dict(code="refused", message="Remote Control disabled"))
+    wait_for(lambda: "Check Remote Control" in screen(), True)
     # session.select is app-specific. A shared session.focus_block would
     # also change the active tab for observers viewing this session.
     observer.send("session.view", session_id=owner)
     view = observer.receive("session.view")
     assert view["active_window_id"] == original_tab
     assert next(w for w in view["windows"] if w["window_id"] == resumed["window_id"])["focused_block_id"] == resumed["block_id"]
+    call("dismiss")
+    client.press(sid)
+    receiver.accept_selection(owner, resumed["window_id"])
+    client.receive("client.key")
     client.send("client.action", session_id=owner, action="return_to_agents",
                 server="owner", servers=[dict(name="owner", id="remote")])
     result = client.receive("client.action")
