@@ -81,11 +81,15 @@ end
 
 function index.exited(row)
 	return index.update(function(rows)
-		local entry = rows[row.application .. "/" .. row.conversation_id]
-		if entry and entry.block_id == row.block_id and entry.server_id == row.server_id then
-			entry.parked = true
-			return true
+		local changed = false
+		for key in pairs(row.identities) do
+			local entry = rows[key]
+			if entry and entry.block_id == row.block_id and entry.server_id == row.server_id then
+				entry.parked = true
+				changed = true
+			end
 		end
+		return changed
 	end)
 end
 
@@ -108,6 +112,37 @@ function index.toggle_tag(row, name)
 		table.insert(entry.tags, name)
 		return true
 	end)
+end
+
+function index.visible(entries, host_id)
+	local discovery = require("agents.discovery")
+	if not host_id or not discovery.enabled() then
+		return {}
+	end
+	local history = {}
+	for key, entry in pairs(entries) do
+		if entry.host_id == host_id and discovery.tracks(entry.application) then
+			history[key] = {
+				application = entry.application,
+				conversation_id = entry.conversation_id,
+				host_id = entry.host_id,
+				server_id = entry.server_id,
+				session_id = entry.session_id,
+				block_id = entry.block_id,
+				tags = entry.tags,
+				parked = entry.parked,
+				archived = entry.archived,
+				updated_at = entry.updated_at,
+				cwd = entry.cwd,
+				detached = entry.detached,
+				owner_host_id = entry.owner_host_id,
+				owner_server_id = entry.owner_server_id,
+				owner_session_id = entry.owner_session_id,
+				owner_block_id = entry.owner_block_id,
+			}
+		end
+	end
+	return history
 end
 
 return index

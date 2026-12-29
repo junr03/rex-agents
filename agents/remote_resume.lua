@@ -1,12 +1,7 @@
+local same_conversation = require("agents.conversation")
 local discovery = require("agents.discovery")
 local connect = require("agents.connection")
 local M = {}
-
-local function matches(row, args)
-	return row.host_id == args.host_id
-		and row.application == args.application
-		and row.conversation_id == args.conversation_id
-end
 
 -- Only the execution host may supply cwd. Re-read its live records and
 -- require the same parked observation and owner before opening a tab.
@@ -27,13 +22,19 @@ local function prepare(_, args)
 		return {}
 	end
 	for _, row in ipairs(rows) do
-		if matches(row, args) then
+		if same_conversation(row, args) then
 			return { live = true }
 		end
 	end
 	local entries = require("agents.index").read()
 	local row = entries and entries[args.application .. "/" .. args.conversation_id]
-	if not row or not matches(row, args) or not row.parked or row.archived or row.updated_at ~= args.updated_at then
+	if
+		not row
+		or not same_conversation(row, args)
+		or not row.parked
+		or row.archived
+		or row.updated_at ~= args.updated_at
+	then
 		return {}
 	end
 	local owner, session = row.host_id, row.session_id
@@ -149,7 +150,7 @@ local function wait(b, row, target, finish, attempts)
 			if
 				not live.parked
 				and live.window_id
-				and matches(live, row)
+				and same_conversation(live, row)
 				and (not target or target.block_id == live.block_id and target.session_id == live.session_id)
 			then
 				return finish(live, nil, target ~= nil)

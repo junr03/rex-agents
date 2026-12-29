@@ -13,7 +13,7 @@ For the control API, call `block.method` with the Agents block’s
 | Method | Arguments | Result |
 | --- | --- | --- |
 | `list_agents` | None | `rows` in the current filter and group order, and an `unreachable` map of unavailable server labels to true |
-| `get_selection` | None | Selected `row` if present, and `can_jump` indicating whether Enter is enabled |
+| `get_selection` | None | Selected `row` if present, `can_jump` for Enter on a live row and `can_resume` for Enter on a Parked row. Both actions recheck availability when invoked. |
 | `select` | Destination | `ok: true` and the selected `row`. Focus stays put. |
 | `jump` | Destination | `ok: true` and the destination `row` after focus and app selection succeed |
 | `refresh` | None | `scheduled: true`. Read the list again as each server responds. |

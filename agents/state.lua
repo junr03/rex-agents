@@ -1,3 +1,4 @@
+local same_conversation = require("agents.conversation")
 local same = require("agents.destination")
 local notice = require("agents.notice")
 local state = {}
@@ -153,15 +154,7 @@ function state.filter(cache, value)
 	if previous then
 		cache.selected = nil
 		for _, row in ipairs(cache.rows) do
-			if
-				same(row, previous)
-				or (
-					previous.parked
-					and previous.host_id == row.host_id
-					and previous.application == row.application
-					and previous.conversation_id == row.conversation_id
-				)
-			then
+			if same(row, previous) or (previous.parked and same_conversation(previous, row)) then
 				cache.selected = row
 				if
 					previous.conversation_id

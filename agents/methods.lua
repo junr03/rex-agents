@@ -109,7 +109,7 @@ local function jump(b, row, caller, interactive)
 			else
 				ok, message, reason = navigate(ctx, window, target, new_tab)
 			end
-			notice.set(cache, row, message, reason)
+			notice.set(cache, target, message, reason)
 			b:redraw()
 			return { ok = ok, message = message }
 		end)
@@ -175,7 +175,9 @@ return {
 	},
 	list_conversations = function()
 		local rows = {}
-		for _, row in pairs(require("agents.index").read() or {}) do
+		local index = require("agents.index")
+		local status = rex.call("server.status", {})
+		for _, row in pairs(index.visible(index.read() or {}, status and status.host_id)) do
 			table.insert(rows, row)
 		end
 		return { rows = rex.json.array(rows) }
@@ -186,6 +188,7 @@ return {
 	get_selection = function(b)
 		return {
 			row = b.cache.selected,
+			can_resume = b.cache.selected ~= nil and b.cache.selected.parked == true and notice.allowed(b.cache),
 			can_jump = b.cache.selected ~= nil and not b.cache.selected.parked and notice.allowed(b.cache),
 		}
 	end,

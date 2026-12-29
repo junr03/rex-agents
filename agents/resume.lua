@@ -1,3 +1,4 @@
+local same_conversation = require("agents.conversation")
 local notice = require("agents.notice")
 local identity = require("agents.identity")
 local pending = {}
@@ -53,11 +54,7 @@ return function(b, row, focus)
 		return finish(nil, "Could not verify live conversations.")
 	end
 	for _, live in ipairs(current) do
-		if
-			live.host_id == row.host_id
-			and live.application == row.application
-			and live.conversation_id == row.conversation_id
-		then
+		if same_conversation(live, row) then
 			return finish(live)
 		end
 	end

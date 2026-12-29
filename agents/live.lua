@@ -78,13 +78,8 @@ function live.toggle_tag(row, name)
 	if not entries then
 		return false
 	end
-	if not label then
-		local ok = index.toggle_tag(row, name)
-		live.invalidate()
-		return ok
-	end
 	local result = rex.call("client.action", {
-		action = "agents_route_tag",
+		action = label and "agents_route_tag" or "agents_toggle_tag",
 		args = {
 			label = label,
 			host_id = row.host_id,
@@ -94,7 +89,11 @@ function live.toggle_tag(row, name)
 			parked = row.parked,
 		},
 	})
-	live.refresh()
+	if label then
+		live.refresh()
+	else
+		live.invalidate()
+	end
 	return result and result.result and result.result.ok
 end
 
@@ -106,17 +105,26 @@ end
 
 -- A remote terminal also has a detached backing block on its execution host.
 local function reconcile(sources)
-	local combined, positions = {}, {}
+	local combined, positions, placed = {}, {}, {}
 	for _, row in ipairs(sources) do
 		local id = identity(row)
-		local position = positions[id]
-		if not position then
-			table.insert(combined, row)
-			if id then
-				positions[id] = #combined
+		if id then
+			positions[id] = true
+			if row.window_id then
+				placed[row.block_id] = id
 			end
-		elseif row.window_id and (not combined[position].window_id or combined[position].unreachable) then
-			combined[position] = row
+		end
+	end
+	for _, row in ipairs(sources) do
+		local entries = not row.window_id and route(row)
+		local entry = entries and entries[row.application .. "/" .. row.conversation_id]
+		local backing = entry
+			and entry.detached
+			and entry.block_id == row.block_id
+			and entry.owner_block_id
+			and placed[entry.owner_block_id] == identity(row)
+		if not backing then
+			table.insert(combined, row)
 		end
 	end
 	return combined, positions
@@ -287,11 +295,32 @@ local function tick(token)
 	end)
 end
 
+local function watch_tags(token, previous)
+	rex.after(1, function()
+		if subscription ~= token or not local_host then
+			return
+		end
+		local reply = rex.call("client.action", { action = "agents_metadata_revision", args = {} })
+		local revision = reply and reply.result and reply.result.revision
+		if subscription ~= token or not revision then
+			return
+		end
+		if revision ~= previous then
+			history = index.read()
+			publish()
+		end
+		watch_tags(token, revision)
+	end)
+end
+
 function live.refresh()
 	invalidate()
 	local token = {}
 	subscription = token
 	tick(token)
+	if discovery.enabled() then
+		watch_tags(token)
+	end
 	rex.after(0.01, function()
 		if subscription ~= token then
 			return

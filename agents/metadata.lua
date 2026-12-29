@@ -1,3 +1,4 @@
+local same_conversation = require("agents.conversation")
 local discovery = require("agents.discovery")
 local index = require("agents.index")
 
@@ -5,6 +6,15 @@ local function enabled(id)
 	local status = rex.call("server.status", {})
 	return id and status and status.host_id == id and discovery.enabled()
 end
+
+local revision = 0
+rex.action({
+	name = "agents_metadata_revision",
+	title = "Check for tag edits",
+	run = function()
+		return { revision = revision }
+	end,
+})
 
 rex.action({
 	name = "agents_history",
@@ -18,32 +28,17 @@ rex.action({
 		if not entries then
 			return {}
 		end
-		local history = {}
-		for key, entry in pairs(entries) do
-			if entry.host_id == args.host_id and discovery.tracks(entry.application) then
-				history[key] = {
-					application = entry.application,
-					conversation_id = entry.conversation_id,
-					host_id = entry.host_id,
-					server_id = entry.server_id,
-					session_id = entry.session_id,
-					block_id = entry.block_id,
-					tags = entry.tags,
-					parked = entry.parked,
-					archived = entry.archived,
-					updated_at = entry.updated_at,
-					cwd = entry.cwd,
-					detached = entry.detached,
-					owner_host_id = entry.owner_host_id,
-					owner_server_id = entry.owner_server_id,
-					owner_session_id = entry.owner_session_id,
-					owner_block_id = entry.owner_block_id,
-				}
-			end
-		end
-		return { history = history }
+		return { history = index.visible(entries, args.host_id), revision = revision }
 	end,
 })
+
+local function toggle(row, tag)
+	local ok = index.toggle_tag(row, tag)
+	if ok then
+		revision = revision + 1
+	end
+	return { ok = ok }
+end
 
 rex.action({
 	name = "agents_toggle_tag",
@@ -60,16 +55,11 @@ rex.action({
 			return {}
 		end
 		if args.parked and args.application and args.conversation_id and discovery.tracks(args.application) then
-			return { ok = index.toggle_tag(args, args.tag) }
+			return toggle(args, args.tag)
 		end
 		for _, row in ipairs(discovery.snapshot() or {}) do
-			if
-				row.host_id == args.host_id
-				and row.application == args.application
-				and row.conversation_id
-				and row.conversation_id == args.conversation_id
-			then
-				return { ok = index.toggle_tag(row, args.tag) }
+			if row.conversation_id and same_conversation(row, args) then
+				return toggle(row, args.tag)
 			end
 		end
 		return {}
@@ -101,15 +91,17 @@ rex.action({
 		end
 		-- Require the same observed report on the backing block. A stale
 		-- notification must never redirect a later session with the same ID.
-		return {
-			ok = index.update(function(rows)
-				local entry = assert(rows[args.application .. "/" .. args.conversation_id])
-				assert(entry.host_id == args.host_id and entry.detached and entry.updated_at == args.updated_at)
-				entry.owner_host_id, entry.owner_server_id = args.owner_host_id, args.owner_server_id
-				entry.owner_session_id, entry.owner_block_id = args.owner_session_id, args.owner_block_id
-				return true
-			end),
-		}
+		local ok = index.update(function(rows)
+			local entry = assert(rows[args.application .. "/" .. args.conversation_id])
+			assert(entry.host_id == args.host_id and entry.detached and entry.updated_at == args.updated_at)
+			entry.owner_host_id, entry.owner_server_id = args.owner_host_id, args.owner_server_id
+			entry.owner_session_id, entry.owner_block_id = args.owner_session_id, args.owner_block_id
+			return true
+		end)
+		if ok then
+			revision = revision + 1
+		end
+		return { ok = ok }
 	end,
 })
 return fields

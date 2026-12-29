@@ -91,7 +91,7 @@ if len(sys.argv) > 2:
     agents = cli(local, "block", "new", "-s", sid, flavor)
     assert saved() == [("claude-code", one), ("claude-code", two), ("codex", one), ("codex", two)]
     method("toggle_parked")
-    wait_for(parked, [("claude-code", two), ("claude-code", one)])
+    wait_for(lambda: sorted(parked()), [("claude-code", one), ("claude-code", two), ("codex", one), ("codex", two)])
     sys.exit(0)
 
 start("codex", one)
@@ -104,7 +104,7 @@ wait_for(lambda: "Parked  1" in cli(local, "capture", "-s", sid, "-b", agents), 
 assert method("list_agents")["rows"] == []
 method("toggle_parked")
 assert [(row["group"], row["conversation_id"]) for row in method("list_agents")["rows"]] == [("Parked", one)]
-assert not method("get_selection")["can_jump"]
+assert method("get_selection")["can_resume"] and not method("get_selection")["can_jump"]
 method("toggle_parked")
 with ExitStack() as stack:
     app = Client(stack, local)
@@ -141,6 +141,7 @@ for name in ("list_agents", "list_conversations"):
     assert "fixture-sensitive-argument" not in json.dumps(method(name))
 assert "fixture-sensitive-argument" not in (work / ".rex-agents/conversations.json").read_text()
 finish()
+wait_for(lambda: sorted(parked()), [("codex", one), ("codex", two)])
 for block in (agents, other):
     cli(local, "block", "close", "-s", sid, block)
 cli(local, "config", "reload")
@@ -155,22 +156,22 @@ wait_for(lambda: len(method("list_agents")["rows"]), 1)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_id"), two)
 wait_for(lambda: len(saved()), 4)
 method("toggle_parked")
-wait_for(parked, [("claude-code", one)])
+wait_for(lambda: sorted(parked()), [("claude-code", one), ("codex", one), ("codex", two)])
 layer = api(local, "session.float_block", session_id=sid, block_id=pane,
             bounds=[0.1, 0.1, 0.6, 0.6])["layer_id"]
 api(local, "session.set_layer_state", session_id=sid, layer_id=layer, state="minimized")
 assert method("list_agents")["rows"][0]["group"] == "Idle"
 api(local, "session.detach_block", session_id=sid, block_id=pane)
 wait_for(lambda: method("list_agents")["rows"][0]["tab"], "Detached")
-assert parked() == [("claude-code", one)]
+assert sorted(parked()) == [("claude-code", one), ("codex", one), ("codex", two)]
 send("done")
 wait_for(lambda: method("list_agents")["rows"][0]["group"], "Done")
 send("clear")
 wait_for(reporting, False)
 wait_for(lambda: method("list_agents")["rows"][0].get("conversation_error"), "No resume ID")
-assert parked() == [("claude-code", one)]
+assert sorted(parked()) == [("claude-code", one), ("codex", one), ("codex", two)]
 finish()
-wait_for(parked, [("claude-code", two), ("claude-code", one)])
+wait_for(lambda: sorted(parked()), [("claude-code", one), ("claude-code", two), ("codex", one), ("codex", two)])
 method("toggle_parked")
 start("codex", "01932ae3-1cb4-7ac7-a444-ce3092084188", ":id=worker")
 wait_for(reporting, True)
@@ -180,3 +181,14 @@ wait_for(lambda: method("list_agents")["rows"][0].get("conversation_error"), "Un
 assert "conversation_id" not in method("list_agents")["rows"][0]
 finish()
 assert len(saved()) == 4
+second_pane = cli(local, "split", "-s", sid, "--shell=none", "--", "bash", "--norc", "--noprofile")
+third_pane = cli(local, "split", "-s", sid, "--shell=none", "--", "bash", "--norc", "--noprofile")
+for pane in second_pane, third_pane:
+    start("codex", one)
+    wait_for(reporting, True)
+wait_for(lambda: {r["block_id"] for r in method("list_agents")["rows"] if r.get("conversation_id") == one},
+         {second_pane, third_pane})
+for pane in second_pane, third_pane:
+    finish()
+wait_for(lambda: any(r.get("parked") for r in method("list_conversations")["rows"]
+                     if r["application"] == "codex" and r["conversation_id"] == one), True)

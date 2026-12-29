@@ -40,8 +40,9 @@ conversation out of Parked. A resumed conversation leaves Parked too.
 Rex may miss reports during downtime. An exit with no observable owner
 change or return to the shell can also go unrecorded. Agents does not
 import native history. Archive in the coding agent. Known archives keep
-their metadata but stay out of Parked. Rex may supply no archive signal,
-so stale entries can remain.
+their metadata but stay out of Parked. Rex 1.1.0-preview.4 exposes no
+archive signal in Program Status or Program Resume. Native archive and
+unarchive changes are invisible on that version, so stale entries can remain.
 
 Press **Enter** on a Parked row to resume by native ID. Agents checks
 for a live copy first and jumps there if it finds one. Otherwise it opens

@@ -73,6 +73,9 @@ local function check()
 	row.cwd, row.updated_at = nil, nil
 	assert(wide[8]:match("Enter Jump$"))
 	assert(draw(16, 1)[1]:match("^….* / Review *$"))
+	row.tags, row.children = { string.rep("界", 40) }, 2
+	assert(draw(24, 1)[1]:match("Review +%+2 *$"))
+	row.tags, row.children = nil, nil
 	row.label = nil
 	assert(draw(80, 3)[2]:match("^Café / Code +$"))
 	row.label = "界review"

@@ -153,7 +153,7 @@ with ExitStack() as stack:
     wait_for(lambda: method("list_agents")["rows"], [])
     before = inventory()
     keys("o")
-    wait_for(matches, [one])
+    wait_for(matches, [one, two])
     keys("j")
     assert selected()["group"] == "Parked"
     assert selected()["tags"] == ["future work"]
@@ -170,7 +170,7 @@ with ExitStack() as stack:
     for query in ("FUTURE", 'tag:"future work"'):
         assert matches() == []
         keys("/" + query + "\r")
-        assert matches() == [one]
+        assert matches() == ([one, two] if query == "FUTURE" else [one])
         assert "[future work]" in cli(local, "capture", "-s", sid, "-b", block)
         keys("\x1b")
 
@@ -181,9 +181,9 @@ with ExitStack() as stack:
     wait_for(lambda: selected().get("tags"), ["future work"])
     assert selected()["group"] == "Idle" and selected()["block_id"] == terminal
     keys("o")
-    assert matches() == [one]
+    assert matches() == [one, two]
     send("exit", resumed, terminal)
-    wait_for(lambda: [row["group"] for row in method("list_agents")["rows"]], ["Parked"])
+    wait_for(lambda: [row["group"] for row in method("list_agents")["rows"]], ["Parked", "Parked"])
     assert method("list_agents")["rows"][0]["tags"] == ["future work"]
     keys("o")
     start("claude-code")

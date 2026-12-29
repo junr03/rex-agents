@@ -2,7 +2,7 @@ local identity = require("agents.identity")
 local index = require("agents.index")
 local discovery = require("agents.discovery")
 local listener = {}
-local active, located = {}, {}
+local active, located, retry = {}, {}, {}
 
 -- A client may clear both records just before exit. A clear alone (including
 -- a switch in the same process) never establishes a return to the shell.
@@ -34,17 +34,36 @@ local function returned(target, row, refresh, attempts)
 	end)
 end
 
-function listener.observe(ctx, event, name, refresh)
+-- A registration can fail before the backing observation has committed
+-- or while the route is down. Retry only this block, reading fresh records.
+local function retry_owner(target, delay)
+	local id = target.block_id
+	if retry[id] then
+		return
+	end
+	retry[id] = target
+	rex.after(delay, function()
+		if retry[id] == target then
+			retry[id] = nil
+			listener.observe(target, target, nil, nil, math.min(30, delay * 2))
+		end
+	end)
+end
+
+function listener.observe(ctx, event, name, refresh, delay)
 	if not ctx.block_id or not event.session_id or not discovery.enabled() then
 		return
 	end
 	local target = { session_id = event.session_id, block_id = ctx.block_id, args = {} }
 	local reports = rex.call("com.superlogical.terminal.program_resume_records", target)
 	if not reports then
+		if delay then
+			retry_owner(target, delay)
+		end
 		return
 	end
 	if not reports.records or not reports.records[1] then
-		located[ctx.block_id] = nil
+		located[ctx.block_id], retry[ctx.block_id] = nil, nil
 		local row = active[ctx.block_id]
 		if name == "terminal.program_resume_changed" and event.reason == "owner_exited" and row then
 			active[ctx.block_id] = nil
@@ -54,9 +73,7 @@ function listener.observe(ctx, event, name, refresh)
 		end
 		return
 	end
-	if name == "terminal.program_resume_changed" then
-		active[ctx.block_id] = nil
-	end
+
 	local status = rex.call("com.superlogical.terminal.program_status", target)
 	local root = status and status.records and status.records[1]
 	if not root or root.state == "clear" or not discovery.tracks(root.effective_app or root.app) then
@@ -90,7 +107,9 @@ function listener.observe(ctx, event, name, refresh)
 				},
 			})
 			if reply and reply.result and reply.result.ok then
-				located[ctx.block_id] = key
+				located[ctx.block_id], retry[ctx.block_id] = key, nil
+			else
+				retry_owner(target, delay or 0.5)
 			end
 		end
 		return
@@ -116,6 +135,10 @@ function listener.observe(ctx, event, name, refresh)
 	then
 		row.shell = process.child.pid
 	end
+	local previous = active[ctx.block_id]
+	row.pid = root.owner.pid
+	row.identities = previous and previous.pid == row.pid and previous.identities or {}
+	row.identities[row.application .. "/" .. id] = true
 	index.observe(row)
 	row.records = nil
 	active[ctx.block_id] = row

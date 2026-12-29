@@ -78,7 +78,13 @@ local function layout(cache, cells)
 		end
 		local dot = format.dots and not selected and cells >= 6
 		local room = dot and cells - 2 or cells
-		local tags = row.tags and ("[" .. clean(table.concat(row.tags, "] [")) .. "] ") or ""
+		local tags = ""
+		if row.tags then
+			local budget = math.min(math.floor(room / 2), room - 12)
+			if budget >= 4 then
+				tags = "[" .. truncate(clean(table.concat(row.tags, "] [")), budget - 3) .. "] "
+			end
+		end
 		table.insert(lines, {
 			text = truncate(tags .. format.first(row, math.max(1, room - width(tags)), now), room),
 			style = selected and selection,
