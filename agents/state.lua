@@ -153,7 +153,15 @@ function state.filter(cache, value)
 	if previous then
 		cache.selected = nil
 		for _, row in ipairs(cache.rows) do
-			if same(row, previous) then
+			if
+				same(row, previous)
+				or (
+					previous.parked
+					and previous.host_id == row.host_id
+					and previous.application == row.application
+					and previous.conversation_id == row.conversation_id
+				)
+			then
 				cache.selected = row
 				if
 					previous.conversation_id

@@ -83,6 +83,7 @@
                 lua tests/live.lua
                 bash tests/jump.sh live
                 bash tests/jump.sh conversations
+                bash tests/jump.sh resume
                 bash tests/jump.sh tags
                 bash tests/jump.sh remote_tags
                 bash tests/jump.sh discovery

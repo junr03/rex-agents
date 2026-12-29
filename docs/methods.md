@@ -32,7 +32,7 @@ The actions take no arguments. Use the creator prefix `com.junr03.` in
 | `toggle_help`, `dismiss` | Toggle help or dismiss help, filters and notices |
 | `toggle_parked` | Show or hide local Parked rows outside a search. Their saved block IDs are historical and cannot be used for Jump. |
 | `park_selected` | Show a [Park warning](input.md#park) and return `ok: false` with a `message`. No terminal input is sent. |
-| `jump_selected` | Jump from the connected app using the current selection and Enter’s retry rules |
+| `jump_selected` | Jump or start a native resume from the connected app using Enter’s retry rules. A pending result means Agents is waiting for the native ID. |
 
 Use `jump` with explicit IDs for automation that must check the destination.
 
