@@ -39,6 +39,7 @@ EOF
 chmod +x "$work/bin/rex"
 driver=${1:-client}
 restore=false
+if [[ "$driver" == resume ]]; then restore=true; fi
 if [[ "$driver" == conversations || "$driver" == tags ]]; then
     restore=true
     for agent in codex claude; do

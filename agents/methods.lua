@@ -86,9 +86,6 @@ end
 
 local function jump(b, row, caller, interactive)
 	local cache = b.cache
-	if row.parked then
-		return failure("parked", "No live terminal for this conversation.")
-	end
 	local id = invoking_app(caller)
 	if not id then
 		return failure("identity", "Call jump from the connected Rex app.")
@@ -101,6 +98,15 @@ local function jump(b, row, caller, interactive)
 	end
 	if not same(cache.selected, row, true) or (interactive and not notice.allowed(cache)) then
 		return failure("stale", "Selection changed. Select the destination again.")
+	end
+	if row.parked then
+		return require("agents.resume")(b, row, function(target)
+			last_jump[id] = { block_id = b.id, at = rex.time.now() }
+			local ok, message, reason = navigate(ctx, window, target)
+			notice.set(cache, row, message, reason)
+			b:redraw()
+			return { ok = ok, message = message }
+		end)
 	end
 	local ok, message, reason
 	if cache.selected.unreachable then

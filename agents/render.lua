@@ -139,11 +139,8 @@ local function footer(print_line, height, cells, cache)
 	end
 	x = cells - 9
 	if cache.selected and cache.selected.parked then
-		if cache.filter ~= "" then
-			hint("Esc", "Clear")
-		else
-			hint("o", "Collapse")
-		end
+		x = cells - 11
+		hint("Enter", "Resume")
 	else
 		hint("Enter", "Jump")
 	end
@@ -206,7 +203,7 @@ function render.draw(b, frame)
 			"? Close help",
 			"j/k or ↓/↑ Move",
 			"g/G First/last",
-			"Enter Jump",
+			"Enter Jump or resume",
 			"/ Filter",
 			"t Edit tag",
 			"Esc Clear",
