@@ -59,3 +59,41 @@ before advancing. Keep synthetic process behavior in
 [agent.py](../../demo/agent.py). Run `check` first, then record and watch
 the video. The Nix check runs the scenario with deliberately invalid
 inherited Rex settings. It does not capture or publish video.
+
+## Prototype a native tag picker
+
+Run `nix develop -c bash demo/native.sh` from the prototype branch for a
+guided comparison. Use `nix develop -c bash demo/native.sh serve` to
+connect an app to the disposable server. Only the demo uses the
+[3939 snapshot](https://pkgs.superlogical.com/rex/nix/snapshot/1.1.0-snapshot.3939.tar.gz).
+It leaves the installation and flake lock alone.
+
+On the selected Compass conversation, try either shortcut.
+
+- **v** opens a searchable list. Type `fut` and press Enter to choose
+  `future work`. An assigned tag says Remove. For a new name, select
+  the Use entry. Enter always accepts the highlighted choice.
+- **m** shows existing tags as checkboxes. Tab toggles a choice, typing
+  filters the list, Enter applies changes and Escape cancels. Checked
+  items survive filtering. This mode cannot create a tag.
+
+These experimental keys exist only in picker demos. The Lua block calls
+`b:pick`. The recording shows Rex's terminal picker on Linux. A Mac app
+may present prompts differently. On snapshot 3939 the picker can cover
+up to twelve terminal rows. The prototype reserves those rows and
+falls back to single-tag input when the selected pane would disappear,
+when there are no suggestions or when the server lacks the picker.
+Resizing with an open picker remains unverified.
+
+The single-choice design can reuse or create a tag in one step.
+Multi-select writes one toggle at a time. A failure or concurrent change
+could leave a partial edit. Before shipping it, support a single update
+that checks the expected tags and applies the full change together.
+
+Run the automated trials with
+
+```sh
+nix develop -c bash demo/native.sh check
+nix develop -c bash demo/run.sh picker-fallback
+nix develop .#record -c bash demo/native.sh record ../picker.mp4
+```

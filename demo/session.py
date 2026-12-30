@@ -54,7 +54,18 @@ def start(stack, mode):
         if i == 0:
             owner, target, key = session, pane, identity
     call("select", session_id=owner, block_id=target)
-    if mode == "serve":
+    if mode.startswith("picker"):
+        # Seed a vocabulary through the same tag editor used by real clients.
+        with ExitStack() as seed:
+            editor = Client(seed, local, "Seed tags")
+            editor.attach(origin)
+            for char in "gtresearch\rtfuture work\rtfollow up\rtdesign\r":
+                editor.press(origin, char)
+                editor.receive("client.key")
+            wait_for(lambda: len(call("get_selection")["row"].get("tags", [])), 4)
+        call("select", session_id=owner, block_id=target)
+
+    if mode in ("serve", "picker-serve"):
         print(f"Demo server   unix://{local}\nAgents session   {origin}\nPress Ctrl-C to stop.", flush=True)
         raise SystemExit(server.wait())
 
@@ -79,7 +90,7 @@ def start(stack, mode):
         previous = None
         while True:
             frame = screen(session, pane)
-            if mode == "check":
+            if mode in ("check", "picker-check", "picker-fallback"):
                 return
             if frame != previous:
                 display(frame, caption)
@@ -98,6 +109,11 @@ def start(stack, mode):
     def tagged(group):
         return [(r.get("conversation_id"), r.get("tags")) for r in call("list_agents")["rows"]
                 if r["group"] == group] == [(key, ["future work"])]
+
+    if mode.startswith("picker"):
+        from picker import explore
+        explore(client, origin, call, screen, show, type_keys, mode)
+        return
 
     show("Start with an idle Codex conversation.")
     type_keys("tfuture work\r", "t    Add a tag to Compass")
@@ -137,15 +153,15 @@ def start(stack, mode):
 
 if __name__ == "__main__":
     mode = sys.argv[2] if len(sys.argv) > 2 else "serve"
-    if len(sys.argv) > 3 or mode not in ("check", "tour", "serve"):
-        sys.exit("Usage: demo/run.sh [serve|tour|check]")
+    if len(sys.argv) > 3 or mode not in ("check", "tour", "serve", "picker", "picker-serve", "picker-check", "picker-fallback"):
+        sys.exit("Use demo/run.sh [serve|tour|check] or demo/native.sh for the picker.")
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         with ExitStack() as stack:
             start(stack, mode)
     except KeyboardInterrupt:
-        if mode != "serve":
+        if mode not in ("serve", "picker-serve"):
             sys.exit(130)
     finally:
-        if mode == "tour":
+        if mode in ("tour", "picker"):
             print("\033[?25h")

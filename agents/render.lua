@@ -186,6 +186,8 @@ end
 
 function render.draw(b, frame)
 	local cache, cells, height = b.cache, frame.width, frame.height
+	cache.panel_height = height
+	height = height - (cache.picker_rows or 0)
 	local offset = 0
 	local function print_line(y, text, style, x)
 		x = x or 1
@@ -253,7 +255,14 @@ function render.draw(b, frame)
 	local lines, first, gaps = layout(cache, cells)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
-		if height >= 5 and cells >= 12 and not cache.message and not cache.warning and not cache.incompatible then
+		if
+			height >= 5
+			and cells >= 12
+			and not cache.message
+			and not cache.warning
+			and not cache.incompatible
+			and not cache.picker_rows
+		then
 			footer(print_line, height, cells, cache)
 			height = height - 1
 		end
