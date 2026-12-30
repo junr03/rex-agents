@@ -1,4 +1,5 @@
 local render = {}
+local state = require("agents.state")
 local notice = require("agents.notice")
 local format = require("agents.layout")(require("agents.settings").layout)
 local width, truncate = rex.text.width, rex.text.truncate
@@ -152,12 +153,12 @@ local function footer(print_line, height, cells, cache)
 	if cells >= 20 then
 		hint("/", "Filter")
 	end
-	if cells >= 52 then
+	if cache.selected and cells >= 41 then
+		hint("t", "Tag")
+	end
+	if cells >= (cache.selected and 63 or 52) then
 		hint("r", "Refresh")
 		hint("?", "Help")
-	end
-	if cache.selected and cache.selected.parked and cells >= 64 then
-		hint("t", "Edit tag")
 	end
 	x = cells - 9
 	if cache.selected and cache.selected.parked then
@@ -197,8 +198,28 @@ local function banner(cache, print_line, height, cells)
 	return height - count
 end
 
+local function checklist(editor, print_line, height)
+	if height < 3 then
+		if height > 0 then
+			print_line(height, "Esc Cancel", accent)
+		end
+		return height - 1
+	end
+	local count = math.min(5, math.max(1, height - 3), math.max(1, #editor.rows))
+	local first = math.max(1, (state.index(editor) or 1) - count + 1)
+	for i = 1, count do
+		local item = editor.rows[first + i - 1]
+		local line = item and ((item.selected and "[x] " or "[ ] ") .. item.title) or "No matches"
+		print_line(height - count + i - 1, line, item and item == editor.selected and selection or nil)
+	end
+	print_line(height, "Tab Toggle   Enter Save   Esc Cancel   / Filter   j/k Move", accent)
+	return height - count - 1
+end
+
 function render.draw(b, frame)
 	local cache, cells, height = b.cache, frame.width, frame.height
+	cache.panel_height = height
+	local editing = cache.picker_rows or cache.checklist or cache.suggestions
 	local offset = 0
 	local function print_line(y, text, style, x)
 		x = x or 1
@@ -227,7 +248,8 @@ function render.draw(b, frame)
 			"g/G First/last",
 			"Enter Jump or resume",
 			"/ Filter",
-			"t Edit tag",
+			"t Tag",
+			"T Manage tags",
 			"Esc Clear",
 			"o Toggle Parked",
 			"r Refresh",
@@ -243,7 +265,11 @@ function render.draw(b, frame)
 		end
 		return
 	end
-	if cache.suggestions then
+	if cache.picker_rows then
+		height = height - cache.picker_rows
+	elseif cache.checklist then
+		height = checklist(cache.checklist, print_line, height)
+	elseif cache.suggestions then
 		-- Rex draws the input on the last line. Keep the selected row in view.
 		height = height - 1
 		if height >= 3 then
@@ -259,7 +285,7 @@ function render.draw(b, frame)
 		print_line(height, cache.message, warning)
 		height = height - 1
 	end
-	if (cache.filter or "") ~= "" and height > 0 and not cache.suggestions then
+	if (cache.filter or "") ~= "" and height > 0 and not editing then
 		print_line(height, filter_line(cache.filter or "", cells), heading)
 		height = height - 1
 	end
@@ -275,7 +301,7 @@ function render.draw(b, frame)
 			and not cache.message
 			and not cache.warning
 			and not cache.incompatible
-			and not cache.suggestions
+			and not editing
 		then
 			footer(print_line, height, cells, cache)
 			height = height - 1

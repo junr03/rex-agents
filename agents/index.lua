@@ -93,12 +93,27 @@ function index.exited(row)
 	end)
 end
 
-function index.toggle_tag(row, name)
-	return index.update(function(rows)
+function index.edit_tags(row, name, batch)
+	local stale = false
+	local ok = index.update(function(rows)
 		local entry = assert(rows[row.application .. "/" .. row.conversation_id])
 		assert(entry.host_id == row.host_id)
 		assert(entry.application == row.application and entry.conversation_id == row.conversation_id)
 		assert(not row.parked or (entry.parked and not entry.archived))
+		if batch then
+			-- Compare under the same lock as the write. Never partially apply
+			-- a checklist or overwrite edits made while it was open.
+			local current = entry.tags or {}
+			stale = #current ~= #batch.expected
+			for i, tag in ipairs(current) do
+				stale = stale or tag ~= batch.expected[i]
+			end
+			if stale then
+				return false
+			end
+			entry.tags = #batch.tags > 0 and batch.tags or nil
+			return true
+		end
 		entry.tags = entry.tags or {}
 		for i, tag in ipairs(entry.tags) do
 			if tag:lower() == name:lower() then
@@ -112,6 +127,7 @@ function index.toggle_tag(row, name)
 		table.insert(entry.tags, name)
 		return true
 	end)
+	return ok and not stale, stale
 end
 
 -- The local plugin and remote owner actions use the same execution-host

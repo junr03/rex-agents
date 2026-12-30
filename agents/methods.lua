@@ -180,6 +180,9 @@ return {
 		title = "Jump to selected agent",
 		keys = "enter",
 		run = function(b, _, caller)
+			if b.cache.checklist then
+				return require("agents.tags").finish(b)
+			end
 			if not b.cache.selected or not notice.allowed(b.cache) then
 				return failure("stale", "Select an available agent first.")
 			end

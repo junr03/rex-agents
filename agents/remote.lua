@@ -201,6 +201,7 @@ rex.action({
 		application = "string",
 		conversation_id = "string",
 		tag = "string",
+		batch = "string",
 		parked = "boolean",
 	},
 	run = function(ctx, args)

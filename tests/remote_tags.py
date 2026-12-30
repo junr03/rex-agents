@@ -53,6 +53,8 @@ def reuse_suggestion():
                 return call("get_selection")["row"].get("host") == "local"
 
     wait_for(select_local, True)
+    # Exercise numbered suggestions even on servers with native pickers.
+    cli(local, "block", "call", "-s", sid, "-b", panel_id, "resize", '{"columns":80,"rows":5}')
     edit(client, sid, "Future Work")
     wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work"])
 
@@ -185,7 +187,15 @@ with ExitStack() as stack:
     assert sorted(stored("list_conversations")["rows"][0]["tags"]) == expected
     direct.symlink_to(execution)
     wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
-    edit(client, sid, "first")
+    # Save the checklist through the owner on the separate execution host.
+    for key, char, mods in (("key_t", "T", "shift"), ("tab", "\t", "")):
+        client.send("client.key", session_id=sid, key=dict(
+            key=key, action="press", text=char, mods=mods, consumed_mods="",
+            unshifted_codepoint=ord(char.lower()), composing=False,
+        ))
+        client.receive("client.key")
+    client.press(sid, "\r")
+    client.receive("client.key")
     wait_for(lambda: sorted(call("get_selection")["row"].get("tags", [])), ["future work", "second"])
     assert not owned("list_conversations")["rows"]
     assert not call("list_conversations")["rows"]
