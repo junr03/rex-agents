@@ -43,6 +43,19 @@ local function filter_line(query, cells)
 	return "/"
 end
 
+-- Only offer complete tag names. Keep the numbers fixed while editing.
+local function suggestions(names, cells)
+	local text = ""
+	for i, name in ipairs(names) do
+		local item = "#" .. i .. " " .. clean(name)
+		local next_text = text == "" and item or text .. "   " .. item
+		if width(next_text) <= cells then
+			text = next_text
+		end
+	end
+	return text
+end
+
 local function layout(cache, cells)
 	local lines, group, first, gaps = {}, nil, 1, 0
 	if not cache.rows then
@@ -207,13 +220,6 @@ function render.draw(b, frame)
 		print_line(2, upgrade, heading)
 		offset, height = 2, height - 2
 	end
-	if cache.suggestions then
-		print_line(1, "Type a tag or #number · ##1 for literal #1", heading)
-		for i = 1, math.min(#cache.suggestions, height - 2) do
-			print_line(i + 1, "#" .. i .. " " .. cache.suggestions[i])
-		end
-		return
-	end
 	if cache.help then
 		local shortcuts = {
 			"? Close help",
@@ -237,13 +243,23 @@ function render.draw(b, frame)
 		end
 		return
 	end
-	if cache.warning and height > 0 and cells > 0 then
+	if cache.suggestions then
+		-- Rex draws the input on the last line. Keep the selected row in view.
+		height = height - 1
+		if height >= 3 then
+			local text = suggestions(cache.suggestions, cells)
+			if text ~= "" then
+				print_line(height, text, muted)
+				height = height - 1
+			end
+		end
+	elseif cache.warning and height > 0 and cells > 0 then
 		height = banner(cache, print_line, height, cells)
 	elseif cache.message and height > 0 then
 		print_line(height, cache.message, warning)
 		height = height - 1
 	end
-	if (cache.filter or "") ~= "" and height > 0 then
+	if (cache.filter or "") ~= "" and height > 0 and not cache.suggestions then
 		print_line(height, filter_line(cache.filter or "", cells), heading)
 		height = height - 1
 	end
@@ -253,7 +269,14 @@ function render.draw(b, frame)
 	local lines, first, gaps = layout(cache, cells)
 	local start = 1
 	if cache.rows and #cache.rows > 0 then
-		if height >= 5 and cells >= 12 and not cache.message and not cache.warning and not cache.incompatible then
+		if
+			height >= 5
+			and cells >= 12
+			and not cache.message
+			and not cache.warning
+			and not cache.incompatible
+			and not cache.suggestions
+		then
 			footer(print_line, height, cells, cache)
 			height = height - 1
 		end

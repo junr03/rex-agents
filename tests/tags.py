@@ -59,7 +59,13 @@ with ExitStack() as stack:
     client = Client(stack, local)
     client.attach(sid)
     start("codex")
-    edit(client, "future work")
+    client.press(sid, "t")
+    client.receive("client.key")
+    editing = cli(local, "capture", "-s", sid, "-b", block)
+    assert "Codex @ local" in editing and "Add or remove tag" in editing.splitlines()[-1], editing
+    for char in "future work\r":
+        client.press(sid, char)
+        client.receive("client.key")
     wait_for(lambda: selected().get("tags"), ["future work"])
     assert selected()["group"] == "Idle"
     assert "future work" in cli(local, "capture", "-s", sid, "-b", block)
@@ -77,6 +83,14 @@ with ExitStack() as stack:
 
     def matches():
         return [row["conversation_id"] for row in method("list_agents")["rows"]]
+
+    keys("tnew tag")
+    editing = cli(local, "capture", "-s", sid, "-b", block)
+    assert "[future work]" in editing and "Codex @ local" in editing, editing
+    assert "#1 future work" in editing.splitlines()[-2] and "new tag" in editing.splitlines()[-1], editing
+    assert "Enter Jump" not in editing
+    keys("\x1b")
+    assert selected()["conversation_id"] == one and selected()["tags"] == ["future work"]
 
     keys("/Future Work\r")
     assert matches() == [one]
@@ -159,6 +173,10 @@ with ExitStack() as stack:
     assert selected()["tags"] == ["future work"]
     cli(local, "block", "call", "-s", sid, "-b", block, "resize", '{"columns":80,"rows":10}')
     assert "t Edit tag" in cli(local, "capture", "-s", sid, "-b", block)
+    keys("t#1")
+    editing = cli(local, "capture", "-s", sid, "-b", block)
+    assert "Parked" in editing and "[future work]" in editing and "Enter Resume" not in editing, editing
+    keys("\x1b")
     edit(client, "future work")
     wait_for(lambda: selected().get("tags"), None)
     assert selected()["conversation_id"] == one

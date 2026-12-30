@@ -69,6 +69,11 @@ type `future work` and press Enter. Repeat with another name to add a second
 tag. Enter an existing tag to remove it. Leading and trailing spaces are
 trimmed and ASCII letter case is ignored. Escape cancels the prompt.
 
+The prompt replaces the shortcut bar while the list stays visible.
+When space permits, the line above it shows numbered tags from reachable
+hosts. Type `#2` to use the tag labeled `#2` or `##2` for a literal `#2`.
+You can always type a full tag name.
+
 Tags appear in brackets before the pane path. They stay with the conversation
 when the pane closes or the shell starts another agent. Removing the last
 tag keeps the conversation in the index and leaves its archive state alone.
