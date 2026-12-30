@@ -55,6 +55,16 @@
             ];
           };
         }
+        // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          record = pkgs.mkShell {
+            packages = checkTools pkgs ++ [
+              pkgs.ffmpeg-full
+              pkgs.xterm
+              pkgs.xvfb-run
+            ];
+            FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+          };
+        }
       );
 
       checks = forEachSystem (
@@ -74,7 +84,8 @@
                 nixfmt --check flake.nix
                 stylua --check examples agents
                 luacheck examples agents --globals rex
-                shellcheck install.sh tests/*.sh
+                shellcheck install.sh tests/*.sh demo/*.sh
+                REX_SERVER=invalid REX_BLOCK=private REX_CONFIG=/missing DEMO_CANARY=private bash demo/run.sh check
                 bash tests/registration.sh
                 REX_AGENTS_DIST=${self.packages.${system}.default}/share/rex-agents bash tests/jump.sh install
                 lua tests/discovery.lua
