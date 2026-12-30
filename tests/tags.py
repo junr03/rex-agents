@@ -59,7 +59,13 @@ with ExitStack() as stack:
     client = Client(stack, local)
     client.attach(sid)
     start("codex")
-    edit(client, "future work")
+    client.press(sid, "t")
+    client.receive("client.key")
+    editing = cli(local, "capture", "-s", sid, "-b", block)
+    assert "Codex @ local" in editing and "Add or remove tag" in editing.splitlines()[-1], editing
+    for char in "future work\r":
+        client.press(sid, char)
+        client.receive("client.key")
     wait_for(lambda: selected().get("tags"), ["future work"])
     assert selected()["group"] == "Idle"
     assert "future work" in cli(local, "capture", "-s", sid, "-b", block)
@@ -77,6 +83,34 @@ with ExitStack() as stack:
 
     def matches():
         return [row["conversation_id"] for row in method("list_agents")["rows"]]
+
+    def manage(key="key_t", text="T", mods="shift"):
+        client.send("client.key", session_id=sid, key=dict(
+            key=key, action="press", text=text, mods=mods, consumed_mods="",
+            unshifted_codepoint=ord(text.lower()), composing=False,
+        ))
+        client.receive("client.key")
+
+    def screen():
+        return cli(local, "capture", "-s", sid, "-b", block)
+
+    assert "t Tag" in screen()
+    manage()
+    assert "[x] future work" in screen() and "Codex @ local" in screen(), screen()
+    manage("tab", "\t", "")
+    assert "[ ] future work" in screen()
+    keys("\x1b")
+    assert selected()["tags"] == ["future work"]
+    keys("tnew tag")
+    editing = cli(local, "capture", "-s", sid, "-b", block)
+    assert "[future work]" in editing and "Codex @ local" in editing, editing
+    if "enter choose" in editing:
+        assert 'Use "new tag"' in editing, editing
+    else:
+        assert "#1 future work" in editing.splitlines()[-2] and "new tag" in editing.splitlines()[-1], editing
+    assert "Enter Jump" not in editing
+    keys("\x1b")
+    assert selected()["conversation_id"] == one and selected()["tags"] == ["future work"]
 
     keys("/Future Work\r")
     assert matches() == [one]
@@ -129,6 +163,18 @@ with ExitStack() as stack:
         return (json.loads(result).get("row") or {}).get("tags")
 
     wait_for(other_tags, ["future work"])
+    # Another client edits after the checklist opens. Save must not clear its tag.
+    manage()
+    manage("tab", "\t", "")
+    edit(other, "review", other_sid)
+    wait_for(other_tags, ["future work", "review"])
+    keys("\r")
+    wait_for(lambda: "Tags changed" in screen(), True)
+    assert other_tags() == ["future work", "review"]
+    keys("\x1b")
+    edit(other, "review", other_sid)
+    wait_for(lambda: selected().get("tags"), ["future work"])
+
     with ThreadPoolExecutor(2) as pool:
         first = pool.submit(edit, client, "local")
         second = pool.submit(edit, other, "shared", other_sid)
@@ -157,8 +203,30 @@ with ExitStack() as stack:
     keys("j")
     assert selected()["group"] == "Parked"
     assert selected()["tags"] == ["future work"]
-    cli(local, "block", "call", "-s", sid, "-b", block, "resize", '{"columns":80,"rows":10}')
-    assert "t Edit tag" in cli(local, "capture", "-s", sid, "-b", block)
+    cli(local, "block", "call", "-s", sid, "-b", block, "resize", '{"columns":80,"rows":6}')
+    assert "t Tag" in screen()
+    manage()
+    keys("/workload\r")
+    assert "[ ] future workload" in screen() and "[x] future work" not in screen(), screen()
+    keys("\x1b")
+    manage()
+    assert "Parked" in screen() and "[x] future work" in screen(), screen()
+    manage("tab", "\t", "")
+    keys("j")
+    manage("tab", "\t", "")
+    keys("\r")
+    wait_for(lambda: selected().get("tags"), ["future workload"])
+    manage()
+    manage("tab", "\t", "")
+    keys("\r")
+    wait_for(lambda: selected().get("tags"), None)
+    edit(client, "future work")
+    wait_for(lambda: selected().get("tags"), ["future work"])
+    assert inventory() == before
+    keys("t#1")
+    editing = cli(local, "capture", "-s", sid, "-b", block)
+    assert "Parked" in editing and "[future work]" in editing and "Enter Resume" not in editing, editing
+    keys("\x1b")
     edit(client, "future work")
     wait_for(lambda: selected().get("tags"), None)
     assert selected()["conversation_id"] == one

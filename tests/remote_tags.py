@@ -53,6 +53,8 @@ def reuse_suggestion():
                 return call("get_selection")["row"].get("host") == "local"
 
     wait_for(select_local, True)
+    # Exercise numbered suggestions even on servers with native pickers.
+    cli(local, "block", "call", "-s", sid, "-b", panel_id, "resize", '{"columns":80,"rows":5}')
     edit(client, sid, "Future Work")
     wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work"])
 
@@ -72,7 +74,7 @@ def reuse_suggestion():
     # The skipped alias still reaches the execution host. Neither it nor the
     # stale snapshot of the disconnected route should contribute names.
     screen = suggestions()
-    assert "#1 Future Work" in screen and "second" not in screen, screen
+    assert "#1 Future Work" in screen and "#2 second" not in screen, screen
     submit("offline")
     wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work", "offline"])
     edit(client, sid, "offline")
@@ -80,7 +82,8 @@ def reuse_suggestion():
     direct.symlink_to(execution)
     wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
     screen = suggestions()
-    assert "#1 Future Work" in screen and "#2 second" in screen and screen.lower().count("future work") == 1, screen
+    choices = next(line for line in screen.splitlines() if "#1 Future Work" in line)
+    assert "#2 second" in choices and choices.lower().count("future work") == 1, screen
     submit("#2")
     wait_for(lambda: call("get_selection")["row"].get("tags"), ["Future Work", "second"])
     assert sorted(stored("list_conversations")["rows"][0]["tags"]) == ["future work", "second"]
@@ -184,7 +187,15 @@ with ExitStack() as stack:
     assert sorted(stored("list_conversations")["rows"][0]["tags"]) == expected
     direct.symlink_to(execution)
     wait_for(lambda: bool(call("list_agents")["unreachable"]), False)
-    edit(client, sid, "first")
+    # Save the checklist through the owner on the separate execution host.
+    for key, char, mods in (("key_t", "T", "shift"), ("tab", "\t", "")):
+        client.send("client.key", session_id=sid, key=dict(
+            key=key, action="press", text=char, mods=mods, consumed_mods="",
+            unshifted_codepoint=ord(char.lower()), composing=False,
+        ))
+        client.receive("client.key")
+    client.press(sid, "\r")
+    client.receive("client.key")
     wait_for(lambda: sorted(call("get_selection")["row"].get("tags", [])), ["future work", "second"])
     assert not owned("list_conversations")["rows"]
     assert not call("list_conversations")["rows"]

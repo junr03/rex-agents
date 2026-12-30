@@ -32,12 +32,30 @@ rex.action({
 	end,
 })
 
-local function toggle(row, tag)
-	local ok = index.toggle_tag(row, tag)
+local function valid_tag(name)
+	return type(name) == "string" and name:match("%S") and not name:find("%c")
+end
+
+local function valid_list(list)
+	if type(list) ~= "table" then
+		return false
+	end
+	local seen = {}
+	for i, tag in pairs(list) do
+		if type(i) ~= "number" or not valid_tag(tag) or seen[tag:lower()] then
+			return false
+		end
+		seen[tag:lower()] = true
+	end
+	return true
+end
+
+local function edit(row, tag, batch)
+	local ok, stale = index.edit_tags(row, tag, batch)
 	if ok then
 		revision = revision + 1
 	end
-	return { ok = ok }
+	return { ok = ok, stale = stale }
 end
 
 rex.action({
@@ -48,18 +66,35 @@ rex.action({
 		application = "string",
 		conversation_id = "string",
 		tag = "string",
+		batch = "string",
 		parked = "boolean",
 	},
 	run = function(_, args)
-		if not enabled(args.host_id) or not args.tag or not args.tag:match("%S") or args.tag:find("%c") then
+		if not enabled(args.host_id) then
+			return {}
+		end
+		local batch
+		if args.batch then
+			local ok, decoded = pcall(rex.json.decode, args.batch)
+			if
+				not ok
+				or args.tag
+				or type(decoded) ~= "table"
+				or not valid_list(decoded.expected)
+				or not valid_list(decoded.tags)
+			then
+				return {}
+			end
+			batch = decoded
+		elseif not valid_tag(args.tag) then
 			return {}
 		end
 		if args.parked and args.application and args.conversation_id and discovery.tracks(args.application) then
-			return toggle(args, args.tag)
+			return edit(args, args.tag, batch)
 		end
 		for _, row in ipairs(discovery.snapshot() or {}) do
 			if row.conversation_id and same_conversation(row, args) then
-				return toggle(row, args.tag)
+				return edit(row, args.tag, batch)
 			end
 		end
 		return {}
