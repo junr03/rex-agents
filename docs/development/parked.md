@@ -2,7 +2,8 @@
 
 # Park and resume a conversation
 
-Agreed design. The [current block](DESIGN.md) lists live panes only.
+This design includes [automatic quit](park.md). The [current block](../input.md)
+requires you to quit the agent manually.
 
 ## Follow a conversation
 

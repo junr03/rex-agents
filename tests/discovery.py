@@ -30,7 +30,9 @@ def run(stack):
     assert defaults == {
         "j": "select_next", "down": "select_next", "k": "select_previous", "up": "select_previous",
         "g": "select_first", "G": "select_last", "/": "filter", "?": "toggle_help",
-        "esc": "dismiss", "enter": "jump_selected", "r": "refresh",
+        "o": "toggle_parked",
+        "esc": "dismiss", "enter": "jump_selected", "r": "refresh", "t": "edit_tag",
+        "p": "park_selected", "T": "manage_tags", "tab": "toggle_tag_choice",
     }, defaults
     source.send("client.keymap", server_actions="configured")
     bindings = source.receive("client.keymap")["bindings"]
@@ -103,6 +105,9 @@ def run(stack):
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("slash", "?", "shift")
     wait_for(lambda: "Close help" in capture(), True)
+    assert "No resume ID" in capture()
+    cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":14}')
+    assert "t Tag" in capture() and "T Manage tags" in capture()
     source.press(origin)
     source.receive("client.key")
     key("slash", "?", "shift")
@@ -128,6 +133,10 @@ def run(stack):
     wait_for(lambda: "Filter  n" in capture(), True)
     key("escape", "\x1b")
     wait_for(lambda: "/widget" in capture() and "Filter  n" not in capture(), True)
+    key("key_p", "p")
+    wait_for(lambda: "! Cannot park" in capture(), True)
+    key("escape", "\x1b")
+    wait_for(lambda: "/widget" in capture() and "! Cannot park" not in capture(), True)
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("escape", "\x1b")
     source.press(origin, "j")

@@ -2,6 +2,7 @@
 -- payload over newer state, especially after Undo reuses a session ID.
 return function(changed)
 	for _, name in ipairs({
+		"terminal.program_resume_changed",
 		"terminal.program_status_changed",
 		"terminal.program_status_removed",
 		"terminal.pwd_changed",
@@ -13,6 +14,8 @@ return function(changed)
 		"block_closed",
 		"hosts_changed",
 	}) do
-		rex.on(name, changed)
+		rex.on(name, function(ctx, event)
+			changed(ctx, event, name)
+		end)
 	end
 end

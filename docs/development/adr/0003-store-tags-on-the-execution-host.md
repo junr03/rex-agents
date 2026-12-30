@@ -1,8 +1,13 @@
-# Store conversation tags on the execution host
+# Store conversation metadata on the execution host
 
-For [Parked conversations](../parked.md), extend [ADR 0001](0001-use-rex-as-the-source-of-agent-state.md)
-to remember identities reported through Rex after their terminal blocks
-disappear. Store user tags on the execution host by agent and conversation
-ID so every client sees the same tags without syncing client databases.
-Prefer Rex protocols and Lua actions, and limit coverage to observed
-conversations while Rex lacks history and archive APIs.
+Extend [ADR 0001](0001-use-rex-as-the-source-of-agent-state.md) with a
+per-user index keyed by application and native conversation ID. Rex Program
+Status still determines live state. Trust a single verified Rex Program
+Resume record only when its owner matches the status root. The execution
+host owns the index, including future tag edits. A session owner must never
+substitute its own store for a different execution host's store.
+
+Register observation in the plugin before reading existing records. In the
+[prototype trials](https://github.com/junr03/rex-agents/pull/31), detached
+listeners duplicated work across config reloads. Rex restarted a crashed
+plugin once. Neither that trial nor a successful restart guarantees replay.

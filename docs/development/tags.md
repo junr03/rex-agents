@@ -1,6 +1,6 @@
 # Tag a conversation
 
-Planned independently of the Park action. See [how Agents identifies a
+Tagging works independently of the Park action. See [how Agents identifies a
 conversation](../learn.md#conversation-identity).
 
 ## Add and find a tag

@@ -84,3 +84,26 @@ received resume events without an open pane. Can we rely on that lifecycle?
   otherwise type into a shell or a different conversation.
 - How should a configuration action reach the execution host when a
   different server owns the Rex session?
+
+## Request a graceful quit for one conversation
+
+Can a Lua block ask an idle Codex or Claude Code conversation to quit
+while leaving its interactive shell running? If Rex already supports
+this, could you share a minimal example for local and remote terminals?
+
+On Rex 1.1.0-preview.4 (API 69), `terminal.input` writes all parts together.
+An agent can still exit between our last check and the write. The shell
+could then receive `/exit`. The agent could also switch conversations or
+open an approval prompt in the same terminal.
+
+Could Rex give us a handle tied to the foreground agent instance and
+its current conversation? At delivery, the execution host would need to
+verify that the same agent still owns the prompt, the conversation is
+still resumable and the agent is ready to quit. An Idle or Done report
+alone cannot establish that. If any check fails, please reject the
+request with a reason and send no input.
+
+We would still wait for confirmed exit before showing the conversation
+under Parked. For now, users quit in the terminal. The
+[Park shortcut](park.md) remains future work in
+[#44](https://github.com/junr03/rex-agents/issues/44).

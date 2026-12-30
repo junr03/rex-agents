@@ -55,6 +55,16 @@
             ];
           };
         }
+        // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          record = pkgs.mkShell {
+            packages = checkTools pkgs ++ [
+              pkgs.ffmpeg-full
+              pkgs.xterm
+              pkgs.xvfb-run
+            ];
+            FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+          };
+        }
       );
 
       checks = forEachSystem (
@@ -75,7 +85,8 @@
                 python3 tests/docs.py
                 stylua --check examples agents
                 luacheck examples agents --globals rex
-                shellcheck install.sh tests/*.sh
+                shellcheck install.sh tests/*.sh demo/*.sh
+                REX_SERVER=invalid REX_BLOCK=private REX_CONFIG=/missing DEMO_CANARY=private bash demo/run.sh check
                 bash tests/registration.sh
                 REX_AGENTS_DIST=${self.packages.${system}.default}/share/rex-agents bash tests/jump.sh install
                 lua tests/discovery.lua
@@ -84,12 +95,17 @@
                 lua tests/live.lua
                 bash tests/jump.sh live
                 bash tests/jump.sh parked
+                bash tests/jump.sh conversations
+                bash tests/jump.sh resume
+                bash tests/jump.sh tags
+                bash tests/jump.sh remote_tags
                 bash tests/jump.sh discovery
                 bash tests/jump.sh servers
                 bash tests/jump.sh latency
                 bash tests/jump.sh outage
                 bash tests/jump.sh settings
                 bash tests/jump.sh render
+                bash tests/jump.sh park
                 bash tests/jump.sh return
                 bash tests/jump.sh methods
                 bash tests/jump.sh

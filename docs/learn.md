@@ -4,10 +4,10 @@ You finish a Codex task, close Codex and leave the shell running. Tomorrow
 you want to pick up the conversation. The shell is still there, but how
 would a newly opened pane know which conversation you meant?
 
-**Prototype status.** The [current installation](install.md) includes the
-live block. The [experiment](development/parked.md#observation-without-a-block) tests
-both a standalone process and a listener in the existing plugin.
-Tags and parking are planned features.
+The [installed plugin](install.md) listens for conversations even when the
+block is closed. See [Using Agents](input.md) to tag, find and resume them.
+The [prototype trials](development/parked.md#observation-without-a-block)
+compare the plugin with a standalone listener.
 
 ## The Agents block
 
