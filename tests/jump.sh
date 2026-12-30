@@ -21,7 +21,7 @@ socket="unix://$work/server.sock"
 function start_server() {
     local name=$1
     REX_SERVER="unix://$work/$name.sock" "$REX_TEST_CLI" server run --listen "unix://$work/$name.sock" --state-dir "$work/$name-state" \
-        --restore=false --config "$work/$name.lua" --log-level error >"$work/$name.log" 2>&1 &
+        --restore="$restore" --config "$work/$name.lua" --log-level error >"$work/$name.log" 2>&1 &
     server_pid=$!
 }
 
@@ -38,6 +38,15 @@ exec "$REX_TEST_CLI" "$@"
 EOF
 chmod +x "$work/bin/rex"
 driver=${1:-client}
+restore=false
+if [[ "$driver" == resume ]]; then restore=true; fi
+if [[ "$driver" == conversations || "$driver" == tags || "$driver" == remote_tags || "$driver" == park ]]; then
+    restore=true
+    for agent in codex claude; do
+        cp -L "$(python3 -c 'import sys; print(sys.executable)')" "$work/bin/$agent"
+        chmod 700 "$work/bin/$agent"
+    done
+fi
 if [[ "$driver" == install ]]; then
     sh "${REX_AGENTS_DIST:-.}/install.sh" "$work/server.lua"
 else
@@ -45,7 +54,11 @@ else
     cp "${REX_AGENTS_DIST:-.}"/agents/*.lua "$work/agents/"
 fi
 if [[ "$driver" == client ]]; then cp -f examples/prototype.lua "$work/agents/init.lua"; fi
-echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
+if [[ "$driver" == remote_tags ]]; then
+    touch "$work/remote.lua"
+else
+    echo "rex.host({ label = 'execution', endpoint = '$socket' })" >"$work/remote.lua"
+fi
 if [[ "$driver" == servers ]]; then
     # A GUI-launched server may have a PATH without the Rex CLI.
     mkdir "$work/limited"
@@ -57,7 +70,12 @@ else
     PATH="$work/bin:$PATH" start_server server
 fi
 pid=$server_pid
-start_server remote
+if [[ "$driver" == remote_tags ]]; then
+    mkdir "$work/owner"
+    HOME="$work/owner" start_server remote
+else
+    start_server remote
+fi
 second=$server_pid
 for name in server remote; do
     for _ in {1..100}; do
@@ -66,3 +84,14 @@ for name in server remote; do
     done
 done
 python3 -B "tests/$driver.py" "$work"
+if [[ "$driver" == conversations || "$driver" == tags ]]; then
+    kill "$pid"
+    wait "$pid" || true
+    PATH="$work/bin:$PATH" start_server server
+    pid=$server_pid
+    for _ in {1..100}; do
+        if rex --autostart=false -S "$socket" session ls -q >/dev/null 2>&1; then break; fi
+        sleep .05
+    done
+    python3 -B "tests/$driver.py" "$work" restarted
+fi

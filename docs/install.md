@@ -82,3 +82,43 @@ Close Agents panes and privately back up `agents/` and your Rex config.
 - **Remove** — Delete only the Agents registration, bindings and setup calls.
   Keep shared hosts. Check and reload, then move the module aside once
   `rex block types` no longer lists it.
+
+## Identify conversations
+
+Enable Rex session restore and install the plugin on each execution host
+where you want to remember conversations. Select a row and press **?** to
+check its identity. A missing, ambiguous or untrusted resume ID leaves Jump
+and Return available. This includes Codex sessions that haven't reported a
+resume command yet. Servers without the plugin still support live navigation.
+
+The plugin listens for local status and resume changes with no Agents pane
+open. It reads current records at startup. Remote scans and redraws run
+only while panes are open. Rex may miss conversations that start and end
+during downtime or disappear before the listener reads the record.
+
+The local index at `~/.rex-agents/conversations.json` stores the application,
+native conversation ID, last status time, directory and Rex location IDs.
+Keep this directory private. Updates use `mkdir` and `rmdir` on the server
+PATH for locking and replace the file by rename. A busy or stale lock
+prevents writes. After a crash, check for active writers before removing
+an empty `~/.rex-agents/lock` directory. Atomic replacement cannot guarantee
+durability across power loss. See [the storage decision](development/adr/0003-store-tags-on-the-execution-host.md).
+
+## Tag a live conversation on another host
+
+Install the module and load both the plugin and `require("agents.remote")`
+on every participating Rex server. Enable session restore on the execution
+host. With restore disabled in Rex 1.1.0-preview.4, the disposable test shell
+received no token for trusted resume reports.
+
+Register both the session owner and execution host directly on the server
+running your Agents pane. Allow both registrations in [discovery](discovery.md).
+The owner also needs its own route to the execution host to run the terminal.
+Agents checks the execution host’s Rex host ID on the connection used for
+the edit. It never borrows an endpoint from the owner or saves a remote
+edit locally. If the execution host is unavailable or lacks the plugin,
+you can still jump through the owner.
+
+Press **r** to pick up edits made through another server. If a connection
+drops during an edit, refresh and check the tags before retrying. Entering
+the same tag twice removes it.

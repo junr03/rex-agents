@@ -13,7 +13,7 @@ For the control API, call `block.method` with the Agents block’s
 | Method | Arguments | Result |
 | --- | --- | --- |
 | `list_agents` | None | `rows` in the current filter and group order, and an `unreachable` map of unavailable server labels to true |
-| `get_selection` | None | Selected `row` if present, and `can_jump` indicating whether Enter is enabled |
+| `get_selection` | None | Selected `row` if present, `can_jump` for Enter on a live row and `can_resume` for Enter on a Parked row. Both actions recheck availability when invoked. |
 | `select` | Destination | `ok: true` and the selected `row`. Focus stays put. |
 | `jump` | Destination | `ok: true` and the destination `row` after focus and app selection succeed |
 | `refresh` | None | `scheduled: true`. Read the list again as each server responds. |
@@ -27,9 +27,14 @@ The actions take no arguments. Use the creator prefix `com.junr03.` in
 | Method | Effect |
 | --- | --- |
 | `select_next`, `select_previous`, `select_first`, `select_last` | Move within the filtered list |
+| `edit_tag` | Add or remove one tag on the selected conversation. |
+| `manage_tags` | Open a checklist of existing tags for the selected conversation. |
+| `toggle_tag_choice` | Toggle the highlighted tag in the compact checklist. |
 | `filter` | Open the interactive prompt. Other calls to this block can wait until the prompt closes. |
 | `toggle_help`, `dismiss` | Toggle help or dismiss help, filters and notices |
-| `jump_selected` | Jump from the connected app using the current selection and Enter’s retry rules |
+| `toggle_parked` | Show or hide Parked rows outside a search. Their saved block IDs are historical and cannot be used for Jump. |
+| `park_selected` | Show a [Park warning](input.md#park) and return `ok: false` with a `message`. No terminal input is sent. |
+| `jump_selected` | Save an open compact checklist. Otherwise jump or start a native resume from the connected app using Enter’s retry rules. A pending result means Agents is waiting for the native ID. |
 
 Use `jump` with explicit IDs for automation that must check the destination.
 
@@ -57,6 +62,7 @@ again before jumping.
 
 Rows report execution `host`, session and tab labels, status `records`,
 aggregate `state`, `group`, `children` and `child_states` counts.
+Tagged conversations include a `tags` array of names.
 Use `unreachable` for availability. It becomes true immediately on retained
 rows, two seconds before their group changes.
 

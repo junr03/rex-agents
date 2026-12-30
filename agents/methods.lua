@@ -1,3 +1,4 @@
+local same_conversation = require("agents.conversation")
 local same = require("agents.destination")
 local notice = require("agents.notice")
 local live = require("agents.live")
@@ -38,6 +39,7 @@ local function select_row(b, args)
 		return err
 	end
 	cache.selected, cache.selection_lost = row, false
+	cache.conversation_changed = nil
 	notice.clear(cache)
 	b:redraw()
 	return { ok = true, row = row }
@@ -65,11 +67,12 @@ local function source_window(b, session_id)
 	end
 end
 
-local function remote_jump(row, id)
+local function remote_jump(row, id, new_tab)
 	local response = rex.call("client.action", {
 		action = "agents_remote_jump",
 		args = {
 			client_id = id,
+			new_tab = new_tab,
 			server = row.server,
 			server_id = row.server_id,
 			session_id = row.session_id,
@@ -81,6 +84,26 @@ local function remote_jump(row, id)
 		return nil, "Connection lost. Check the destination before retrying.", "unreachable"
 	end
 	return result.ok, result.message, result.reason
+end
+
+-- The backing block can appear and disappear before the placed tab
+-- reaches this client. Recover only the same conversation, in this filter.
+local function follow_resume(cache, row, target)
+	local previous = cache.selected or cache.selection_lost
+	if not previous or not same_conversation(previous, row) or previous.window_id then
+		return
+	end
+	for _, candidate in ipairs(cache.rows or {}) do
+		if
+			not candidate.parked
+			and same_conversation(candidate, row)
+			and candidate.session_id == target.session_id
+			and candidate.block_id == target.block_id
+		then
+			cache.selected, cache.selection_lost = candidate, nil
+			return
+		end
+	end
 end
 
 local function jump(b, row, caller, interactive)
@@ -97,6 +120,21 @@ local function jump(b, row, caller, interactive)
 	end
 	if not same(cache.selected, row, true) or (interactive and not notice.allowed(cache)) then
 		return failure("stale", "Selection changed. Select the destination again.")
+	end
+	if row.parked then
+		return require("agents.resume")(b, row, function(target, new_tab)
+			last_jump[id] = { block_id = b.id, at = rex.time.now() }
+			local ok, message, reason
+			if target.server then
+				ok, message, reason = remote_jump(target, id, new_tab)
+			else
+				ok, message, reason = navigate(ctx, window, target, new_tab)
+			end
+			follow_resume(cache, row, target)
+			notice.set(cache, target, message, reason)
+			b:redraw()
+			return { ok = ok, message = message }
+		end)
 	end
 	local ok, message, reason
 	if cache.selected.unreachable then
@@ -142,6 +180,9 @@ return {
 		title = "Jump to selected agent",
 		keys = "enter",
 		run = function(b, _, caller)
+			if b.cache.checklist then
+				return require("agents.tags").finish(b)
+			end
 			if not b.cache.selected or not notice.allowed(b.cache) then
 				return failure("stale", "Select an available agent first.")
 			end
@@ -157,10 +198,23 @@ return {
 			return { scheduled = true }
 		end,
 	},
+	list_conversations = function()
+		local rows = {}
+		local index = require("agents.index")
+		local status = rex.call("server.status", {})
+		for _, row in pairs(index.visible(index.read() or {}, status and status.host_id)) do
+			table.insert(rows, row)
+		end
+		return { rows = rex.json.array(rows) }
+	end,
 	list_agents = function(b)
 		return { rows = rex.json.array(b.cache.rows or {}), unreachable = b.cache.unreachable or {} }
 	end,
 	get_selection = function(b)
-		return { row = b.cache.selected, can_jump = b.cache.selected ~= nil and notice.allowed(b.cache) }
+		return {
+			row = b.cache.selected,
+			can_resume = b.cache.selected ~= nil and b.cache.selected.parked == true and notice.allowed(b.cache),
+			can_jump = b.cache.selected ~= nil and not b.cache.selected.parked and notice.allowed(b.cache),
+		}
 	end,
 }

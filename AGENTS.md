@@ -17,3 +17,9 @@ See `docs/development/agents/triage-labels.md`.
 
 This repository has a single bounded context.
 See `docs/development/agents/domain.md`.
+
+### Feature evidence
+
+Use the [isolated demo](docs/development/demo.md) for recordings. Exercise
+the real Agents block with synthetic data. Never capture a user's desktop,
+running sessions or agent history. Keep the synthetic label visible.
