@@ -24,5 +24,11 @@ Agents checks again after reconnects. A label alone is insufficient.
 - **App mismatch** — Check both connections, disconnect duplicates or
   [pair the app explicitly](methods.md#pair-remote-apps).
 - **Detached pane** — Place it in a tab.
-- **Selection refused** — Check app permissions. Agents leaves Remote Control
-  unchanged. Whether Rex requires it remains unverified.
+- **Selection refused** — Even when Agents runs locally, the server that
+  owns the session asks Rex on your Mac to switch to the destination tab.
+  The pane may already have focus on the server. Open the session manually
+  or check **Rex → Settings → General → Client Info → Remote Control**.
+  [Remote Control](https://www.superlogical.com/rex/docs/reference/mac-settings)
+  lets Rex and other clients perform actions in the app. If you want to allow
+  that, enable it, press Esc in Agents to dismiss the warning, then press
+  Enter to retry. Agents never changes this setting.

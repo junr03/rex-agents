@@ -60,6 +60,16 @@ with ExitStack() as clients:
         for _ in range(rows().index(target)):
             source.press(first, "j")
             source.receive("client.key")
+        if target["host"] == "owner":
+            cli(local, "block", "call", "-s", first, "-b", agents, "resize", '{"columns":62,"rows":5}')
+            source.press(first)
+            request = receiver.receive("client_perform_requested")
+            receiver.send("client.reply", call_id=request["call_id"],
+                          error=dict(code="refused", message="Remote Control disabled"))
+            source.receive("client.key")
+            screen = cli(local, "capture", "-s", first, "-b", agents, "--trim")
+            assert "Mac refused. Check Remote Control in General. Esc to dismiss." in screen, screen
+            cli(local, "block", "call", "-s", first, "-b", agents, "dismiss")
         source.press(first)
         receiver.accept_selection(second, target["window_id"])
         source.receive("client.key")
