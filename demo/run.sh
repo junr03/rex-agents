@@ -21,6 +21,10 @@ done
 cp demo/agent.py "$work/"
 mkdir "$work/agents"
 cp agents/*.lua "$work/agents/"
+if [[ ${1:-} == picker* ]]; then
+    mv "$work/agents/input.lua" "$work/agents/inline.lua"
+    cp demo/picker.lua "$work/agents/input.lua"
+fi
 rm "$work/agents/settings.lua"
 echo 'return { hosts = { include = { "local" } } }' > "$work/agents/settings.lua"
 cp examples/init.lua "$work/server.lua"

@@ -12,14 +12,14 @@ trap 'rm -rf "$work"' EXIT
 # Expand WINDOWID and DISPLAY only inside Xvfb.
 # shellcheck disable=SC2016
 env -i PATH="$PATH" HOME="$work" LANG=C.UTF-8 FONTCONFIG_FILE="$FONTCONFIG_FILE" \
-    xvfb-run -a -s '-screen 0 1920x1080x24 -nolisten tcp' \
+    TOUR="${2:-tour}" xvfb-run -a -s '-screen 0 1920x1080x24 -nolisten tcp' \
     xterm -u8 -fa 'DejaVu Sans Mono' -fs 17 -geometry 82x26+0+0 \
     -bg '#101923' -fg '#e3edf4' -b 8 -xrm 'XTerm*color2: #68deab' \
     -xrm 'XTerm*color3: #ffcc70' -xrm 'XTerm*color4: #83baff' \
     -xrm 'XTerm*color6: #6be1ed' -xrm 'XTerm*boldColors: false' \
     -e bash -c '
         set -euo pipefail
-        bash demo/run.sh tour 2>"$HOME/log" | {
+        bash demo/run.sh "$TOUR" 2>"$HOME/log" | {
             IFS= read -r first
             printf "%s\n" "$first"
             ffmpeg -nostdin -loglevel error -f x11grab -draw_mouse 0 -framerate 24 \
