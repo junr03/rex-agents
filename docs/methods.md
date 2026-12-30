@@ -27,12 +27,14 @@ The actions take no arguments. Use the creator prefix `com.junr03.` in
 | Method | Effect |
 | --- | --- |
 | `select_next`, `select_previous`, `select_first`, `select_last` | Move within the filtered list |
-| `edit_tag` | Open the prompt to add or remove a tag on the selected conversation. |
+| `edit_tag` | Add or remove one tag on the selected conversation. |
+| `manage_tags` | Open a checklist of existing tags for the selected conversation. |
+| `toggle_tag_choice` | Toggle the highlighted tag in the compact checklist. |
 | `filter` | Open the interactive prompt. Other calls to this block can wait until the prompt closes. |
 | `toggle_help`, `dismiss` | Toggle help or dismiss help, filters and notices |
 | `toggle_parked` | Show or hide Parked rows outside a search. Their saved block IDs are historical and cannot be used for Jump. |
 | `park_selected` | Show a [Park warning](input.md#park) and return `ok: false` with a `message`. No terminal input is sent. |
-| `jump_selected` | Jump or start a native resume from the connected app using Enter’s retry rules. A pending result means Agents is waiting for the native ID. |
+| `jump_selected` | Save an open compact checklist. Otherwise jump or start a native resume from the connected app using Enter’s retry rules. A pending result means Agents is waiting for the native ID. |
 
 Use `jump` with explicit IDs for automation that must check the destination.
 

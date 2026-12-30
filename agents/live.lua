@@ -41,8 +41,18 @@ function live.owner(id)
 	end
 end
 
-function live.suggestions()
+function live.suggestions(assigned)
 	local names, seen = {}, {}
+	local function add(name)
+		local key = name:lower()
+		if not seen[key] then
+			seen[key] = true
+			table.insert(names, name)
+		end
+	end
+	for _, name in ipairs(assigned or {}) do
+		add(name)
+	end
 	local function collect(label, host_id, entries)
 		if not host_id or unreachable[label] or not discovery.enabled(label) then
 			return
@@ -50,11 +60,7 @@ function live.suggestions()
 		for _, entry in pairs(entries or {}) do
 			if entry.host_id == host_id and discovery.tracks(entry.application) then
 				for _, name in ipairs(entry.tags or {}) do
-					local key = name:lower()
-					if not seen[key] then
-						seen[key] = true
-						table.insert(names, name)
-					end
+					add(name)
 				end
 			end
 		end
@@ -73,7 +79,7 @@ function live.can_tag(row)
 	return route(row) ~= nil
 end
 
-function live.toggle_tag(row, name)
+function live.edit_tags(row, name, batch)
 	local entries, label = route(row)
 	if not entries then
 		return false
@@ -86,6 +92,7 @@ function live.toggle_tag(row, name)
 			application = row.application,
 			conversation_id = row.conversation_id,
 			tag = name,
+			batch = batch and rex.json.encode(batch),
 			parked = row.parked,
 		},
 	})
@@ -94,7 +101,8 @@ function live.toggle_tag(row, name)
 	else
 		live.invalidate()
 	end
-	return result and result.result and result.result.ok
+	local reply = result and result.result
+	return reply and reply.ok, reply and reply.stale
 end
 
 local function identity(row)

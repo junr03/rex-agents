@@ -32,7 +32,7 @@ def run(stack):
         "g": "select_first", "G": "select_last", "/": "filter", "?": "toggle_help",
         "o": "toggle_parked",
         "esc": "dismiss", "enter": "jump_selected", "r": "refresh", "t": "edit_tag",
-        "p": "park_selected",
+        "p": "park_selected", "T": "manage_tags", "tab": "toggle_tag_choice",
     }, defaults
     source.send("client.keymap", server_actions="configured")
     bindings = source.receive("client.keymap")["bindings"]
@@ -106,6 +106,8 @@ def run(stack):
     key("slash", "?", "shift")
     wait_for(lambda: "Close help" in capture(), True)
     assert "No resume ID" in capture()
+    cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":14}')
+    assert "t Tag" in capture() and "T Manage tags" in capture()
     source.press(origin)
     source.receive("client.key")
     key("slash", "?", "shift")

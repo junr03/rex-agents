@@ -6,7 +6,8 @@
 | `g` / `G` | First / last pane |
 | `p` | Check why Park is unavailable |
 | Enter | Jump to a live pane or resume a Parked conversation |
-| `t` | Add or remove one conversation tag |
+| `t` | Add, create or remove one conversation tag |
+| `T` | Manage several existing tags together |
 | `/` | Filter by machine, agent, title, session, tab, label, directory or tag |
 | Escape | Close help, dismiss a warning or clear the filter |
 | `r` | Refresh |
@@ -64,15 +65,25 @@ resume, quitting the agent normally leaves an interactive Bash prompt.
 
 ## Tag a conversation
 
-Select an identified Codex or Claude Code conversation. Press **t**,
-type `future work` and press Enter. Repeat with another name to add a second
-tag. Enter an existing tag to remove it. Leading and trailing spaces are
-trimmed and ASCII letter case is ignored. Escape cancels the prompt.
+Select an identified Codex or Claude Code conversation. Both shortcuts
+keep the selected agent visible. Escape cancels without saving.
 
-The prompt replaces the shortcut bar while the list stays visible.
-When space permits, the line above it shows numbered tags from reachable
-hosts. Type `#2` to use the tag labeled `#2` or `##2` for a literal `#2`.
-You can always type a full tag name.
+- **Press t for one change.** Type to search tags from reachable hosts.
+  Each match shows Add or Remove. Press Enter to apply the highlighted
+  choice. To create a tag, type its name and choose **Use**.
+- **Press T to manage existing tags.** The conversation’s tags start
+  checked. Type to filter, move with the arrow keys and press Tab to toggle
+  each choice. Enter saves all changes together. If another client changed
+  the tags, reopen the checklist to review the latest set.
+
+On Rex preview.4 or when the picker would cover the selected agent,
+**t** opens a one-line prompt. Enter a name to add or remove it. When
+space permits, type `#2` to choose the second suggestion or `##2` for a
+literal `#2`. The prompt also handles the first tag on a new installation.
+**T** opens a compact checklist. Move with the arrow keys or j/k and
+press / to filter. Tab, Enter and Escape work as above.
+
+Agents trims leading and trailing spaces and ignores ASCII letter case.
 
 Tags appear in brackets before the pane path. They stay with the conversation
 when the pane closes or the shell starts another agent. Removing the last

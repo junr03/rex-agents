@@ -1,3 +1,4 @@
+local tags = require("agents.tags")
 local notice = require("agents.notice")
 local state = require("agents.state")
 
@@ -7,7 +8,10 @@ local function move(title, keys, direction)
 		keys = keys,
 		run = function(b)
 			local cache = b.cache
-			if not cache.help then
+			if cache.checklist then
+				state.move(cache.checklist, direction)
+				b:redraw()
+			elseif not cache.help then
 				local previous = cache.selected
 				state.move(cache, direction)
 				if previous ~= cache.selected then
@@ -27,6 +31,9 @@ return {
 		run = function(b)
 			local cache = b.cache
 			local row = cache.selected
+			if cache.checklist then
+				return {}
+			end
 			if cache.help then
 				return { ok = false, message = "Close help first." }
 			end
@@ -71,47 +78,27 @@ return {
 	select_first = move("First agent", "g", "first"),
 	select_last = move("Last agent", "G", "last"),
 	edit_tag = {
-		title = "Edit conversation tag",
+		title = "Tag",
 		keys = "t",
 		run = function(b)
-			local cache = b.cache
-			local row = cache.selected
-			if not row or cache.help then
-				return {}
-			end
-			local live = require("agents.live")
-			if not live.can_tag(row) then
-				notice.set(cache, row, row.conversation_error or "Tagging unavailable on this host.", "tags")
+			return tags.open(b, false)
+		end,
+	},
+	manage_tags = {
+		title = "Manage tags",
+		keys = "T",
+		run = function(b)
+			return tags.open(b, true)
+		end,
+	},
+	toggle_tag_choice = {
+		title = "Toggle highlighted tag",
+		keys = "tab",
+		run = function(b)
+			local editor = b.cache.checklist
+			if editor and editor.selected then
+				editor.selected.selected = not editor.selected.selected
 				b:redraw()
-				return {}
-			end
-			-- Freeze the numbers while the editor is open, even if another host reconnects.
-			local names = live.suggestions()
-			cache.suggestions = names
-			b:redraw()
-			local name = b:input({ title = "Add or remove tag" })
-			cache.suggestions = nil
-			b:redraw()
-			name = name and name:match("^%s*(.-)%s*$")
-			if name and name:match("^#%d+$") then
-				name = names[tonumber(name:sub(2))]
-			elseif name then
-				name = name:gsub("^#(#+%d+)$", "%1")
-			end
-			if name and name ~= "" and not name:find("%c") then
-				local current = cache.selected
-				if
-					require("agents.destination")(current, row)
-					and current.application == row.application
-					and current.conversation_id == row.conversation_id
-					and current.host_id == row.host_id
-					and live.toggle_tag(current, name)
-				then
-					notice.clear(cache)
-				else
-					notice.set(cache, row, "Could not save tag. Check storage and retry.", "tags")
-					b:redraw()
-				end
 			end
 			return {}
 		end,
@@ -121,7 +108,13 @@ return {
 		keys = "/",
 		run = function(b)
 			local cache = b.cache
-			if not cache.help then
+			if cache.checklist then
+				local query = b:input({ title = "Filter tags" })
+				if query then
+					tags.filter(cache.checklist, query)
+					b:redraw()
+				end
+			elseif not cache.help then
 				local query = b:input({ title = "Filter" })
 				if query then
 					state.filter(cache, query)
@@ -136,7 +129,9 @@ return {
 		keys = "esc",
 		run = function(b)
 			local cache = b.cache
-			if cache.help then
+			if cache.checklist then
+				cache.checklist = nil
+			elseif cache.help then
 				cache.help = false
 			elseif cache.warning then
 				notice.clear(cache)
@@ -153,7 +148,7 @@ return {
 		keys = "o",
 		run = function(b)
 			local cache = b.cache
-			if not cache.help and (cache.filter or "") == "" then
+			if not cache.help and not cache.checklist and (cache.filter or "") == "" then
 				cache.show_parked = not cache.show_parked
 				state.filter(cache, "")
 				notice.clear(cache)
@@ -166,6 +161,9 @@ return {
 		title = "Toggle Agents help",
 		keys = "?",
 		run = function(b)
+			if b.cache.checklist then
+				return {}
+			end
 			b.cache.help = not b.cache.help
 			b:redraw()
 			return {}

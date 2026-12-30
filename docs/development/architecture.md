@@ -21,6 +21,16 @@ Enter in the prompt applies the query. Outside it, Enter invokes
 The block checks the app and selection, handles local jumps directly and
 asks the configuration to handle remote jumps. The configuration no longer intercepts Enter.
 
+The [tag editor](../../agents/tags.lua) uses `b:pick` when available and
+reserves space above it for the selection. In short panes and on preview.4
+it uses `b:input` for a single tag and a pane-local checklist for several.
+Enter in that checklist saves the choices and leaves the agent selected.
+
+Single edits toggle one name against the latest index. The checklist sends
+both the original and requested tag lists to the execution host. Under the
+index lock, the host checks that the original tags still match before
+writing the entire result once. A stale checklist leaves the index alone.
+
 ## How the list stays current
 
 1. **Read local state.** [Discovery](../../agents/discovery.lua) calls
