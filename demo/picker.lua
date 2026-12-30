@@ -79,7 +79,7 @@ local function edit(b, multiple)
 		if name == "" or name:find("%c") then
 			break
 		end
-		if not same(current, row) or not conversation(current, row) or not live.toggle_tag(current, name) then
+		if not same(current, row) or not conversation(current, row) or not live.edit_tags(current, name) then
 			notice.set(cache, row, "Could not finish editing. Check the current tags.", "tags")
 			break
 		end
