@@ -14,7 +14,14 @@
 | `o` | Expand or collapse Parked outside a search |
 | `?` | Toggle help |
 
-Press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
+Press `?` to open the shortcut drawer below the list. Inside help, use
+`/` to search keys and descriptions, then press Enter. Escape clears the
+shortcut search first. Press `?` to close the drawer at any time outside
+the prompt. In small panes, scroll with `j` and `k` or the arrow keys.
+Use `g` and `G` to jump to the top and bottom. Your agent selection and
+list filter stay in place.
+
+From the list, press `/` to open Rex’s filter prompt. Shortcuts such as `j` and `r` type
 text there. **Enter applies the query** and closes the prompt. Escape cancels
 the edit and keeps the previous filter. Outside the prompt, Escape closes
 help, dismisses a warning or clears the filter, in that order.

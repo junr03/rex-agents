@@ -1,3 +1,4 @@
+local help = require("agents.help")
 local tags = require("agents.tags")
 local notice = require("agents.notice")
 local state = require("agents.state")
@@ -11,7 +12,10 @@ local function move(title, keys, direction)
 			if cache.checklist then
 				state.move(cache.checklist, direction)
 				b:redraw()
-			elseif not cache.help then
+			elseif cache.help then
+				help.move(cache, direction)
+				b:redraw()
+			else
 				local previous = cache.selected
 				state.move(cache, direction)
 				if previous ~= cache.selected then
@@ -114,7 +118,13 @@ return {
 					tags.filter(cache.checklist, query)
 					b:redraw()
 				end
-			elseif not cache.help then
+			elseif cache.help then
+				local query = b:input({ title = "Filter shortcuts" })
+				if query then
+					cache.help_query, cache.help_top = query, 0
+					b:redraw()
+				end
+			else
 				local query = b:input({ title = "Filter" })
 				if query then
 					state.filter(cache, query)
@@ -132,7 +142,11 @@ return {
 			if cache.checklist then
 				cache.checklist = nil
 			elseif cache.help then
-				cache.help = false
+				if (cache.help_query or "") ~= "" then
+					cache.help_query, cache.help_top = "", 0
+				else
+					cache.help = false
+				end
 			elseif cache.warning then
 				notice.clear(cache)
 			else
@@ -165,6 +179,7 @@ return {
 				return {}
 			end
 			b.cache.help = not b.cache.help
+			b.cache.help_query, b.cache.help_top = "", 0
 			b:redraw()
 			return {}
 		end,
