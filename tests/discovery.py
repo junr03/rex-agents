@@ -104,10 +104,22 @@ def run(stack):
     key("key_n", "n")
     assert method("get_selection")["row"]["block_id"] == parent["block_id"]
     key("slash", "?", "shift")
-    wait_for(lambda: "Close help" in capture(), True)
-    assert "No resume ID" in capture()
+    wait_for(lambda: "j/k Scroll" in capture(), True)
+    assert "No resume ID" in capture(), capture()
     cli(local, "block", "call", "-s", origin, "-b", agents, "resize", '{"columns":80,"rows":14}')
-    assert "t Tag" in capture() and "T Manage tags" in capture()
+    wait_for(lambda: "Manage tags" in capture(), True)
+    assert "Navigation" in capture() and "shell" in capture()
+    vt = cli(local, "capture", "-s", origin, "-b", agents, "--format=vt", "--trim")
+    assert "\x1b[38;5;4mNavigation" in vt and "\x1b[38;5;3mEnter" in vt
+    assert "\x1b[2mJump or resume" in vt
+    key("slash", "/")
+    for letter in "tag":
+        key("key_" + letter, letter)
+    key("enter", "\r")
+    wait_for(lambda: "Help /tag" in capture(), True)
+    assert "Manage tags" in capture() and "Navigation" not in capture()
+    key("escape", "\x1b")
+    wait_for(lambda: "Navigation" in capture(), True)
     source.press(origin)
     source.receive("client.key")
     key("slash", "?", "shift")

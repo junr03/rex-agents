@@ -1,4 +1,5 @@
 local render = {}
+local help = require("agents.help")
 local state = require("agents.state")
 local notice = require("agents.notice")
 local format = require("agents.layout")(require("agents.settings").layout)
@@ -242,30 +243,8 @@ function render.draw(b, frame)
 		offset, height = 2, height - 2
 	end
 	if cache.help then
-		local shortcuts = {
-			"? Close help",
-			"j/k or ↓/↑ Move",
-			"g/G First/last",
-			"Enter Jump or resume",
-			"/ Filter",
-			"t Tag",
-			"T Manage tags",
-			"Esc Clear",
-			"o Toggle Parked",
-			"r Refresh",
-			"p Check Park",
-			"See rex keymap for overrides",
-		}
-		if cache.selected then
-			local reason = cache.selected.conversation_error
-			table.insert(shortcuts, 2, reason and (reason .. " · Jump only") or "Conversation identified")
-		end
-		for y = 1, math.min(height, #shortcuts) do
-			print_line(y, shortcuts[y])
-		end
-		return
-	end
-	if cache.picker_rows then
+		height = help.draw(cache, print_line, height, cells)
+	elseif cache.picker_rows then
 		height = height - cache.picker_rows
 	elseif cache.checklist then
 		height = checklist(cache.checklist, print_line, height)
@@ -285,7 +264,7 @@ function render.draw(b, frame)
 		print_line(height, cache.message, warning)
 		height = height - 1
 	end
-	if (cache.filter or "") ~= "" and height > 0 and not editing then
+	if (cache.filter or "") ~= "" and height > (cache.help and 1 or 0) and not editing then
 		print_line(height, filter_line(cache.filter or "", cells), heading)
 		height = height - 1
 	end
@@ -302,6 +281,7 @@ function render.draw(b, frame)
 			and not cache.warning
 			and not cache.incompatible
 			and not editing
+			and not cache.help
 		then
 			footer(print_line, height, cells, cache)
 			height = height - 1

@@ -115,6 +115,22 @@ def start(stack, mode):
         explore(client, origin, call, screen, show, type_keys, mode)
         return
 
+    if mode in ("help", "check"):
+        if mode == "help":
+            show("Compass is selected. Press ? for shortcuts.")
+        type_keys("?", "?    Open help below the list")
+        wait_for(lambda: "Navigation" in screen() and "Compass" in screen(), True)
+        show("Browse shortcuts without losing the selected conversation.", 3)
+        type_keys("/tag\r", "/    Find shortcuts by key or description")
+        wait_for(lambda: "Manage tags" in screen() and "Navigation" not in screen(), True)
+        show("Only matching shortcuts remain. The agent list stays unfiltered.", 2.5)
+        type_keys("?", "?    Close help")
+        wait_for(lambda: "Close help" not in screen(), True)
+        assert call("get_selection")["row"]["block_id"] == target
+        show("Back on Compass.")
+        if mode == "help":
+            return
+
     show("Start with an idle Codex conversation.")
     type_keys("tfuture work\r", "t    Add a tag to Compass")
     wait_for(lambda: tagged("Idle"), True)
@@ -153,8 +169,8 @@ def start(stack, mode):
 
 if __name__ == "__main__":
     mode = sys.argv[2] if len(sys.argv) > 2 else "serve"
-    if len(sys.argv) > 3 or mode not in ("check", "tour", "serve", "picker", "picker-serve", "picker-check", "picker-fallback"):
-        sys.exit("Use demo/run.sh [serve|tour|check] or demo/native.sh for the picker.")
+    if len(sys.argv) > 3 or mode not in ("check", "tour", "help", "serve", "picker", "picker-serve", "picker-check", "picker-fallback"):
+        sys.exit("Use demo/run.sh [serve|tour|help|check] or demo/native.sh for the picker.")
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         with ExitStack() as stack:
@@ -163,5 +179,5 @@ if __name__ == "__main__":
         if mode not in ("serve", "picker-serve"):
             sys.exit(130)
     finally:
-        if mode in ("tour", "picker"):
+        if mode in ("tour", "help", "picker"):
             print("\033[?25h")

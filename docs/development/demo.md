@@ -18,6 +18,10 @@ and returns to Agents. It checks the ID, project directory and tag across
 the transition. This demonstrates manual exit. Automatic quit is
 [future work](park.md).
 
+To reproduce the [shortcut drawer demo](../assets/help.gif), run
+`nix develop .#record -c bash demo/record.sh ../help.mp4 help`.
+This tour opens help, searches for `tag` and returns to the selected agent.
+
 ## Try it without recording
 
 ```sh

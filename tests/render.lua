@@ -1,3 +1,4 @@
+local input = require("agents.input")
 local function check()
 	local render = require("agents.render")
 	local row = {
@@ -121,6 +122,24 @@ local function check()
 			end
 		end
 	end
+	cache.help = true
+	local drawer = draw(76, 20)
+	assert(table.concat(drawer, "\n", 1, 13):find("Claude") and drawer[14]:find("Help"))
+	assert(drawer[15]:find("Navigation") and drawer[15]:find("Conversations") and drawer[15]:find("List"))
+	assert(drawer[19]:find("Check Park") and drawer[19]:find("Toggle help"))
+	assert(drawer[20]:find("Close help"))
+	local block = { cache = cache, redraw = function() end }
+	assert(draw(34, 10)[6]:find("Navigation"))
+	input.select_last.run(block)
+	assert(draw(34, 10)[9]:find("Toggle help") and cache.selected == last)
+	input.select_first.run(block)
+	assert(draw(34, 10)[6]:find("Navigation"))
+	cache.help_query = "missing"
+	assert(draw(34, 10)[9]:find("No matching"))
+	input.dismiss.run(block)
+	assert(cache.help and cache.help_query == "")
+	input.dismiss.run(block)
+	assert(not cache.help)
 	cache.selected = row
 	cache.rows = nil
 	assert(draw(80, 4)[1] == "Loading agents…")
