@@ -5,7 +5,7 @@
 > the block must run **1.1.0-preview.4** or later for native block shortcuts
 > and the filter prompt. [Check your server before installing](docs/install.md).
 
-Agents is a native [Rex](https://www.superlogical.com/rex/) block that shows
+The Agents block is a native [Rex](https://www.superlogical.com/rex/) pane that shows
 which coding agents need your input across local and remote sessions.
 Split, resize or float it like any other Rex pane.
 Select a row and press **Enter** to jump to its terminal pane.
@@ -30,6 +30,10 @@ directly registered servers.
 Use **j/k** to move and **Enter** to jump. To filter, press **/**, type a
 query and press **Enter** to apply it.
 Use your [Return shortcut](docs/return.md) to get back to the list.
+
+## Learn
+
+[Why Agents pairs a block with a listener](docs/learn.md)
 
 ## Privacy
 

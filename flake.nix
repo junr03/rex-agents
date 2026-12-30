@@ -82,6 +82,7 @@
                 export HOME="$TMPDIR"
                 cd ${./.}
                 nixfmt --check flake.nix
+                python3 tests/docs.py
                 stylua --check examples agents
                 luacheck examples agents --globals rex
                 shellcheck install.sh tests/*.sh demo/*.sh
@@ -93,6 +94,7 @@
                 lua tests/state.lua
                 lua tests/live.lua
                 bash tests/jump.sh live
+                bash tests/jump.sh parked
                 bash tests/jump.sh conversations
                 bash tests/jump.sh resume
                 bash tests/jump.sh tags

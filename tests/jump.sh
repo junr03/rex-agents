@@ -39,6 +39,7 @@ EOF
 chmod +x "$work/bin/rex"
 driver=${1:-client}
 restore=false
+if [[ "$driver" == parked ]]; then restore=true; fi
 if [[ "$driver" == resume ]]; then restore=true; fi
 if [[ "$driver" == conversations || "$driver" == tags || "$driver" == remote_tags || "$driver" == park ]]; then
     restore=true

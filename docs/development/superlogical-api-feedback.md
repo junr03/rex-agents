@@ -61,6 +61,30 @@ describes the user workflow. The [Mac trial](navigation.md#verification-record)
 found warm jumps acceptable. Whether native connection reuse would reduce
 cold jump latency remains an open question.
 
+## Observe conversations while the block is closed
+
+Draft for [Rex Discord](https://www.superlogical.com/rex/docs/community/discord).
+
+A user can start and exit a coding agent while our custom block is closed.
+On Rex 1.1.0-preview.4 our [custom block plugin](parked.md#lifecycle-tests)
+received resume events without an open pane. Can we rely on that lifecycle?
+
+- Is subscribing at plugin module load supported across current and future
+  sessions? When does Rex restart a failed plugin, and what happens to
+  subscriptions during a reload? Can we read current records and follow
+  changes without gaps or duplicate handlers?
+- Can the event carry a stable conversation ID and agent type without
+  exposing command arguments or environment variables? Today the record
+  can disappear before a second call retrieves it.
+- Can Rex distinguish a conversation switch, exit and native archive?
+  Can we reconcile missed changes after a disconnect, including an
+  archive that happened after the last terminal closed?
+- Can a terminal accept a graceful quit request only if the expected
+  agent and conversation still own the prompt? A stale request could
+  otherwise type into a shell or a different conversation.
+- How should a configuration action reach the execution host when a
+  different server owns the Rex session?
+
 ## Request a graceful quit for one conversation
 
 Can a Lua block ask an idle Codex or Claude Code conversation to quit
